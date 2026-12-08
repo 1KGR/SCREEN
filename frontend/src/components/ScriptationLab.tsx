@@ -4,6 +4,7 @@ import {
   Aperture,
   Bookmark,
   ChevronDown,
+  Eye,
   FileDiff,
   Layers,
   LayoutGrid,
@@ -145,9 +146,32 @@ export function ScriptationLab({
   const [transferReport, setTransferReport] = useState<Record<string, number> | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [spotlightMode, setSpotlightMode] = useState(false);
+  const [directorBrief, setDirectorBrief] = useState<{
+    focal_length_mm: number;
+    aperture_f: number;
+    lighting_preset: string;
+    kelvin: number;
+    rationale: string;
+  } | null>(null);
+  const [briefBusy, setBriefBusy] = useState(false);
 
   const isReadOnly = onSetLock || !version.is_current;
   const activeScene = scenes.find((s) => s.id === selectedSceneId) ?? scenes[0] ?? null;
+
+  const scenePulse = useMemo(() => {
+    if (!activeScene) return { runtimeSec: 0, tensionLabel: "Calm", tensionPct: 25 };
+    const lines = activeScene.body_text.split("\n").filter((l) => l.trim());
+    const runtimeSec = Math.max(15, Math.round((lines.length / 38) * 60));
+    const urgentHits = (activeScene.body_text.match(/[!?\u2014]|storm|clock|door|run|gun|ferry|last|hurry/gi) || []).length;
+    const tensionPct = Math.min(96, 28 + urgentHits * 14 + (activeScene.time_of_day.toUpperCase().includes("NIGHT") ? 12 : 0));
+    const tensionLabel = tensionPct >= 80 ? "Peak Climax" : tensionPct >= 58 ? "Charged" : tensionPct >= 40 ? "Rising" : "Measured";
+    return { runtimeSec, tensionLabel, tensionPct };
+  }, [activeScene]);
+
+  useEffect(() => {
+    setDirectorBrief(null);
+  }, [activeScene?.id]);
   const sceneLocked = Boolean(activeScene?.is_locked);
   const effectiveLayerId = selectedLayerId || layers[0]?.id || 0;
   const activeLayer = layers.find((l) => l.id === effectiveLayerId) ?? layers[0] ?? null;
@@ -531,6 +555,19 @@ export function ScriptationLab({
 
               <button
                 type="button"
+                title="Cinema Spotlight Focus"
+                aria-label="Cinema Spotlight Focus"
+                onClick={() => setSpotlightMode((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                  spotlightMode ? "pc-btn-primary" : "hover:bg-[var(--bg-elevated)]"
+                }`}
+              >
+                <Eye className="h-4 w-4" />
+                <span className="hidden xl:inline">Spotlight</span>
+              </button>
+
+              <button
+                type="button"
                 aria-label="More Folio Tools"
                 onClick={() => setToolboxOpen((v) => !v)}
                 className="rounded-lg p-1.5 hover:bg-[var(--bg-elevated)]"
@@ -733,6 +770,90 @@ export function ScriptationLab({
           <button type="button" onClick={() => setTransferReport(null)} className="underline">
             Dismiss
           </button>
+        </div>
+      )}
+
+      {/* Creative Scene Mood & Director's Lens Strip */}
+      {activeScene && pageMode !== "reader" && (
+        <div
+          className={`mx-auto mt-3 max-w-4xl rounded-xl border px-4 py-2.5 text-xs transition ${
+            spotlightMode
+              ? "border-[var(--accent-amber)]/60 bg-amber-950/20 shadow-lg"
+              : "border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="font-screenplay font-semibold text-[var(--accent-amber)]">
+                Sc {activeScene.scene_number} · ~{scenePulse.runtimeSec}s
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-[var(--text-muted)]">Tension:</span>
+                <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                  <div
+                    className="h-full transition-all"
+                    style={{
+                      width: `${scenePulse.tensionPct}%`,
+                      backgroundColor: scenePulse.tensionPct >= 75 ? "#ef4444" : "#d99b26",
+                    }}
+                  />
+                </div>
+                <span className="font-semibold text-[var(--text-primary)]">{scenePulse.tensionLabel}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={briefBusy}
+                onClick={async () => {
+                  setBriefBusy(true);
+                  try {
+                    const rec = await api.aiDpAdvisor(projectId, {
+                      scene_heading: activeScene.heading,
+                      scene_body: activeScene.body_text,
+                      mood_prompt: scenePulse.tensionLabel,
+                    });
+                    setDirectorBrief(rec);
+                  } finally {
+                    setBriefBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 hover:border-[var(--accent-amber)]"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+                {briefBusy ? "Analyzing..." : "Director's Lens Brief"}
+              </button>
+              <button
+                type="button"
+                disabled={isReadOnly || briefBusy}
+                onClick={async () => {
+                  setBriefBusy(true);
+                  try {
+                    await api.aiAutoLine(version.id, activeScene.id);
+                    await onRefresh();
+                  } finally {
+                    setBriefBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 hover:border-[var(--accent-sky)] disabled:opacity-40"
+              >
+                <Ruler className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
+                Auto-Line Scene
+              </button>
+            </div>
+          </div>
+
+          {directorBrief && (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2 text-[11px] text-[var(--text-secondary)]">
+              <span>
+                <strong className="text-[var(--accent-amber)]">
+                  {directorBrief.focal_length_mm}mm @ f/{directorBrief.aperture_f}
+                </strong>{" "}
+                · {directorBrief.lighting_preset.replace("_", " ")} ({directorBrief.kelvin}K) — {directorBrief.rationale}
+              </span>
+            </div>
+          )}
         </div>
       )}
 
