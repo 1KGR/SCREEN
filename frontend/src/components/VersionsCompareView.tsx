@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GitCompare, History, Printer, RotateCcw } from "lucide-react";
+import { GitCompare, History, Printer, RotateCcw, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { CompareResponse, ScreenplayVersion } from "../lib/types";
@@ -27,6 +27,8 @@ export function VersionsCompareView({
   const [toId, setToId] = useState<number>(versions[0]?.id ?? 0);
   const [compareMode, setCompareMode] = useState<"side" | "unified">("side");
   const [diff, setDiff] = useState<CompareResponse | null>(null);
+  const [aiDiffSummary, setAiDiffSummary] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
 
   useEffect(() => {
     if (versions.length >= 2) {
@@ -162,6 +164,29 @@ export function VersionsCompareView({
 
             <button
               type="button"
+              disabled={!diff || aiBusy}
+              onClick={async () => {
+                if (!diff) return;
+                setAiBusy(true);
+                try {
+                  const res = await api.aiCopilot(projectId, {
+                    mode: "doctor_qa",
+                    scene_text: `Unchanged: ${diff.summary.unchanged}, Modified: ${diff.summary.modified}, Added: ${diff.summary.added}, Removed: ${diff.summary.removed}.`,
+                    question: "Summarize the dramatic impact of these screenplay revision changes in 2 crisp sentences.",
+                  });
+                  setAiDiffSummary(res.reply);
+                } finally {
+                  setAiBusy(false);
+                }
+              }}
+              className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2.5 py-1 hover:border-[var(--accent-amber)] disabled:opacity-40"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+              {aiBusy ? "Summarizing..." : "CraftMind Diff Summary"}
+            </button>
+
+            <button
+              type="button"
               onClick={() => window.print()}
               className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2 py-1"
             >
@@ -169,6 +194,12 @@ export function VersionsCompareView({
             </button>
           </div>
         </div>
+
+        {aiDiffSummary && (
+          <div className="rounded-lg border border-[var(--accent-amber)]/40 bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-primary)]">
+            <strong className="text-[var(--accent-amber)]">CraftMind Revision Summary:</strong> {aiDiffSummary}
+          </div>
+        )}
 
         {diff && (
           <div className="space-y-3">

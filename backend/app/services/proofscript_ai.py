@@ -973,6 +973,57 @@ def generate_story_mentor_report(
         "Use OpticStage 3D & ShotDeck to lock visual coverage for your key emotional turning point.",
     ]
 
+    # 6. Craft & Market Tier Classification (Studio-Grade Reader Band)
+    craft_score = min(96, 66 + min(18, total_scenes * 4) + (8 if len(characters) >= 2 else 0) + (4 if 30 <= dialogue_pct <= 60 else 0))
+    market_score = min(96, 68 + min(16, len(characters) * 4) + (8 if logline else 2) + (4 if ext_count > 0 else 0))
+    avg_band = (craft_score + market_score) / 2
+    tier_badge = (
+        "StoryPulse Elite"
+        if avg_band >= 88
+        else ("Studio Contender" if avg_band >= 78 else "Development Draft")
+    )
+    craft_tier = {
+        "badge": tier_badge,
+        "craft_score": craft_score,
+        "market_score": market_score,
+        "commercial_note": (
+            f"High-concept containment ({total_scenes} scenes) with strong theatrical/OTT hook."
+            if total_scenes >= 3
+            else "Strong opening hook — expand Act II reversals to unlock full feature commercial tier."
+        ),
+    }
+
+    # 7. Antagonist & Conflict Ecosystem
+    opposition_layers = [c["name"] for c in characters[1:4]] or ["External Clock / Environment"]
+    conflict_ecosystem = {
+        "core_goal": f"{lead} must overcome escalating resistance to secure an irreversible outcome.",
+        "ticking_clock": (
+            "Explicit deadline / departure tension detected in scene action."
+            if re.search(r"last|midnight|dawn|clock|seconds|deadline|ferry|train|storm", raw_text, re.IGNORECASE)
+            else "Implicit urgency — add an explicit countdown or physical deadline by Scene 2."
+        ),
+        "opposition_layers": opposition_layers,
+        "payoff_earned_note": (
+            "Climax payoff is set up by early friction — ensure Act II forces a personal sacrifice before the final turn."
+        ),
+    }
+
+    # 8. Scene-by-Scene Pacing & Tension Curve
+    pacing_curve: list[dict] = []
+    for idx, sc in enumerate(scenes[:24]):
+        body = sc.get("body_text", "")
+        urgent = len(re.findall(r"[!?]|storm|clock|door|run|last|night|gun|ferry|hurry", body, re.IGNORECASE))
+        base = 42 + (idx * 7 if idx < 5 else 35)
+        tension = min(96, base + urgent * 10 + (8 if "NIGHT" in (sc.get("time_of_day") or "").upper() else 0))
+        pacing_curve.append(
+            {
+                "scene_number": sc.get("scene_number", str(idx + 1)),
+                "heading": sc.get("heading", f"Scene {idx + 1}"),
+                "tension": tension,
+                "note": "Peak Payoff" if tension >= 80 else ("Escalating" if tension >= 60 else "Setup / Breathing Room"),
+            }
+        )
+
     return {
         "structure_match": {
             "framework": matched_framework,
@@ -980,6 +1031,9 @@ def generate_story_mentor_report(
             "why": why_match,
             "how_to_elevate": how_to_elevate,
         },
+        "craft_tier": craft_tier,
+        "conflict_ecosystem": conflict_ecosystem,
+        "pacing_curve": pacing_curve,
         "strengths": strengths,
         "needs_work": needs_work,
         "beat_coaching": beat_coaching,

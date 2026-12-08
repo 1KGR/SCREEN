@@ -547,6 +547,8 @@ def test_auth_pdf_export_schedule_pitch_and_tanglish():
 
         mentor = client.post(f"/api/projects/{pid}/story-mentor").json()
         assert mentor["structure_match"]["framework"]
+        assert mentor["craft_tier"]["badge"] and mentor["conflict_ecosystem"]["core_goal"]
+        assert len(mentor["pacing_curve"]) >= 1
         assert len(mentor["strengths"]) >= 1 and len(mentor["beat_coaching"]) >= 5
         assert "review_body" in mentor["critic_report"]
 

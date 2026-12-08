@@ -314,6 +314,89 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
 
           {mentorReport && (
             <div className="space-y-4">
+              {/* Craft & Market Verdict Banner */}
+              <div className="grid gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs md:grid-cols-12">
+                <div className="space-y-1.5 md:col-span-5">
+                  <span className="inline-block rounded-full border border-[var(--accent-amber)]/50 bg-amber-500/10 px-3 py-0.5 text-[11px] font-bold text-[var(--accent-amber)]">
+                    {mentorReport.craft_tier.badge}
+                  </span>
+                  <div className="flex items-center gap-4 pt-1">
+                    <div>
+                      <span className="text-[11px] text-[var(--text-muted)]">Craft Score</span>
+                      <p className="text-lg font-bold tabular-nums text-[var(--text-primary)]">
+                        {mentorReport.craft_tier.craft_score}/100
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-[var(--text-muted)]">Market / OTT Fit</span>
+                      <p className="text-lg font-bold tabular-nums text-[var(--accent-sky)]">
+                        {mentorReport.craft_tier.market_score}/100
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-[var(--text-secondary)]">{mentorReport.craft_tier.commercial_note}</p>
+                </div>
+
+                <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3 md:col-span-7 md:border-l md:border-t-0 md:pl-4 md:pt-0">
+                  <span className="font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    Conflict &amp; Antagonist Ecosystem
+                  </span>
+                  <p><strong className="text-[var(--accent-amber)]">Core Goal:</strong> {mentorReport.conflict_ecosystem.core_goal}</p>
+                  <p><strong className="text-[var(--accent-sky)]">Ticking Clock:</strong> {mentorReport.conflict_ecosystem.ticking_clock}</p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Opposition Layers:</strong>{" "}
+                    {mentorReport.conflict_ecosystem.opposition_layers.join(" · ")}
+                  </p>
+                  <p className="text-[var(--text-muted)]">{mentorReport.conflict_ecosystem.payoff_earned_note}</p>
+                </div>
+              </div>
+
+              {/* Scene-by-Scene Tension & Pacing Curve */}
+              {mentorReport.pacing_curve.length > 0 && (
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      Scene-by-Scene Tension &amp; Pacing Wave
+                    </h3>
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      Tracks escalation peaks vs. breathing room across {mentorReport.pacing_curve.length} scenes
+                    </span>
+                  </div>
+                  <svg viewBox="0 0 600 120" className="h-28 w-full rounded bg-[var(--bg-canvas)] p-1">
+                    {(() => {
+                      const pts = mentorReport.pacing_curve;
+                      const stepX = pts.length > 1 ? 540 / (pts.length - 1) : 0;
+                      const coords = pts.map((p, i) => ({
+                        x: pts.length > 1 ? 30 + i * stepX : 300,
+                        y: 100 - (p.tension * 0.75),
+                        p,
+                      }));
+                      const poly = coords.map((c) => `${c.x},${c.y}`).join(" ");
+                      return (
+                        <>
+                          <line x1="25" y1="25" x2="575" y2="25" stroke="#262932" strokeDasharray="3 3" />
+                          <line x1="25" y1="62" x2="575" y2="62" stroke="#262932" strokeDasharray="3 3" />
+                          {coords.length > 1 && (
+                            <polyline fill="none" stroke="#d99b26" strokeWidth="2.5" points={poly} />
+                          )}
+                          {coords.map((c, idx) => (
+                            <g key={idx}>
+                              <circle cx={c.x} cy={c.y} r="4.5" fill={c.p.tension >= 80 ? "#ef4444" : "#38bdf8"} />
+                              <text x={c.x} y="114" textAnchor="middle" fill="#8b92a1" fontSize="9">
+                                Sc {c.p.scene_number}
+                              </text>
+                              <text x={c.x} y={c.y - 8} textAnchor="middle" fill="#e5e7eb" fontSize="8.5">
+                                {c.p.tension}%
+                              </text>
+                            </g>
+                          ))}
+                        </>
+                      );
+                    })()}
+                  </svg>
+                </div>
+              )}
+
               {/* Structure Match & Teaching Card */}
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">

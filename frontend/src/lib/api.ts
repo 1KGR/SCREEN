@@ -322,6 +322,24 @@ export const api = {
         why: string;
         how_to_elevate: string[];
       };
+      craft_tier: {
+        badge: string;
+        craft_score: number;
+        market_score: number;
+        commercial_note: string;
+      };
+      conflict_ecosystem: {
+        core_goal: string;
+        ticking_clock: string;
+        opposition_layers: string[];
+        payoff_earned_note: string;
+      };
+      pacing_curve: Array<{
+        scene_number: string;
+        heading: string;
+        tension: number;
+        note: string;
+      }>;
       strengths: Array<{ area: string; detail: string }>;
       needs_work: Array<{ area: string; finding: string; how_to_fix: string }>;
       beat_coaching: Array<{ beat: string; current_scene: string; status: string; lesson: string }>;
