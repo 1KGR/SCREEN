@@ -346,6 +346,15 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
                   <Download className="h-3.5 w-3.5" />
                   .fountain
                 </button>
+                <a
+                  href={api.exportFdxUrl(version.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2.5 py-1 hover:border-[var(--accent-sky)]"
+                >
+                  <Download className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
+                  .fdx
+                </a>
                 <input
                   value={pdfWatermark}
                   onChange={(e) => setPdfWatermark(e.target.value)}

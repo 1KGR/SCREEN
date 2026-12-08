@@ -14,6 +14,66 @@ from dataclasses import dataclass
 
 from docx import Document
 from pypdf import PdfReader
+import xml.etree.ElementTree as ET
+
+
+def extract_text_from_fdx_bytes(fdx_bytes: bytes) -> str:
+    """Parse Final Draft (.fdx) XML into clean Fountain screenplay text."""
+    try:
+        root = ET.fromstring(fdx_bytes)
+    except Exception:
+        return fdx_bytes.decode("utf-8", errors="replace")
+    lines: list[str] = []
+    for para in root.findall(".//Content/Paragraph"):
+        ptype = (para.attrib.get("Type") or "").strip()
+        txt = "".join(t.text or "" for t in para.findall(".//Text")).strip()
+        if not txt:
+            continue
+        if ptype == "Scene Heading":
+            lines.append(f"\n{txt.upper()}")
+        elif ptype == "Character":
+            lines.append(f"\n{txt.upper()}")
+        elif ptype == "Transition":
+            lines.append(f"\n{txt.upper()}\n")
+        else:
+            lines.append(txt)
+    return "\n".join(lines).strip()
+
+
+def export_screenplay_to_fdx(raw_text: str) -> bytes:
+    """Export Fountain screenplay text to Final Draft (.fdx) XML bytes."""
+    root = ET.Element("FinalDraft", DocumentType="Script", Template="No", Version="5")
+    content = ET.SubElement(root, "Content")
+    in_dialogue = False
+    for raw_ln in raw_text.splitlines():
+        s = raw_ln.strip()
+        if not s:
+            in_dialogue = False
+            continue
+        is_heading = bool(re.match(r"^(?:[0-9]+[A-Za-z]?\s+)?(?:INT\.?/EXT\.?|I/E\.?|INT\.?|EXT\.?)\b", s, re.IGNORECASE))
+        is_trans = s.isupper() and s.endswith("TO:")
+        is_char = not is_heading and not is_trans and not in_dialogue and len(s) <= 34 and s == s.upper() and any(c.isalpha() for c in s)
+        if is_heading:
+            ptype = "Scene Heading"
+            in_dialogue = False
+        elif is_trans:
+            ptype = "Transition"
+            in_dialogue = False
+        elif is_char:
+            ptype = "Character"
+            in_dialogue = True
+        elif in_dialogue and s.startswith("(") and s.endswith(")"):
+            ptype = "Parenthetical"
+        elif in_dialogue:
+            ptype = "Dialogue"
+        else:
+            ptype = "Action"
+            in_dialogue = False
+        p = ET.SubElement(content, "Paragraph", Type=ptype)
+        t = ET.SubElement(p, "Text")
+        t.text = s
+    xml_bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    return xml_bytes
 
 
 def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> str:

@@ -14,7 +14,13 @@ from app.db import get_connection
 from app.schemas import CollateRequest, DraftAssistRequest, SceneLockUpdate, VersionCreate
 from app.services.diff_engine import compare_version_scenes
 from app.services.pdf_export import generate_screenplay_pdf_bytes
-from app.services.screenplay_parser import extract_text_from_docx_bytes, extract_text_from_pdf_bytes, prose_to_screenplay
+from app.services.screenplay_parser import (
+    export_screenplay_to_fdx,
+    extract_text_from_docx_bytes,
+    extract_text_from_fdx_bytes,
+    extract_text_from_pdf_bytes,
+    prose_to_screenplay,
+)
 from app.services.version_migration import (
     collate_revision_pages,
     create_version_with_migration,
@@ -77,6 +83,7 @@ async def upload_script_file(
     lower_name = filename.lower()
     is_pdf = lower_name.endswith(".pdf") or raw_bytes[:4] == b"%PDF"
     is_docx = lower_name.endswith(".docx")
+    is_fdx = lower_name.endswith(".fdx")
 
     saved_pdf_path = ""
     if is_pdf:
@@ -90,6 +97,8 @@ async def upload_script_file(
         saved_pdf_path = str(dest)
     elif is_docx:
         text = extract_text_from_docx_bytes(raw_bytes)
+    elif is_fdx:
+        text = extract_text_from_fdx_bytes(raw_bytes)
     else:
         text = raw_bytes.decode("utf-8", errors="replace")
 
@@ -155,6 +164,29 @@ def export_version_pdf(
             content=pdf_bytes,
             media_type="application/pdf",
             headers={"Content-Disposition": f'attachment; filename="{safe_slug}_v{row["version_number"]}.pdf"'},
+        )
+
+
+@router.get("/api/versions/{version_id}/export-fdx")
+def export_version_fdx(version_id: int) -> Response:
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT v.version_number, v.raw_text, p.title
+            FROM screenplay_versions v
+            JOIN projects p ON p.id = v.project_id
+            WHERE v.id = ?
+            """,
+            (version_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Version not found")
+        fdx_bytes = export_screenplay_to_fdx(row["raw_text"])
+        safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", row["title"]).strip("_") or "screenplay"
+        return Response(
+            content=fdx_bytes,
+            media_type="application/xml",
+            headers={"Content-Disposition": f'attachment; filename="{safe_slug}_v{row["version_number"]}.fdx"'},
         )
 
 

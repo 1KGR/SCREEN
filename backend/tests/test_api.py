@@ -552,6 +552,23 @@ def test_auth_pdf_export_schedule_pitch_and_tanglish():
         assert len(mentor["strengths"]) >= 1 and len(mentor["beat_coaching"]) >= 5
         assert "review_body" in mentor["critic_report"]
 
+        # Final Draft (.fdx) export/import, CinemaLab, and Draft Seal PDF Certificate
+        fdx_res = client.get(f"/api/versions/{ver['id']}/export-fdx")
+        assert fdx_res.status_code == 200 and b"<FinalDraft" in fdx_res.content
+
+        up_fdx = client.post(
+            f"/api/projects/{pid}/upload-file",
+            files={"file": ("script.fdx", fdx_res.content, "application/xml")},
+            data={"label": "FDX Import"},
+        )
+        assert up_fdx.status_code == 201
+
+        lab = client.post(f"/api/projects/{pid}/cinema-lab").json()
+        assert len(lab["dream_cast"]) >= 1 and len(lab["ott_platforms"]) >= 1
+
+        seal_pdf = client.get(f"/api/projects/{pid}/seal-certificate")
+        assert seal_pdf.status_code == 200 and seal_pdf.content[:4] == b"%PDF"
+
 
 
 

@@ -300,6 +300,18 @@ export const api = {
 
   exportPdfUrl: (versionId: number, watermark = "") =>
     `/api/versions/${versionId}/export-pdf?watermark=${encodeURIComponent(watermark)}`,
+  exportFdxUrl: (versionId: number) => `/api/versions/${versionId}/export-fdx`,
+  sealCertificateUrl: (projectId: number) => `/api/projects/${projectId}/seal-certificate`,
+
+  generateCinemaLab: (projectId: number) =>
+    req<{
+      dream_cast: Array<{ character: string; archetype: string; casting_note: string }>;
+      box_office_tier: string;
+      ott_platforms: string[];
+      interval_block_note: string;
+      ai_note: string;
+      engine: string;
+    }>(`/api/projects/${projectId}/cinema-lab`, { method: "POST" }),
 
   listAiEngines: () =>
     req<{

@@ -1040,3 +1040,131 @@ def generate_story_mentor_report(
         "critic_report": critic_report,
         "action_plan": action_plan,
     }
+
+
+def generate_cinema_lab(
+    raw_text: str,
+    scenes: list[dict],
+    characters: list[dict],
+    project: dict,
+    *,
+    provider: str = "auto",
+    endpoint: str = "",
+    model: str = "",
+    api_key: str = "",
+    rag_context: str = "",
+) -> dict:
+    """CinemaLab: Dream Cast archetypes, Box Office / OTT Platform Match, and Interval Payoff Check."""
+    title = project.get("title", "Untitled Feature")
+    total_scenes = len(scenes)
+    lead = characters[0]["name"] if characters else "PROTAGONIST"
+    foil = characters[1]["name"] if len(characters) > 1 else "ANTAGONIST"
+    night_count = sum(1 for s in scenes if "NIGHT" in (s.get("time_of_day") or "").upper())
+
+    ai_lab, used_engine = generate_with_llm(
+        f"For screenplay '{title}' ({total_scenes} scenes, Lead: {lead}, Foil: {foil}), suggest 2 Dream Cast archetypes, "
+        f"best OTT/Theatrical release lane, and an Interval Block tip in 3 concise lines.\n\n{raw_text[:2500]}",
+        provider=provider,
+        endpoint=endpoint,
+        model=model,
+        api_key=api_key,
+        rag_context=rag_context,
+    )
+
+    dream_cast = [
+        {
+            "character": lead,
+            "archetype": "Grounded, high-intensity performer with expressive silent close-ups",
+            "casting_note": f"Needs quiet restraint in Scene 1 before erupting at the climax.",
+        },
+        {
+            "character": foil,
+            "archetype": "Sharp-edged character actor / counter-presence",
+            "casting_note": "Must feel unpredictable so every dialogue exchange carries threat.",
+        },
+    ]
+
+    ott_platforms = (
+        ["Prime Video / Netflix Original", "Theatrical Midnight / Thriller Circuit"]
+        if night_count >= total_scenes * 0.5
+        else ["Theatrical Wide / Family Drama", "Disney+ Hotstar / SonyLIV"]
+    )
+
+    return {
+        "dream_cast": dream_cast,
+        "box_office_tier": "Mid-Budget Breakout (3x–5x ROI potential on tight containment)" if total_scenes >= 3 else "Short / Proof-of-Concept Festival Circuit",
+        "ott_platforms": ott_platforms,
+        "interval_block_note": (
+            f"Indian 2-Half Interval Check: Place your sharpest irreversible reveal at ~50% (around Scene {max(1, total_scenes // 2 + 1)}) "
+            "so the audience returns hungry for Act II-B."
+        ),
+        "ai_note": ai_lab or "",
+        "engine": used_engine,
+    }
+
+
+def generate_seal_certificate_pdf(
+    title: str,
+    director: str,
+    version_number: int,
+    revision_color: str,
+    sha256_hash: str,
+    timestamp_utc: str,
+) -> bytes:
+    """Generate a verifiable PDF Draft Seal Certificate (prior-existence timestamp & SHA-256 fingerprint)."""
+    from fpdf import FPDF
+
+    def _lat(s: str) -> str:
+        return s.encode("latin-1", errors="replace").decode("latin-1")
+
+    pdf = FPDF(orientation="P", unit="in", format="Letter")
+    pdf.add_page()
+    pdf.set_draw_color(217, 155, 38)
+    pdf.set_line_width(0.03)
+    pdf.rect(0.6, 0.6, 7.3, 9.8)
+
+    pdf.set_font("Helvetica", "B", 20)
+    pdf.set_text_color(217, 155, 38)
+    pdf.set_xy(0.9, 1.2)
+    pdf.cell(6.7, 0.4, "DR.SCREENPLAY - OFFICIAL DRAFT SEAL CERTIFICATE", align="C")
+
+    pdf.set_font("Helvetica", "", 11)
+    pdf.set_text_color(50, 50, 50)
+    pdf.set_xy(1.0, 1.9)
+    pdf.multi_cell(
+        6.5,
+        0.25,
+        _lat(
+            "This certificate records the cryptographic SHA-256 digital fingerprint and UTC timestamp "
+            "of the screenplay draft below as verifiable proof of prior existence and electronic record integrity "
+            "(aligned with Section 63, Bharatiya Sakshya Adhiniyam, 2023 / digital timestamping standards)."
+        ),
+        align="C",
+    )
+
+    rows = [
+        ("Project Title", title),
+        ("Author / Director", director or "Registered Creator"),
+        ("Draft Version", f"v{version_number} ({revision_color} Revision)"),
+        ("Registered UTC", timestamp_utc),
+        ("SHA-256 Fingerprint", sha256_hash),
+    ]
+    y = 3.2
+    for label, val in rows:
+        pdf.set_xy(1.0, y)
+        pdf.set_font("Helvetica", "B", 11)
+        pdf.cell(2.0, 0.3, _lat(label + ":"))
+        pdf.set_font("Courier", "", 10 if len(val) > 40 else 11)
+        pdf.multi_cell(4.5, 0.3, _lat(val))
+        y += 0.55
+
+    pdf.set_xy(1.0, 7.5)
+    pdf.set_font("Helvetica", "I", 9)
+    pdf.set_text_color(110, 110, 110)
+    pdf.multi_cell(
+        6.5,
+        0.22,
+        "Note: Keep your exact unedited .fountain/.txt file alongside this certificate; any re-hash of that exact file will match the SHA-256 fingerprint above.",
+        align="C",
+    )
+    return bytes(pdf.output())

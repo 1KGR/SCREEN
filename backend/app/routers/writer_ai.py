@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.db import get_connection
@@ -13,7 +14,9 @@ from app.services.proofscript_ai import (
     build_shooting_schedule,
     expand_beat_to_scene,
     generate_beats_from_concept,
+    generate_cinema_lab,
     generate_pitch_deck,
+    generate_seal_certificate_pdf,
     generate_story_mentor_report,
     recommend_dp_optics,
     run_ai_copilot,
@@ -689,4 +692,73 @@ def story_mentor_report(
             model=x_ai_model,
             api_key=x_gemini_key or "",
             rag_context=rag_ctx,
+        )
+
+
+@router.post("/api/projects/{project_id}/cinema-lab")
+def cinema_lab_report(
+    project_id: int,
+    x_gemini_key: str | None = Header(default=None),
+    x_ai_provider: str = Header(default="auto"),
+    x_ai_endpoint: str = Header(default=""),
+    x_ai_model: str = Header(default=""),
+) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        ver = conn.execute(
+            "SELECT id, raw_text FROM screenplay_versions WHERE project_id = ? AND is_current = 1 LIMIT 1",
+            (project_id,),
+        ).fetchone()
+        raw_text = ver["raw_text"] if ver else ""
+        scenes = (
+            [dict(r) for r in conn.execute("SELECT * FROM scenes WHERE version_id = ? ORDER BY scene_index", (ver["id"],)).fetchall()]
+            if ver
+            else []
+        )
+        chars = [dict(r) for r in conn.execute("SELECT * FROM characters WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()]
+        rag_ctx, _ = build_project_rag_context(conn, project_id)
+        return generate_cinema_lab(
+            raw_text,
+            scenes,
+            chars,
+            dict(proj),
+            provider=x_ai_provider,
+            endpoint=x_ai_endpoint,
+            model=x_ai_model,
+            api_key=x_gemini_key or "",
+            rag_context=rag_ctx,
+        )
+
+
+@router.get("/api/projects/{project_id}/seal-certificate")
+def download_seal_certificate(project_id: int) -> Response:
+    import hashlib
+    from datetime import datetime, timezone
+
+    with get_connection() as conn:
+        proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        ver = conn.execute(
+            "SELECT version_number, revision_color, raw_text FROM screenplay_versions WHERE project_id = ? AND is_current = 1 LIMIT 1",
+            (project_id,),
+        ).fetchone()
+        if not ver:
+            raise HTTPException(status_code=404, detail="No draft version found")
+        sha = hashlib.sha256(ver["raw_text"].encode("utf-8")).hexdigest()
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        pdf_bytes = generate_seal_certificate_pdf(
+            title=proj["title"],
+            director=proj["director"],
+            version_number=ver["version_number"],
+            revision_color=ver["revision_color"],
+            sha256_hash=sha,
+            timestamp_utc=ts,
+        )
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="dr_screenplay_seal_v{ver["version_number"]}.pdf"'},
         )

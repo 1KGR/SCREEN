@@ -1112,7 +1112,7 @@ export function ScriptationLab({
                   <span className="font-semibold">{t("scriptation.uploadFileLabel")}</span>
                   <input
                     type="file"
-                    accept=".pdf,.docx,.fountain,.txt,.md"
+                    accept=".pdf,.docx,.fdx,.fountain,.txt,.md"
                     onChange={(e) => setUploadFileObj(e.target.files?.[0] ?? null)}
                     className="mt-1.5 block w-full text-xs"
                   />

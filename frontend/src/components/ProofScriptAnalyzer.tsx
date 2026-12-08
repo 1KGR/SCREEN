@@ -29,6 +29,7 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
   const [pitchBusy, setPitchBusy] = useState(false);
   const [mentorReport, setMentorReport] = useState<Awaited<ReturnType<typeof api.generateStoryMentor>> | null>(null);
   const [mentorBusy, setMentorBusy] = useState(false);
+  const [cinemaLab, setCinemaLab] = useState<Awaited<ReturnType<typeof api.generateCinemaLab>> | null>(null);
 
   async function runAnalysis(roast: boolean) {
     setLoading(true);
@@ -44,6 +45,7 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
   useEffect(() => {
     runAnalysis(false).catch(() => {});
     api.generateStoryMentor(projectId).then(setMentorReport).catch(() => {});
+    api.generateCinemaLab(projectId).then(setCinemaLab).catch(() => {});
   }, [projectId, version.id]);
 
   return (
@@ -189,17 +191,27 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
                   {report.certificate.registered_utc} · {report.certificate.engine}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(report.certificate.sha256);
-                  setCopiedHash(true);
-                  setTimeout(() => setCopiedHash(false), 2000);
-                }}
-                className="mt-4 rounded-md border border-[var(--border-strong)] py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
-              >
-                {copiedHash ? "Copied SHA-256" : "Copy SHA-256 Fingerprint"}
-              </button>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(report.certificate.sha256);
+                    setCopiedHash(true);
+                    setTimeout(() => setCopiedHash(false), 2000);
+                  }}
+                  className="flex-1 rounded-md border border-[var(--border-strong)] py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
+                >
+                  {copiedHash ? "Copied SHA-256" : "Copy SHA-256"}
+                </button>
+                <a
+                  href={api.sealCertificateUrl(projectId)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="pc-btn-primary inline-flex flex-1 items-center justify-center rounded-md px-3 py-2 text-xs font-medium"
+                >
+                  Download Seal PDF
+                </a>
+              </div>
             </div>
           </div>
 
@@ -308,6 +320,35 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
                   <span className="font-semibold text-[var(--text-primary)]">Budget &amp; Market Fit</span>
                   <p className="mt-1 text-[var(--text-secondary)]">{pitch.budget_fit}</p>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {cinemaLab && (
+            <div className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+                <h3 className="text-sm font-bold text-[var(--accent-sky)]">
+                  CinemaLab — Dream Cast, Box Office &amp; OTT Predictor
+                </h3>
+                <span className="rounded-full bg-[var(--bg-canvas)] px-3 py-0.5 text-[11px] font-semibold text-[var(--accent-amber)]">
+                  {cinemaLab.box_office_tier}
+                </span>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                {cinemaLab.dream_cast.map((dc) => (
+                  <div key={dc.character} className="rounded bg-[var(--bg-canvas)] p-3">
+                    <span className="font-bold text-[var(--accent-amber)]">{dc.character}</span>
+                    <p className="mt-0.5 font-medium text-[var(--text-primary)]">{dc.archetype}</p>
+                    <p className="mt-0.5 text-[var(--text-muted)]">{dc.casting_note}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                <span>
+                  <strong className="text-[var(--text-muted)]">Target Platforms:</strong>{" "}
+                  {cinemaLab.ott_platforms.join(" · ")}
+                </span>
+                <span className="text-[var(--text-secondary)]">{cinemaLab.interval_block_note}</span>
               </div>
             </div>
           )}
