@@ -11,6 +11,8 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
+from app.services.llm_gateway import generate_with_llm
+
 BREAKDOWN_KEYWORDS: dict[str, tuple[str, list[str]]] = {
     "Props": ("#a855f7", ["lantern", "bulb", "rope", "cup", "tea", "phone", "timetable", "book", "bag", "letter", "knife", "gun", "keys", "camera"]),
     "VFX / Rain / Weather": ("#38bdf8", ["rain", "fog", "storm", "lightning", "fire", "smoke", "explosion", "vfx", "cg", "மழை"]),
@@ -339,23 +341,31 @@ def run_ai_copilot(
     question: str = "",
     instruction: str = "",
     override_key: str | None = None,
+    provider: str = "auto",
+    endpoint: str = "",
+    model: str = "",
+    rag_context: str = "",
 ) -> dict:
     """
-    Live AI Screenplay Copilot:
-    - rewrite_subtext: tighten action/dialogue and cut on-the-nose lines
-    - polish_dialogue: punch up rhythm & character contrast
-    - translate_tamil / translate_english: bilingual adaptation
-    - doctor_qa: interactive Script Doctor Q&A
+    Live AI Screenplay Copilot powered by Dr.Screenplay LLM Gateway + Project RAG:
+    - supports Gemini, self-hosted Ollama, OpenAI-compatible/vLLM, or local deterministic engine
     """
     if mode == "doctor_qa":
         prompt = (
-            f"You are CraftMind, a supportive senior Co-Director & Story Mentor. Answer the writer's question concisely "
-            f"and practically, helping even a first-time writer understand why:\nQuestion: {question}\n\nScript:\n{scene_text[:4500]}"
+            f"Answer the writer's question concisely and practically, helping even a first-time writer understand why:\n"
+            f"Question: {question}\n\nScript:\n{scene_text[:4500]}"
         )
-        ai_ans = _call_gemini_optional(prompt, override_key=override_key)
+        ai_ans, used_engine = generate_with_llm(
+            prompt,
+            provider=provider,
+            endpoint=endpoint,
+            model=model,
+            api_key=override_key or "",
+            rag_context=rag_context,
+        )
         return {
             "mode": mode,
-            "engine": "gemini" if ai_ans else "local-craftmind",
+            "engine": used_engine,
             "reply": ai_ans
             or (
                 f"CraftMind Note on '{question}': Check whether the protagonist's active goal "
@@ -379,9 +389,16 @@ def run_ai_copilot(
         "translate_tanglish_en": "Convert any Tanglish (Romanized Tamil) dialogue or action into crisp cinematic English Fountain formatting.",
     }.get(mode, "Improve this screenplay scene while keeping Fountain formatting.")
 
-    ai_rewrite = _call_gemini_optional(f"{directive}\n\nScene:\n{scene_text[:4500]}", override_key=override_key)
+    ai_rewrite, used_engine = generate_with_llm(
+        f"{directive}\n\nScene:\n{scene_text[:4500]}",
+        provider=provider,
+        endpoint=endpoint,
+        model=model,
+        api_key=override_key or "",
+        rag_context=rag_context,
+    )
     if ai_rewrite:
-        return {"mode": mode, "engine": "gemini", "reply": "CraftMind film-craft rewrite ready for review.", "rewritten_text": ai_rewrite}
+        return {"mode": mode, "engine": used_engine, "reply": "CraftMind film-craft rewrite ready for review.", "rewritten_text": ai_rewrite}
 
     # Deterministic local rewrite fallback that visibly tightens & polishes
     lines = [ln for ln in scene_text.splitlines()]

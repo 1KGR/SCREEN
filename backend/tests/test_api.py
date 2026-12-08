@@ -528,12 +528,23 @@ def test_auth_pdf_export_schedule_pitch_and_tanglish():
         pitch = client.post(f"/api/projects/{pid}/pitch-deck").json()
         assert pitch["title"] == "Harbor Night" and pitch["synopsis"]
 
-        # 5. Tanglish -> Tamil Cinema conversion
+        # 5. Tanglish -> Tamil Cinema conversion + RAG Context + LLM Gateway Engines
         tang = client.post(
             f"/api/projects/{pid}/ai-copilot",
             json={"mode": "translate_tanglish_ta", "scene_text": "INT. TEA STALL - NIGHT\n\nARJUN\nmazhai peyyuthu, vaanga!\n"},
         ).json()
         assert "மழை" in (tang["rewritten_text"] or "")
+        assert "rag_context" in tang and tang["rag_context"]["characters"] >= 1
+
+        engines = client.get("/api/ai/engines").json()
+        assert any(p["id"] == "ollama" for p in engines["providers"])
+
+        test_conn = client.post(
+            "/api/ai/test-connection",
+            json={"provider": "auto", "endpoint": "", "model": "", "api_key": ""},
+        ).json()
+        assert "engine" in test_conn and "sample" in test_conn
+
 
 
 

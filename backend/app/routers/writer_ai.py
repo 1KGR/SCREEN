@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from app.db import get_connection
+from app.services.llm_gateway import build_project_rag_context, check_ollama_available, generate_with_llm
 from app.services.proofscript_ai import (
     analyze_screenplay,
     auto_extract_breakdown,
@@ -292,6 +293,9 @@ def ai_copilot(
     project_id: int,
     payload: CopilotRequest,
     x_gemini_key: str | None = Header(default=None),
+    x_ai_provider: str = Header(default="auto"),
+    x_ai_endpoint: str = Header(default=""),
+    x_ai_model: str = Header(default=""),
 ) -> dict:
     with get_connection() as conn:
         proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
@@ -304,13 +308,58 @@ def ai_copilot(
                 (project_id,),
             ).fetchone()
             scene_text = ver["raw_text"] if ver else ""
-        return run_ai_copilot(
+        rag_ctx, rag_summary = build_project_rag_context(conn, project_id)
+        res = run_ai_copilot(
             payload.mode,
             scene_text,
             question=payload.question,
             instruction=payload.instruction,
             override_key=x_gemini_key,
+            provider=x_ai_provider,
+            endpoint=x_ai_endpoint,
+            model=x_ai_model,
+            rag_context=rag_ctx,
         )
+        res["rag_context"] = rag_summary
+        return res
+
+
+@router.get("/api/ai/engines")
+def list_ai_engines() -> dict:
+    ollama_models = check_ollama_available()
+    return {
+        "providers": [
+            {"id": "auto", "label": "Auto (Gemini / Local Ollama / Built-in)"},
+            {"id": "ollama", "label": "Self-Hosted Ollama LLM (Private)"},
+            {"id": "openai_compat", "label": "OpenAI-Compatible / vLLM / RunPod"},
+            {"id": "gemini", "label": "Google Gemini 2.5 Flash"},
+        ],
+        "ollama_reachable": len(ollama_models) > 0,
+        "ollama_models": ollama_models,
+    }
+
+
+class LlmTestRequest(BaseModel):
+    provider: str = "auto"
+    endpoint: str = ""
+    model: str = ""
+    api_key: str = ""
+
+
+@router.post("/api/ai/test-connection")
+def test_llm_connection(payload: LlmTestRequest) -> dict:
+    reply, engine = generate_with_llm(
+        "Reply in 1 short sentence confirming Dr.Screenplay LLM connection is ready.",
+        provider=payload.provider,
+        endpoint=payload.endpoint,
+        model=payload.model,
+        api_key=payload.api_key,
+    )
+    return {
+        "connected": reply is not None,
+        "engine": engine,
+        "sample": reply or "Using built-in deterministic Dr.Screenplay cinema engine.",
+    }
 
 
 @router.get("/api/projects/{project_id}/bible")

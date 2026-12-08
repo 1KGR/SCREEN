@@ -54,6 +54,10 @@ export function App() {
   const [railExpanded, setRailExpanded] = useState(true);
   const [onSetLock, setOnSetLock] = useState(false);
   const [geminiKey, setGeminiKey] = useState(() => sessionStorage.getItem("papercraft_gemini_key") ?? "");
+  const [aiProvider, setAiProvider] = useState(() => sessionStorage.getItem("drscreenplay_ai_provider") ?? "auto");
+  const [aiEndpoint, setAiEndpoint] = useState(() => sessionStorage.getItem("drscreenplay_ai_endpoint") ?? "http://localhost:11434");
+  const [aiModel, setAiModel] = useState(() => sessionStorage.getItem("drscreenplay_ai_model") ?? "dr-screenplay:latest");
+  const [aiTestMsg, setAiTestMsg] = useState("");
   const [aiKeyModal, setAiKeyModal] = useState(false);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [aiDpPreset, setAiDpPreset] = useState<AiDpPreset | null>(null);
@@ -265,12 +269,12 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setAiKeyModal(true)}
-              title="Gemini AI Key"
-              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-            >
-              <KeyRound className={`h-4 w-4 shrink-0 ${geminiKey ? "text-[var(--accent-emerald)]" : ""}`} />
-              {railExpanded && <span>{geminiKey ? "Gemini Connected" : "API Key"}</span>}
-            </button>
+                title="AI & Custom LLM Engine"
+                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              >
+                <KeyRound className={`h-4 w-4 shrink-0 ${geminiKey || aiProvider !== "auto" ? "text-[var(--accent-emerald)]" : ""}`} />
+                {railExpanded && <span>{aiProvider === "ollama" ? "Local LLM" : geminiKey ? "LLM Connected" : "AI / LLM Engine"}</span>}
+              </button>
             <button
               type="button"
               onClick={() => setOnSetLock((v) => !v)}
@@ -478,19 +482,57 @@ export function App() {
         />
       )}
 
-      {/* Optional In-Session Gemini API Key Modal */}
+      {/* AI & Custom LLM Engine Modal */}
       {aiKeyModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-bold">Gemini AI Engine (Optional)</h3>
-              <button type="button" onClick={() => setAiKeyModal(false)}>
+          <div className="w-full max-w-md space-y-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold">Dr.Screenplay AI &amp; Custom LLM</h3>
+              <button type="button" onClick={() => setAiKeyModal(false)} aria-label="Close AI settings">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <p className="text-xs text-[var(--text-muted)]">
-              Dr.Screenplay works 100% offline with built-in screenplay engines. Optionally paste a Gemini API key in-session to upgrade CraftMind rewrites and Q&A responses.
+              Run 100% offline with built-in cinema engines, connect your own private Ollama / vLLM fine-tuned model, or use Gemini.
             </p>
+            <label className="block text-xs">
+              <span className="font-medium text-[var(--text-secondary)]">LLM Provider</span>
+              <select
+                value={aiProvider}
+                onChange={(e) => {
+                  setAiProvider(e.target.value);
+                  sessionStorage.setItem("drscreenplay_ai_provider", e.target.value);
+                }}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+              >
+                <option value="auto">Auto (Gemini / Local Ollama / Built-in)</option>
+                <option value="ollama">Self-Hosted Ollama LLM (Private)</option>
+                <option value="openai_compat">OpenAI-Compatible / vLLM / RunPod</option>
+                <option value="gemini">Google Gemini 2.5 Flash</option>
+              </select>
+            </label>
+            {(aiProvider === "ollama" || aiProvider === "openai_compat") && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  value={aiEndpoint}
+                  onChange={(e) => {
+                    setAiEndpoint(e.target.value);
+                    sessionStorage.setItem("drscreenplay_ai_endpoint", e.target.value);
+                  }}
+                  placeholder="http://localhost:11434"
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+                />
+                <input
+                  value={aiModel}
+                  onChange={(e) => {
+                    setAiModel(e.target.value);
+                    sessionStorage.setItem("drscreenplay_ai_model", e.target.value);
+                  }}
+                  placeholder="dr-screenplay:latest"
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+                />
+              </div>
+            )}
             <input
               type="password"
               value={geminiKey}
@@ -498,11 +540,27 @@ export function App() {
                 setGeminiKey(e.target.value);
                 sessionStorage.setItem("papercraft_gemini_key", e.target.value);
               }}
-              placeholder="AIza..."
-              className="mt-3 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+              placeholder="Optional API Key (Gemini AIza... or Bearer)"
+              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
             />
-            <div className="mt-4 flex justify-end">
-              <button type="button" onClick={() => setAiKeyModal(false)} className="pc-btn-primary rounded-lg px-4 py-2 text-xs">
+            {aiTestMsg && <p className="rounded bg-[var(--bg-canvas)] px-3 py-2 text-[11px] text-[var(--accent-sky)]">{aiTestMsg}</p>}
+            <div className="flex items-center justify-between pt-1">
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await api.testAiConnection({
+                    provider: aiProvider,
+                    endpoint: aiEndpoint,
+                    model: aiModel,
+                    api_key: geminiKey,
+                  });
+                  setAiTestMsg(`${res.engine}: ${res.sample}`);
+                }}
+                className="rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs hover:border-[var(--accent-amber)]"
+              >
+                Test Connection
+              </button>
+              <button type="button" onClick={() => setAiKeyModal(false)} className="pc-btn-primary rounded-lg px-4 py-1.5 text-xs">
                 Done
               </button>
             </div>

@@ -14,6 +14,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, onApplyRewri
   const [question, setQuestion] = useState("");
   const [reply, setReply] = useState("");
   const [engine, setEngine] = useState("");
+  const [ragSummary, setRagSummary] = useState<{ characters: number; locations: number; beats: number } | null>(null);
   const [rewritePreview, setRewritePreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -27,6 +28,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, onApplyRewri
       );
       setReply(res.reply);
       setEngine(res.engine);
+      setRagSummary(res.rag_context ?? null);
       setRewritePreview(res.rewritten_text);
     } finally {
       setBusy(false);
@@ -40,7 +42,12 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, onApplyRewri
           <Bot className="h-4 w-4" />
           CraftMind Copilot
         </span>
-        {engine && <span className="text-[10px] text-[var(--accent-sky)]">{engine}</span>}
+        {engine && (
+          <span className="text-[10px] text-[var(--accent-sky)]">
+            {engine}
+            {ragSummary ? ` · RAG ${ragSummary.characters}c/${ragSummary.beats}b` : ""}
+          </span>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-1.5">

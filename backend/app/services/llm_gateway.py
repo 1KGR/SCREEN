@@ -1,0 +1,190 @@
+"""Unified Dr.Screenplay LLM Gateway (Gemini, Ollama, OpenAI-Compatible/vLLM) + Project RAG Context."""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import time
+import urllib.error
+import urllib.request
+
+
+CINEMA_SYSTEM_PROMPT = (
+    "You are Dr.Screenplay CraftMind, an elite Cinema Writer, Script Doctor, and Director's Assistant. "
+    "Write in clean Fountain screenplay format (INT./EXT. HEADINGS, visual camera-ready action, "
+    "subtext-rich dialogue, concise parentheticals). Support English, Tamil Unicode, and Tanglish cinema."
+)
+
+
+def build_project_rag_context(conn: sqlite3.Connection, project_id: int) -> tuple[str, dict]:
+    """Assemble compact WorldBook + StoryCanvas + Scene continuity context for LLM grounding."""
+    proj = conn.execute("SELECT title, director, logline FROM projects WHERE id = ?", (project_id,)).fetchone()
+    if not proj:
+        return "", {"characters": 0, "locations": 0, "beats": 0}
+
+    chars = conn.execute(
+        "SELECT name, description, arc_summary FROM characters WHERE project_id = ? ORDER BY name LIMIT 10",
+        (project_id,),
+    ).fetchall()
+    locs = conn.execute(
+        "SELECT int_ext, name, lighting_notes FROM locations WHERE project_id = ? ORDER BY name LIMIT 10",
+        (project_id,),
+    ).fetchall()
+    beats = conn.execute(
+        "SELECT act_label, beat_type, title FROM beat_cards WHERE project_id = ? ORDER BY sort_order LIMIT 15",
+        (project_id,),
+    ).fetchall()
+
+    parts = [f"PROJECT: {proj['title']}"]
+    if proj["logline"]:
+        parts.append(f"LOGLINE: {proj['logline']}")
+    if chars:
+        char_lines = [f"- {c['name']}: {c['arc_summary'] or c['description'] or 'Active role'}" for c in chars]
+        parts.append("CHARACTERS:\n" + "\n".join(char_lines))
+    if locs:
+        loc_lines = [f"- {l['int_ext']}. {l['name']} ({l['lighting_notes'] or 'standard lighting'})" for l in locs]
+        parts.append("LOCATIONS:\n" + "\n".join(loc_lines))
+    if beats:
+        beat_lines = [f"- {b['act_label']} [{b['beat_type']}]: {b['title']}" for b in beats[:8]]
+        parts.append("STORY BEATS:\n" + "\n".join(beat_lines))
+
+    summary = {"characters": len(chars), "locations": len(locs), "beats": len(beats)}
+    return "\n\n".join(parts), summary
+
+
+def check_ollama_available(base_url: str = "http://localhost:11434") -> list[str]:
+    """Return installed Ollama model names if a local/self-hosted Ollama daemon is reachable."""
+    url = base_url.rstrip("/") + "/api/tags"
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=1.5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return [str(m.get("name", "")) for m in data.get("models", []) if m.get("name")]
+    except Exception:
+        return []
+
+
+def _call_gemini(prompt: str, api_key: str, model: str = "gemini-2.5-flash") -> str | None:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    payload = json.dumps(
+        {
+            "system_instruction": {"parts": [{"text": CINEMA_SYSTEM_PROMPT}]},
+            "contents": [{"parts": [{"text": prompt}]}],
+        }
+    ).encode("utf-8")
+    for attempt in range(3):
+        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=22) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                cands = data.get("candidates") or []
+                if cands:
+                    return cands[0]["content"]["parts"][0]["text"].strip()
+        except urllib.error.HTTPError as exc:
+            if exc.code in (400, 401, 403, 429):
+                return None
+            if exc.code in (500, 502, 503, 504) and attempt < 2:
+                time.sleep(0.5 * (2 ** attempt))
+                continue
+            return None
+        except Exception:
+            return None
+    return None
+
+
+def _call_ollama(prompt: str, endpoint: str, model: str) -> str | None:
+    url = endpoint.rstrip("/") + "/api/chat"
+    payload = json.dumps(
+        {
+            "model": model or "qwen2.5:7b",
+            "stream": False,
+            "messages": [
+                {"role": "system", "content": CINEMA_SYSTEM_PROMPT},
+                {"role": "user", "content": prompt},
+            ],
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            msg = data.get("message") or {}
+            content = msg.get("content", "")
+            return content.strip() or None
+    except Exception:
+        return None
+
+
+def _call_openai_compat(prompt: str, endpoint: str, model: str, api_key: str) -> str | None:
+    url = endpoint.rstrip("/") + "/v1/chat/completions"
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    payload = json.dumps(
+        {
+            "model": model or "dr-screenplay-7b",
+            "messages": [
+                {"role": "system", "content": CINEMA_SYSTEM_PROMPT},
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0.7,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            choices = data.get("choices") or []
+            if choices:
+                return (choices[0].get("message") or {}).get("content", "").strip() or None
+    except Exception:
+        return None
+    return None
+
+
+def generate_with_llm(
+    prompt: str,
+    *,
+    provider: str = "auto",
+    endpoint: str = "",
+    model: str = "",
+    api_key: str = "",
+    rag_context: str = "",
+) -> tuple[str | None, str]:
+    """
+    Route prompt through Gemini, self-hosted Ollama, or OpenAI-compatible/vLLM endpoint.
+    Returns (text_or_none, engine_name).
+    """
+    full_prompt = f"{rag_context}\n\n---\n{prompt}" if rag_context else prompt
+    prov = (provider or "auto").strip().lower()
+    gem_key = (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
+    ollama_url = (endpoint or os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")).strip()
+    ollama_model = (model or os.environ.get("OLLAMA_MODEL", "dr-screenplay:latest")).strip()
+
+    if prov == "ollama":
+        out = _call_ollama(full_prompt, ollama_url, ollama_model)
+        return out, f"ollama:{ollama_model}" if out else "local-craftmind"
+
+    if prov == "openai_compat":
+        ep = (endpoint or os.environ.get("OPENAI_BASE_URL", "https://api.openai.com")).strip()
+        key = (api_key or os.environ.get("OPENAI_API_KEY", "")).strip()
+        mdl = (model or os.environ.get("OPENAI_MODEL", "gpt-4o-mini")).strip()
+        out = _call_openai_compat(full_prompt, ep, mdl, key)
+        return out, f"llm:{mdl}" if out else "local-craftmind"
+
+    if prov == "gemini" or (prov == "auto" and gem_key):
+        if gem_key:
+            out = _call_gemini(full_prompt, gem_key, model=model or "gemini-2.5-flash")
+            if out:
+                return out, "gemini-2.5-flash"
+
+    if prov == "auto":
+        installed = check_ollama_available(ollama_url)
+        if installed:
+            chosen = ollama_model if ollama_model in installed else installed[0]
+            out = _call_ollama(full_prompt, ollama_url, chosen)
+            if out:
+                return out, f"ollama:{chosen}"
+
+    return None, "local-craftmind"

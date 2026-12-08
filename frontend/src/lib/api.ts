@@ -24,11 +24,19 @@ export interface AuthUser {
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const { headers: initHeaders, ...restInit } = init ?? {};
   const token = localStorage.getItem("drscreenplay_token");
+  const aiProvider = sessionStorage.getItem("drscreenplay_ai_provider") || "auto";
+  const aiEndpoint = sessionStorage.getItem("drscreenplay_ai_endpoint") || "";
+  const aiModel = sessionStorage.getItem("drscreenplay_ai_model") || "";
+  const aiKey = sessionStorage.getItem("papercraft_gemini_key") || "";
   const res = await fetch(url, {
     ...restInit,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      "X-AI-Provider": aiProvider,
+      ...(aiEndpoint ? { "X-AI-Endpoint": aiEndpoint } : {}),
+      ...(aiModel ? { "X-AI-Model": aiModel } : {}),
+      ...(aiKey ? { "X-Gemini-Key": aiKey } : {}),
       ...(initHeaders ?? {}),
     },
   });
@@ -175,7 +183,13 @@ export const api = {
     payload: { mode: string; scene_text: string; question?: string; instruction?: string },
     geminiKey?: string,
   ) =>
-    req<{ mode: string; engine: string; reply: string; rewritten_text: string | null }>(
+    req<{
+      mode: string;
+      engine: string;
+      reply: string;
+      rewritten_text: string | null;
+      rag_context?: { characters: number; locations: number; beats: number };
+    }>(
       `/api/projects/${projectId}/ai-copilot`,
       {
         method: "POST",
@@ -286,4 +300,17 @@ export const api = {
 
   exportPdfUrl: (versionId: number, watermark = "") =>
     `/api/versions/${versionId}/export-pdf?watermark=${encodeURIComponent(watermark)}`,
+
+  listAiEngines: () =>
+    req<{
+      providers: Array<{ id: string; label: string }>;
+      ollama_reachable: boolean;
+      ollama_models: string[];
+    }>("/api/ai/engines"),
+
+  testAiConnection: (payload: { provider: string; endpoint: string; model: string; api_key: string }) =>
+    req<{ connected: boolean; engine: string; sample: string }>("/api/ai/test-connection", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
