@@ -52,7 +52,7 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
   return (
     <div className="space-y-5">
       {/* Editorial 2-Column Report Hero Card (Poster + Dual Score Pill CRAFT | MARKET) */}
-      <div className="grid gap-6 rounded-2xl border border-[var(--border-strong)] bg-gradient-to-br from-[var(--bg-surface)] via-[var(--bg-canvas)] to-[var(--bg-surface)] p-6 shadow-lg md:grid-cols-12">
+      <div className="pc-cinema-backdrop grid gap-6 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-xl md:grid-cols-12">
         <div className="md:col-span-3">
           <div className="flex aspect-[2/3] flex-col justify-between rounded-xl border border-[var(--border-strong)] bg-gradient-to-b from-[#1a1d26] to-[#0d0e11] p-4 shadow-xl">
             <span className="self-start rounded-full border border-[var(--accent-amber)]/50 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-amber)]">
@@ -76,7 +76,7 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
             <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--accent-amber)]">
               {mentorReport ? `${mentorReport.craft_tier.badge.toUpperCase()} · STORYPULSE` : "STORYPULSE COVERAGE"}
             </span>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight">{t("proofscript.title")}</h2>
+            <h2 className="font-cinema mt-1 text-2xl font-bold tracking-tight">{t("proofscript.title")}</h2>
             <p className="mt-1 text-xs text-[var(--text-muted)]">{t("proofscript.subtitle")}</p>
 
             {/* Dual Score Pill Card: CRAFT | MARKET */}

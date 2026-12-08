@@ -136,10 +136,54 @@ export function ProjectHub({
     : [];
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+    <div className="mx-auto max-w-6xl px-6 py-8">
+      {/* Cinematic Director's Welcome Hero */}
+      <div className="pc-cinema-backdrop mb-7 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-amber)]/40 bg-amber-500/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-amber)]">
+              Cinema Pre-Production &amp; Story Intelligence
+            </span>
+            <h2 className="font-cinema mt-2 text-2xl font-bold leading-tight sm:text-3xl">
+              Write, Break Down &amp; Pitch Like a Working Director.
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+              Turn raw stories (.txt, .docx, .pdf, .fdx) into Fountain screenplays, Save the Cat 15-beat decks, 20-section StoryPulse coverage, and 3D optical blocking — in English, Tamil &amp; 8 more Indian languages.
+            </p>
+          </div>
+          <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-3">
+            <button
+              type="button"
+              disabled={busy || onSetLock}
+              onClick={() => setShowAiStoryModal(true)}
+              className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-amber)]"
+            >
+              <span className="block text-[10px] font-bold uppercase text-[var(--accent-amber)]">1-Click Start</span>
+              <span className="text-xs font-semibold text-[var(--text-primary)]">Story → Full Script</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setHubTool("lab")}
+              className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-sky)]"
+            >
+              <span className="block text-[10px] font-bold uppercase text-[var(--accent-sky)]">Instant AI</span>
+              <span className="text-xs font-semibold text-[var(--text-primary)]">StoryLab 5 Tools</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setHubTool("showcase")}
+              className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-amber)]"
+            >
+              <span className="block text-[10px] font-bold uppercase text-[var(--accent-amber)]">Benchmark</span>
+              <span className="text-xs font-semibold text-[var(--text-primary)]">Midnight Convoy</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
-          <h1 className="text-[var(--text-2xl)] font-semibold tracking-tight">{t("hub.heading")}</h1>
+          <h1 className="font-cinema text-[var(--text-2xl)] font-bold tracking-tight">{t("hub.heading")}</h1>
           <p className="mt-1 text-[var(--text-sm)] text-[var(--text-muted)]">{t("hub.subheading")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -218,7 +262,7 @@ export function ProjectHub({
             return (
               <div
                 key={p.id}
-                className="group flex flex-col justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition hover:border-[var(--border-strong)]"
+                className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-amber)]/50 hover:shadow-lg"
                 style={{ borderLeftWidth: 3, borderLeftColor: revHex }}
               >
                 <div>
