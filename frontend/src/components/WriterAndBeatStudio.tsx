@@ -1,0 +1,727 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  BookOpen,
+  Download,
+  FilePlus2,
+  LayoutGrid,
+  PenLine,
+  Plus,
+  Save,
+  Sparkles,
+  Tag,
+  Trash2,
+  Wand2,
+} from "lucide-react";
+import { api } from "../lib/api";
+import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVersion } from "../lib/types";
+import { AiCopilotPanel } from "./AiCopilotPanel";
+
+interface Props {
+  projectId: number;
+  version: ScreenplayVersion;
+  scenes: SceneItem[];
+  characters: CharacterItem[];
+  geminiKey: string;
+  onRefresh: (newVersionId?: number) => Promise<void>;
+  onSetLock: boolean;
+}
+
+const ELEMENT_SNIPPETS: Array<{ id: string; label: string; insert: string }> = [
+  { id: "heading", label: "Scene Heading", insert: "\nINT. LOCATION - NIGHT\n" },
+  { id: "action", label: "Action", insert: "\nAction description unfolds across the room.\n" },
+  { id: "character", label: "Character", insert: "\nCHARACTER\n" },
+  { id: "paren", label: "Parenthetical", insert: "(quietly)\n" },
+  { id: "dialogue", label: "Dialogue", insert: "Spoken dialogue line.\n" },
+  { id: "transition", label: "Transition", insert: "\nCUT TO:\n" },
+];
+
+const BREAKDOWN_CATEGORIES: Array<{ name: string; color: string }> = [
+  { name: "Props", color: "#a855f7" },
+  { name: "Wardrobe", color: "#f472b6" },
+  { name: "VFX / Rain / Weather", color: "#38bdf8" },
+  { name: "Vehicles", color: "#f59e0b" },
+  { name: "Sound / Music", color: "#34d399" },
+  { name: "Stunts / Action", color: "#ef4444" },
+];
+
+export function WriterAndBeatStudio({ projectId, version, scenes, characters, geminiKey, onRefresh, onSetLock }: Props) {
+  const { t } = useTranslation();
+  const [subTab, setSubTab] = useState<"writer" | "beats" | "breakdown">("writer");
+  const [scriptText, setScriptText] = useState(version.raw_text);
+  const [draftLabel, setDraftLabel] = useState("Writer Studio Revision");
+  const [statusMsg, setStatusMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const editorRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Beat Board state
+  const [beats, setBeats] = useState<BeatCard[]>([]);
+  const [conceptPrompt, setConceptPrompt] = useState("");
+  const [genre, setGenre] = useState("Thriller Drama");
+  const [framework, setFramework] = useState<"3_act" | "5_act" | "15_beat">("3_act");
+  const [craftGuideOpen, setCraftGuideOpen] = useState(true);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizIntExt, setWizIntExt] = useState("INT.");
+  const [wizLoc, setWizLoc] = useState("TEA STALL");
+  const [wizTime, setWizTime] = useState("NIGHT");
+  const [wizChar, setWizChar] = useState("ARJUN");
+  const [wizGoal, setWizGoal] = useState("Retrieve the missing ledger before midnight");
+  const [wizObstacle, setWizObstacle] = useState("The shopkeeper locks the shutter and dials an unknown number");
+  const [newBeatTitle, setNewBeatTitle] = useState("");
+  const [newBeatSummary, setNewBeatSummary] = useState("");
+  const [newBeatAct, setNewBeatAct] = useState("Act I");
+
+  // Breakdown Stripboard state
+  const [elements, setElements] = useState<BreakdownElement[]>([]);
+  const [tagSceneId, setTagSceneId] = useState<number>(scenes[0]?.id ?? 0);
+  const [tagCategory, setTagCategory] = useState("Props");
+  const [tagName, setTagName] = useState("");
+
+  useEffect(() => {
+    setScriptText(version.raw_text);
+  }, [version.id, version.raw_text]);
+
+  useEffect(() => {
+    api.listBeats(projectId).then(setBeats).catch(() => {});
+    api.listBreakdown(version.id).then(setElements).catch(() => {});
+  }, [projectId, version.id]);
+
+  const metrics = useMemo(() => {
+    const lines = scriptText.split("\n");
+    const nonEmpty = lines.filter((l) => l.trim());
+    const words = scriptText.trim() ? scriptText.trim().split(/\s+/).length : 0;
+    const estPages = Math.max(1, Math.round((nonEmpty.length / 38) * 10) / 10);
+    let dialogueLines = 0;
+    let inDialogue = false;
+    for (const ln of nonEmpty) {
+      const s = ln.trim();
+      if (/^[A-Z0-9\s.'()-]{2,32}$/.test(s) && !s.startsWith("INT.") && !s.startsWith("EXT.") && !s.endsWith("TO:")) {
+        inDialogue = true;
+        continue;
+      }
+      if (s.startsWith("INT.") || s.startsWith("EXT.")) {
+        inDialogue = false;
+        continue;
+      }
+      if (inDialogue && !(s.startsWith("(") && s.endsWith(")"))) {
+        dialogueLines++;
+      } else if (!s.startsWith("(")) {
+        inDialogue = false;
+      }
+    }
+    const total = Math.max(1, nonEmpty.length);
+    const dialoguePct = Math.min(100, Math.round((dialogueLines / total) * 100));
+    const actionPct = 100 - dialoguePct;
+    return { lines: lines.length, words, estPages, runtimeMin: Math.max(1, Math.round(estPages)), actionPct, dialoguePct };
+  }, [scriptText]);
+
+  function insertAtCursor(snippet: string) {
+    const el = editorRef.current;
+    if (!el) {
+      setScriptText((prev) => prev + snippet);
+      return;
+    }
+    const start = el.selectionStart ?? scriptText.length;
+    const end = el.selectionEnd ?? scriptText.length;
+    const next = scriptText.slice(0, start) + snippet + scriptText.slice(end);
+    setScriptText(next);
+    setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(start + snippet.length, start + snippet.length);
+    }, 0);
+  }
+
+  function handleEditorKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    // Pro screenplay keyboard flow (Tab + Ctrl+Enter + Ctrl+1..6)
+    if (e.key === "Tab") {
+      e.preventDefault();
+      insertAtCursor("    ");
+    } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      insertAtCursor("\n\nINT. NEW SCENE - NIGHT\n");
+    } else if ((e.ctrlKey || e.metaKey) && ["1", "2", "3", "4", "5", "6"].includes(e.key)) {
+      e.preventDefault();
+      const idx = Number(e.key) - 1;
+      if (ELEMENT_SNIPPETS[idx]) {
+        insertAtCursor(ELEMENT_SNIPPETS[idx].insert);
+      }
+    }
+  }
+
+  function insertWizardScene() {
+    const heading = `${wizIntExt} ${wizLoc.trim().toUpperCase() || "LOCATION"} - ${wizTime.trim().toUpperCase() || "NIGHT"}`;
+    const charName = wizChar.trim().toUpperCase() || "PROTAGONIST";
+    const block = `\n${heading}\n\n${charName} enters with a clear goal: ${wizGoal.trim()}.\n\n${wizObstacle.trim()}.\n\n${charName}\n(low, measured)\nWe aren't leaving until this is settled.\n`;
+    insertAtCursor(block);
+    setWizardOpen(false);
+  }
+
+  async function handleSaveVersion() {
+    if (onSetLock || !scriptText.trim()) return;
+    setBusy(true);
+    try {
+      const res = await api.uploadVersion(projectId, {
+        raw_text: scriptText,
+        label: draftLabel || "Writer Revision",
+      });
+      setStatusMsg(`Saved as v${res.version.version_number} (${res.version.revision_color}) · Notes transferred!`);
+      await onRefresh(res.version.id);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function exportFountain() {
+    const blob = new Blob([scriptText], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `papercraft_v${version.version_number}.fountain`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleAiGenerateBeats(e: React.FormEvent) {
+    e.preventDefault();
+    if (!conceptPrompt.trim() || onSetLock) return;
+    setBusy(true);
+    try {
+      const generated = await api.generateBeats(projectId, {
+        logline: conceptPrompt,
+        genre,
+        framework,
+        replace_existing: true,
+      });
+      setBeats(generated);
+      setConceptPrompt("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleAddCustomBeat(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newBeatTitle.trim() || onSetLock) return;
+    const created = await api.createBeat(projectId, {
+      act_label: newBeatAct,
+      beat_type: "Story Beat",
+      title: newBeatTitle,
+      summary: newBeatSummary,
+      color_hex: "#38bdf8",
+    });
+    setBeats((prev) => [...prev, created]);
+    setNewBeatTitle("");
+    setNewBeatSummary("");
+  }
+
+  async function handleExpandBeat(b: BeatCard) {
+    setBusy(true);
+    try {
+      const res = await api.expandBeatScene({
+        title: b.title,
+        summary: b.summary,
+        character_name: characters[0]?.name || "ARJUN",
+      });
+      setScriptText((prev) => `${prev.trimEnd()}\n\n${res.scene_text}`);
+      setSubTab("writer");
+      setStatusMsg(`Expanded "${b.title}" into Screenplay Writer`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleAutoBreakdown() {
+    setBusy(true);
+    try {
+      const res = await api.autoBreakdown(version.id);
+      setElements(res);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleAddTag(e: React.FormEvent) {
+    e.preventDefault();
+    const targetScene = tagSceneId || scenes[0]?.id;
+    if (!targetScene || !tagName.trim()) return;
+    const cat = BREAKDOWN_CATEGORIES.find((c) => c.name === tagCategory);
+    const created = await api.addBreakdown({
+      version_id: version.id,
+      scene_id: targetScene,
+      category: tagCategory,
+      name: tagName.trim(),
+      notes: "Manual tag",
+      color_hex: cat?.color ?? "#a855f7",
+    });
+    setElements((prev) => [...prev, created]);
+    setTagName("");
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Studio Sub-Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["writer", t("writer.tabWriter"), PenLine],
+              ["beats", t("writer.tabBeats"), LayoutGrid],
+              ["breakdown", t("writer.tabBreakdown"), Tag],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setSubTab(id)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                subTab === id ? "pc-btn-primary" : "border border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
+          <span>{metrics.estPages} pages · ~{metrics.runtimeMin} min</span>
+          <span>Action {metrics.actionPct}% / Dialogue {metrics.dialoguePct}%</span>
+          <span>{metrics.words} words</span>
+          {statusMsg && <span className="font-semibold text-emerald-300">{statusMsg}</span>}
+        </div>
+      </div>
+
+      {/* 1. LIVE SMART SCREENPLAY WRITER (Final Draft / Arc Studio / ScriptPad) */}
+      {subTab === "writer" && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-9">
+            {/* Element Formatting Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {ELEMENT_SNIPPETS.map((el) => (
+                  <button
+                    key={el.id}
+                    type="button"
+                    disabled={onSetLock}
+                    onClick={() => insertAtCursor(el.insert)}
+                    className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 hover:border-[var(--accent-amber)] disabled:opacity-40"
+                  >
+                    + {el.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={onSetLock}
+                  onClick={() => setWizardOpen((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 disabled:opacity-40 ${
+                    wizardOpen ? "border-[var(--accent-amber)] text-[var(--accent-amber)]" : "border-[var(--border-strong)]"
+                  }`}
+                >
+                  <Wand2 className="h-3.5 w-3.5" />
+                  {t("writer.sceneWizardBtn")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCraftGuideOpen((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 ${
+                    craftGuideOpen ? "border-[var(--accent-amber)] text-[var(--accent-amber)]" : "border-[var(--border-strong)]"
+                  }`}
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {t("writer.craftGuideToggle")}
+                </button>
+                <button
+                  type="button"
+                  onClick={exportFountain}
+                  className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2.5 py-1"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  .fountain
+                </button>
+              </div>
+            </div>
+
+            {craftGuideOpen && (
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+                <p className="font-semibold text-[var(--text-primary)]">{t("writer.craftGuideHint")}</p>
+                <div className="mt-1.5 grid gap-1.5 text-[11px] text-[var(--text-muted)] sm:grid-cols-3">
+                  <span><strong className="text-[var(--accent-amber)]">Scene Heading (Ctrl+1):</strong> Where &amp; when (`INT. ROOM - NIGHT`)</span>
+                  <span><strong className="text-[var(--accent-amber)]">Action (Ctrl+2):</strong> Only what camera &amp; mic can see/hear</span>
+                  <span><strong className="text-[var(--accent-amber)]">Dialogue (Ctrl+3/5):</strong> Subtext first — let props carry emotion</span>
+                </div>
+              </div>
+            )}
+
+            {wizardOpen && (
+              <div className="space-y-3 rounded-xl border border-[var(--accent-amber)]/40 bg-[var(--bg-surface)] p-4 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[var(--accent-amber)]">{t("writer.sceneWizardTitle")}</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Every great scene has a Goal + Obstacle + Turn</span>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-4">
+                  <select
+                    value={wizIntExt}
+                    onChange={(e) => setWizIntExt(e.target.value)}
+                    className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                  >
+                    <option value="INT.">INT. (Interior)</option>
+                    <option value="EXT.">EXT. (Exterior)</option>
+                    <option value="INT./EXT.">INT./EXT.</option>
+                  </select>
+                  <input
+                    value={wizLoc}
+                    onChange={(e) => setWizLoc(e.target.value)}
+                    placeholder="Location (e.g. HARBOR PIER)"
+                    className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 sm:col-span-2"
+                  />
+                  <select
+                    value={wizTime}
+                    onChange={(e) => setWizTime(e.target.value)}
+                    className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                  >
+                    <option value="DAY">DAY</option>
+                    <option value="NIGHT">NIGHT</option>
+                    <option value="DAWN">DAWN</option>
+                    <option value="DUSK">DUSK</option>
+                  </select>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <input
+                    value={wizChar}
+                    onChange={(e) => setWizChar(e.target.value)}
+                    placeholder="Lead Character"
+                    className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                  />
+                  <input
+                    value={wizGoal}
+                    onChange={(e) => setWizGoal(e.target.value)}
+                    placeholder="Character Goal in this scene"
+                    className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 sm:col-span-2"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={wizObstacle}
+                    onChange={(e) => setWizObstacle(e.target.value)}
+                    placeholder="Obstacle / Friction"
+                    className="min-w-0 flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={insertWizardScene}
+                    className="pc-btn-primary rounded px-3.5 py-1.5 font-semibold"
+                  >
+                    Insert Formatted Scene
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Paper Screenplay Editor */}
+            <textarea
+              ref={editorRef}
+              rows={24}
+              disabled={onSetLock}
+              value={scriptText}
+              onChange={(e) => setScriptText(e.target.value)}
+              onKeyDown={handleEditorKeyDown}
+              placeholder="1 INT. MONSOON TEA STALL - NIGHT..."
+              className="font-screenplay w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-script)] p-8 text-sm leading-relaxed text-[var(--text-primary)] shadow-inner outline-none focus:border-[var(--accent-amber)]"
+            />
+          </div>
+
+          <aside className="space-y-4 lg:col-span-3">
+            <AiCopilotPanel
+              projectId={projectId}
+              currentText={scriptText}
+              geminiKey={geminiKey}
+              onApplyRewrite={(next) => setScriptText(next)}
+              disabled={onSetLock}
+            />
+
+            <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs">
+              <h3 className="font-bold uppercase tracking-wider text-[var(--text-muted)]">Save & Revision</h3>
+              <input
+                value={draftLabel}
+                onChange={(e) => setDraftLabel(e.target.value)}
+                placeholder="Revision label"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2"
+              />
+              <button
+                type="button"
+                disabled={onSetLock || busy}
+                onClick={handleSaveVersion}
+                className="pc-btn-primary inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 font-semibold disabled:opacity-40"
+              >
+                <Save className="h-4 w-4" />
+                {t("writer.saveNewVersion")}
+              </button>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Tip: Press <kbd className="rounded bg-[var(--bg-elevated)] px-1">Ctrl+Enter</kbd> to insert a new scene heading.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs">
+              <h3 className="mb-2 font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                Character Quick-Cue
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
+                {characters.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    disabled={onSetLock}
+                    onClick={() => insertAtCursor(`\n${c.name}\n`)}
+                    className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 font-semibold hover:border-[var(--accent-amber)]"
+                  >
+                    + {c.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* 2. AI BEAT BOARD & BOUND CREATOR */}
+      {subTab === "beats" && (
+        <div className="space-y-4">
+          <form
+            onSubmit={handleAiGenerateBeats}
+            className="grid gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 md:grid-cols-12"
+          >
+            <input
+              required
+              value={conceptPrompt}
+              onChange={(e) => setConceptPrompt(e.target.value)}
+              placeholder={t("writer.beatPromptPlaceholder")}
+              className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs md:col-span-5"
+            />
+            <input
+              value={genre}
+              onChange={(e) => setGenre(e.target.value)}
+              placeholder="Genre"
+              className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs md:col-span-2"
+            />
+            <select
+              aria-label={t("writer.frameworkLabel")}
+              value={framework}
+              onChange={(e) => setFramework(e.target.value as "3_act" | "5_act" | "15_beat")}
+              className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs md:col-span-2"
+            >
+              <option value="3_act">{t("writer.fw3Act")}</option>
+              <option value="5_act">{t("writer.fw5Act")}</option>
+              <option value="15_beat">{t("writer.fw15Beat")}</option>
+            </select>
+            <button
+              type="submit"
+              disabled={busy || onSetLock}
+              className="pc-btn-primary inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs md:col-span-3"
+            >
+              <Sparkles className="h-4 w-4" />
+              {t("writer.generateBeats")}
+            </button>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] md:col-span-12">
+              <span className="text-[var(--text-muted)]">{t("writer.genrePresets")}:</span>
+              {[
+                { label: "Tamil Neo-Noir", g: "Tamil Neo-Noir Thriller", prompt: "A retired harbour inspector has 12 hours to recover a tampered manifest before the monsoon ferry sails." },
+                { label: "High-Concept Thriller", g: "High-Concept Thriller", prompt: "An air-traffic rookie realizes the midnight flight on radar matches a plane that vanished ten years ago." },
+                { label: "Character Drama", g: "Character Drama", prompt: "Two estranged siblings reunite to sell their ancestral cinema hall before bank foreclosure." },
+                { label: "Action Heist", g: "Action Heist", prompt: "A stunt coordinator and a sound engineer stage a fake film shoot to swap a vault ledger." },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setGenre(preset.g);
+                    setConceptPrompt(preset.prompt);
+                  }}
+                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[var(--text-secondary)] hover:border-[var(--accent-amber)]"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </form>
+
+          {/* Beat Cards Corkboard */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {beats.map((b) => (
+              <div
+                key={b.id}
+                className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow"
+                style={{ borderTopWidth: 5, borderTopColor: b.color_hex }}
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold uppercase tracking-wider" style={{ color: b.color_hex }}>
+                      {b.act_label} · {b.beat_type}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => api.deleteBeat(b.id).then(() => setBeats((prev) => prev.filter((x) => x.id !== b.id)))}
+                      className="text-[var(--text-muted)] hover:text-red-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <h4 className="mt-1.5 text-sm font-bold">{b.title}</h4>
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">{b.summary}</p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={busy || onSetLock}
+                  onClick={() => handleExpandBeat(b)}
+                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] py-1.5 text-xs font-semibold hover:border-[var(--accent-amber)]"
+                >
+                  <FilePlus2 className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
+                  {t("writer.expandToScene")}
+                </button>
+              </div>
+            ))}
+
+            {/* Add Manual Beat Card */}
+            <form
+              onSubmit={handleAddCustomBeat}
+              className="flex flex-col justify-between space-y-2 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-4 text-xs"
+            >
+              <div className="space-y-2">
+                <select
+                  value={newBeatAct}
+                  onChange={(e) => setNewBeatAct(e.target.value)}
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1"
+                >
+                  <option>Act I</option>
+                  <option>Act II-A</option>
+                  <option>Act II-B</option>
+                  <option>Act III</option>
+                </select>
+                <input
+                  required
+                  value={newBeatTitle}
+                  onChange={(e) => setNewBeatTitle(e.target.value)}
+                  placeholder="New beat title..."
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+                />
+                <textarea
+                  rows={2}
+                  value={newBeatSummary}
+                  onChange={(e) => setNewBeatSummary(e.target.value)}
+                  placeholder="What happens in this beat..."
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+                />
+              </div>
+              <button type="submit" disabled={onSetLock} className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-strong)] py-1.5 font-semibold hover:bg-[var(--bg-elevated)]">
+                <Plus className="h-3.5 w-3.5" />
+                Add Beat Card
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 3. STUDIOBINDER-STYLE ELEMENT BREAKDOWN & STRIPBOARD */}
+      {subTab === "breakdown" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+            <div>
+              <h3 className="text-base font-bold">{t("writer.breakdownTitle")}</h3>
+              <p className="text-xs text-[var(--text-muted)]">Color-coded Props, Wardrobe, VFX, Vehicles, Sound & Stunts per scene.</p>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleAutoBreakdown}
+              className="pc-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs"
+            >
+              <Wand2 className="h-4 w-4" />
+              {t("writer.autoBreakdown")}
+            </button>
+          </div>
+
+          <form onSubmit={handleAddTag} className="flex flex-wrap gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs">
+            <select
+              value={tagSceneId || scenes[0]?.id || ""}
+              onChange={(e) => setTagSceneId(Number(e.target.value))}
+              className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+            >
+              {scenes.map((sc) => (
+                <option key={sc.id} value={sc.id}>
+                  Sc {sc.scene_number}: {sc.heading}
+                </option>
+              ))}
+            </select>
+            <select
+              value={tagCategory}
+              onChange={(e) => setTagCategory(e.target.value)}
+              className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+            >
+              {BREAKDOWN_CATEGORIES.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <input
+              value={tagName}
+              onChange={(e) => setTagName(e.target.value)}
+              placeholder="Element name (e.g. Brass Lantern)..."
+              className="min-w-[200px] flex-1 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+            />
+            <button type="submit" disabled={onSetLock} className="pc-btn-primary rounded-lg px-3 py-1.5 font-semibold">
+              + Tag Element
+            </button>
+          </form>
+
+          <div className="space-y-3">
+            {scenes.map((sc) => {
+              const scElems = elements.filter((el) => el.scene_id === sc.id);
+              return (
+                <div
+                  key={sc.id}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+                  style={{ borderLeftWidth: 6, borderLeftColor: sc.int_ext.includes("EXT") ? "#34d399" : "#38bdf8" }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-screenplay text-sm font-bold">
+                      {sc.scene_number}. {sc.heading}
+                    </span>
+                    <span className="text-xs text-[var(--text-muted)]">
+                      {sc.int_ext} · {sc.time_of_day}
+                    </span>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {scElems.length === 0 ? (
+                      <span className="text-xs text-[var(--text-muted)]">No tagged elements yet — click Auto-Tag Elements above.</span>
+                    ) : (
+                      scElems.map((el) => (
+                        <span
+                          key={el.id}
+                          className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                          style={{ borderColor: el.color_hex, backgroundColor: `${el.color_hex}20` }}
+                        >
+                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: el.color_hex }} />
+                          <strong>{el.category}:</strong> {el.name}
+                          <button
+                            type="button"
+                            onClick={() => api.deleteBreakdown(el.id).then(() => setElements((prev) => prev.filter((x) => x.id !== el.id)))}
+                            className="ml-1 opacity-60 hover:opacity-100"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

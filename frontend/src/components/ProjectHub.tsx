@@ -1,0 +1,412 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Clapperboard, Film, Lock, Plus, Trash2, Wand2 } from "lucide-react";
+import { api } from "../lib/api";
+import { REVISION_COLOR_HEX } from "../lib/optics";
+import type { ProjectSummary } from "../lib/types";
+
+interface Props {
+  projects: ProjectSummary[];
+  onOpenProject: (id: number) => void;
+  onRefresh: () => Promise<void>;
+  onSetLock: boolean;
+}
+
+export function ProjectHub({ projects, onOpenProject, onRefresh, onSetLock }: Props) {
+  const { t } = useTranslation();
+  const [showCreate, setShowCreate] = useState(false);
+  const [showAiStoryModal, setShowAiStoryModal] = useState(false);
+  const [storyTitle, setStoryTitle] = useState("");
+  const [storyDirector, setStoryDirector] = useState("");
+  const [storyText, setStoryText] = useState("");
+  const [storyFile, setStoryFile] = useState<File | null>(null);
+  const [title, setTitle] = useState("");
+  const [director, setDirector] = useState("");
+  const [logline, setLogline] = useState("");
+  const [initialScript, setInitialScript] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const [deleteTarget, setDeleteTarget] = useState<ProjectSummary | null>(null);
+  const [confirmName, setConfirmName] = useState("");
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!title.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const created = await api.createProject({
+        title,
+        director,
+        logline,
+        language: "en",
+        initial_screenplay: initialScript,
+      });
+      setShowCreate(false);
+      setTitle("");
+      setDirector("");
+      setLogline("");
+      setInitialScript("");
+      await onRefresh();
+      onOpenProject(created.id);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCreateFromStory(e: React.FormEvent) {
+    e.preventDefault();
+    if (!storyTitle.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const created = storyFile
+        ? await api.createFromStoryFile(storyTitle, storyDirector, storyFile)
+        : await api.createFromStory({ title: storyTitle, director: storyDirector, story_text: storyText });
+      setShowAiStoryModal(false);
+      setStoryTitle("");
+      setStoryDirector("");
+      setStoryText("");
+      setStoryFile(null);
+      await onRefresh();
+      onOpenProject(created.id);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSeedSample() {
+    setBusy(true);
+    setError("");
+    try {
+      const created = await api.seedDemo();
+      await onRefresh();
+      onOpenProject(created.id);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openDeleteModal(p: ProjectSummary) {
+    try {
+      const detailed = await api.getProject(p.id);
+      setDeleteTarget(detailed);
+      setConfirmName("");
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setBusy(true);
+    try {
+      await api.deleteProject(deleteTarget.id, confirmName);
+      setDeleteTarget(null);
+      await onRefresh();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const nonZeroCounts = deleteTarget?.counts
+    ? Object.entries(deleteTarget.counts).filter(([, count]) => count > 0)
+    : [];
+
+  return (
+    <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+        <div>
+          <h1 className="text-[var(--text-2xl)] font-semibold tracking-tight">{t("hub.heading")}</h1>
+          <p className="mt-1 text-[var(--text-sm)] text-[var(--text-muted)]">{t("hub.subheading")}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy || onSetLock}
+            onClick={handleSeedSample}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-[var(--text-xs)] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:opacity-50"
+          >
+            <Film className="h-3.5 w-3.5" />
+            {t("hub.loadSample")}
+          </button>
+          <button
+            type="button"
+            disabled={busy || onSetLock}
+            onClick={() => setShowAiStoryModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[var(--text-xs)] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-50"
+          >
+            <Wand2 className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+            {t("hub.aiFromStory")}
+          </button>
+          <button
+            type="button"
+            disabled={busy || onSetLock}
+            onClick={() => setShowCreate(true)}
+            className="pc-btn-primary inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-[var(--text-xs)] disabled:opacity-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {t("hub.newProject")}
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-[var(--text-sm)] text-red-300">
+          {error}
+        </div>
+      )}
+
+      {projects.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-12 text-center">
+          <Clapperboard className="mx-auto mb-3 h-10 w-10 text-[var(--accent-amber)]" />
+          <h2 className="text-[var(--text-xl)] font-semibold">{t("hub.emptyTitle")}</h2>
+          <p className="mx-auto mt-2 max-w-lg text-[var(--text-sm)] text-[var(--text-muted)]">
+            {t("hub.emptyBody")}
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {projects.map((p) => {
+            const revHex = REVISION_COLOR_HEX[p.current_color ?? "White"] ?? "#f8fafc";
+            return (
+              <div
+                key={p.id}
+                className="group flex flex-col justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition hover:border-[var(--border-strong)]"
+                style={{ borderLeftWidth: 3, borderLeftColor: revHex }}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="text-[var(--text-base)] font-semibold leading-snug tracking-tight">{p.title}</h2>
+                    {p.current_version && (
+                      <span className="shrink-0 rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
+                        v{p.current_version} · {p.current_color}
+                      </span>
+                    )}
+                  </div>
+                  {p.director && (
+                    <p className="mt-1 text-[var(--text-xs)] text-[var(--text-muted)]">{p.director}</p>
+                  )}
+                  {p.logline && (
+                    <p className="mt-2 line-clamp-2 text-[var(--text-xs)] leading-relaxed text-[var(--text-secondary)]">
+                      {p.logline}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+                  <div className="flex items-center gap-3 text-[11px] tabular-nums text-[var(--text-muted)]">
+                    <span>{p.version_count} {t("hub.versions")}</span>
+                    <span>{p.scene_count} {t("hub.scenes")}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Lock className="h-3 w-3" /> {p.locked_count}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={onSetLock}
+                      aria-label={`${t("hub.delete")}: ${p.title}`}
+                      onClick={() => openDeleteModal(p)}
+                      className="rounded p-1.5 text-[var(--text-muted)] opacity-60 transition hover:text-red-400 group-hover:opacity-100 disabled:opacity-30"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenProject(p.id)}
+                      className="pc-btn-primary rounded-md px-3 py-1 text-[var(--text-xs)]"
+                    >
+                      {t("hub.open")}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {showCreate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <form
+            onSubmit={handleCreate}
+            className="w-full max-w-xl rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+          >
+            <h2 className="text-[var(--text-xl)] font-bold">{t("hub.newProject")}</h2>
+            <div className="mt-4 space-y-3">
+              <label className="block">
+                <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.projectTitle")}</span>
+                <input
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.director")}</span>
+                <input
+                  value={director}
+                  onChange={(e) => setDirector(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.logline")}</span>
+                <input
+                  value={logline}
+                  onChange={(e) => setLogline(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.initialScript")}</span>
+                <textarea
+                  rows={6}
+                  value={initialScript}
+                  onChange={(e) => setInitialScript(e.target.value)}
+                  placeholder={"1 INT. STUDIO - NIGHT\nRain taps the skylight..."}
+                  className="font-screenplay mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+                />
+              </label>
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="rounded-lg border border-[var(--border-strong)] px-4 py-2 text-[var(--text-sm)]"
+              >
+                {t("hub.cancel")}
+              </button>
+              <button type="submit" disabled={busy} className="pc-btn-primary rounded-lg px-4 py-2 text-[var(--text-sm)]">
+                {t("hub.create")}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showAiStoryModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <form
+            onSubmit={handleCreateFromStory}
+            className="w-full max-w-2xl rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+          >
+            <h2 className="inline-flex items-center gap-2 text-[var(--text-xl)] font-bold">
+              <Wand2 className="h-5 w-5 text-[var(--accent-amber)]" />
+              {t("hub.aiFromStoryTitle")}
+            </h2>
+            <p className="mt-1 text-[var(--text-xs)] text-[var(--text-muted)]">{t("hub.aiFromStoryDesc")}</p>
+            <div className="mt-4 space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  required
+                  value={storyTitle}
+                  onChange={(e) => setStoryTitle(e.target.value)}
+                  placeholder={t("hub.projectTitle")}
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+                />
+                <input
+                  value={storyDirector}
+                  onChange={(e) => setStoryDirector(e.target.value)}
+                  placeholder={t("hub.director")}
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+                />
+              </div>
+              <label className="block rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3 text-[var(--text-xs)]">
+                <span className="font-semibold">{t("hub.aiUploadStoryFile")}</span>
+                <input
+                  type="file"
+                  accept=".txt,.md,.pdf,.docx"
+                  onChange={(e) => setStoryFile(e.target.files?.[0] ?? null)}
+                  className="mt-1.5 block w-full"
+                />
+              </label>
+              {!storyFile && (
+                <textarea
+                  required
+                  rows={7}
+                  value={storyText}
+                  onChange={(e) => setStoryText(e.target.value)}
+                  placeholder='Write or paste your story in English or Tamil... e.g. Rain hits the coastal station. Arjun asks: "Did the last ferry leave?"'
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3 text-[var(--text-sm)]"
+                />
+              )}
+            </div>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAiStoryModal(false);
+                  setStoryFile(null);
+                }}
+                className="rounded-lg border border-[var(--border-strong)] px-4 py-2 text-[var(--text-sm)]"
+              >
+                {t("hub.cancel")}
+              </button>
+              <button type="submit" disabled={busy} className="pc-btn-primary rounded-lg px-4 py-2 text-[var(--text-sm)]">
+                {t("hub.aiBuildProduction")}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-red-500/50 bg-[var(--bg-surface)] p-6 shadow-2xl">
+            <h2 className="text-[var(--text-xl)] font-bold text-red-400">{t("hub.deleteConfirmTitle")}</h2>
+            <p className="mt-2 text-[var(--text-sm)] text-[var(--text-secondary)]">{t("hub.deleteConfirmWarn")}</p>
+            {nonZeroCounts.length > 0 && (
+              <ul className="mt-3 grid grid-cols-2 gap-1.5 rounded-lg bg-[var(--bg-canvas)] p-3 text-[var(--text-xs)]">
+                {nonZeroCounts.map(([k, v]) => (
+                  <li key={k} className="flex justify-between">
+                    <span className="capitalize text-[var(--text-muted)]">{k.replace("_", " ")}</span>
+                    <span className="font-semibold">{v}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <label className="mt-4 block">
+              <span className="text-[var(--text-xs)] text-[var(--text-secondary)]">
+                {t("hub.deleteTypePrompt")} <strong>{deleteTarget.title}</strong>
+              </span>
+              <input
+                value={confirmName}
+                onChange={(e) => setConfirmName(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+              />
+            </label>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg border border-[var(--border-strong)] px-4 py-2 text-[var(--text-sm)]"
+              >
+                {t("hub.cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={busy || confirmName.trim() !== deleteTarget.title.trim()}
+                onClick={confirmDelete}
+                className="pc-btn-danger rounded-lg px-4 py-2 text-[var(--text-sm)] disabled:opacity-40"
+              >
+                {t("hub.deleteButton")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

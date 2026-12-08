@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/.venv/
+backend/__pycache__/
+**/__pycache__/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Databases & uploads
+*.db
+*.sqlite
+*.sqlite3
+backend/data/
+backend/uploads/
+
+# Build & test artifacts
+frontend/dist/
+*.tsbuildinfo
+*.log
+.pytest_cache/

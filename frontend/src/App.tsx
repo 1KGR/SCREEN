@@ -1,0 +1,466 @@
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  Aperture,
+  ArrowLeft,
+  BookMarked,
+  Clapperboard,
+  Command,
+  FileText,
+  GitBranch,
+  Globe,
+  KeyRound,
+  ListChecks,
+  Lock,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PenLine,
+  Sparkles,
+  Sun,
+  Unlock,
+  X,
+} from "lucide-react";
+import { api } from "./lib/api";
+import type {
+  AnnotationItem,
+  AnnotationLayer,
+  CharacterItem,
+  ProjectSummary,
+  SceneItem,
+  ScreenplayVersion,
+  ShotCard,
+} from "./lib/types";
+import { ProjectHub } from "./components/ProjectHub";
+import { ScriptationLab } from "./components/ScriptationLab";
+import { VersionsCompareView } from "./components/VersionsCompareView";
+import { OpticsAnd3DStudio, type AiDpPreset } from "./components/OpticsAnd3DStudio";
+import { ShotListView } from "./components/ShotListView";
+import { WriterAndBeatStudio } from "./components/WriterAndBeatStudio";
+import { ProofScriptAnalyzer } from "./components/ProofScriptAnalyzer";
+import { VisualBibleView } from "./components/VisualBibleView";
+import { AiStudioDrawer } from "./components/AiStudioDrawer";
+
+type TabId = "scriptation" | "writer" | "proofscript" | "bible" | "versions" | "optics3d" | "shotlist";
+
+export function App() {
+  const { t, i18n } = useTranslation();
+  const [theme, setTheme] = useState<"dark" | "light">(() =>
+    localStorage.getItem("papercraft_theme") === "light" ? "light" : "dark",
+  );
+  const [railExpanded, setRailExpanded] = useState(true);
+  const [onSetLock, setOnSetLock] = useState(false);
+  const [geminiKey, setGeminiKey] = useState(() => sessionStorage.getItem("papercraft_gemini_key") ?? "");
+  const [aiKeyModal, setAiKeyModal] = useState(false);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+  const [aiDpPreset, setAiDpPreset] = useState<AiDpPreset | null>(null);
+
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>("scriptation");
+
+  const [versions, setVersions] = useState<ScreenplayVersion[]>([]);
+  const [activeVersionId, setActiveVersionId] = useState<number | null>(null);
+  const [versionDetail, setVersionDetail] = useState<{
+    version: ScreenplayVersion;
+    scenes: SceneItem[];
+    characters: CharacterItem[];
+  } | null>(null);
+  const [layers, setLayers] = useState<AnnotationLayer[]>([]);
+  const [annotations, setAnnotations] = useState<AnnotationItem[]>([]);
+  const [shots, setShots] = useState<ShotCard[]>([]);
+  const [selectedSceneId, setSelectedSceneId] = useState<number | null>(null);
+  const [shotPresetFor3D, setShotPresetFor3D] = useState<ShotCard | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("papercraft_theme", theme);
+  }, [theme]);
+
+  const refreshHub = useCallback(async () => {
+    const list = await api.listProjects();
+    setProjects(list);
+  }, []);
+
+  useEffect(() => {
+    refreshHub().catch(() => {});
+  }, [refreshHub]);
+
+  const loadProjectWorkspace = useCallback(
+    async (projectId: number, explicitVersionId?: number) => {
+      const [vers, lyrs] = await Promise.all([api.listVersions(projectId), api.listLayers(projectId)]);
+      setVersions(vers);
+      setLayers(lyrs);
+
+      const chosen =
+        vers.find((v) => v.id === explicitVersionId) ?? vers.find((v) => v.is_current) ?? vers[0] ?? null;
+      if (!chosen) {
+        setActiveVersionId(null);
+        setVersionDetail(null);
+        setAnnotations([]);
+        setShots([]);
+        return;
+      }
+
+      setActiveVersionId(chosen.id);
+      const [detail, anns, shs] = await Promise.all([
+        api.getVersionDetail(projectId, chosen.id),
+        api.listAnnotations(chosen.id),
+        api.listShots(chosen.id),
+      ]);
+      setVersionDetail(detail);
+      setAnnotations(anns);
+      setShots(shs);
+      setSelectedSceneId((prev) =>
+        prev && detail.scenes.some((s) => s.id === prev) ? prev : (detail.scenes[0]?.id ?? null),
+      );
+    },
+    [],
+  );
+
+  async function openProject(id: number) {
+    setActiveProjectId(id);
+    setActiveTab("scriptation");
+    await loadProjectWorkspace(id);
+  }
+
+  function toggleLanguage() {
+    const next = i18n.language === "ta" ? "en" : "ta";
+    i18n.changeLanguage(next);
+    localStorage.setItem("papercraft_lang", next);
+  }
+
+  const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
+
+  const studioNav: Array<{ id: TabId; label: string; Icon: typeof FileText }> = [
+    { id: "scriptation", label: t("tabs.scriptation"), Icon: FileText },
+    { id: "writer", label: t("tabs.writer"), Icon: PenLine },
+    { id: "proofscript", label: t("tabs.proofscript"), Icon: Sparkles },
+    { id: "bible", label: t("tabs.bible"), Icon: BookMarked },
+    { id: "optics3d", label: t("tabs.optics3d"), Icon: Aperture },
+    { id: "versions", label: t("tabs.versions"), Icon: GitBranch },
+    { id: "shotlist", label: t("tabs.shotlist"), Icon: ListChecks },
+  ];
+
+  return (
+    <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Slim Pro Studio Left Rail (when inside a project) */}
+      {activeProjectId && versionDetail && (
+        <aside
+          className={`sticky top-0 z-40 flex h-screen shrink-0 flex-col justify-between border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all ${
+            railExpanded ? "w-52" : "w-14"
+          }`}
+        >
+          <div className="space-y-1 p-2">
+            <div className="mb-2 flex items-center justify-between px-1.5 py-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveProjectId(null);
+                  refreshHub();
+                }}
+                className="flex items-center gap-2 text-left hover:opacity-80"
+                title={t("app.backToHub")}
+              >
+                <Clapperboard className="h-5 w-5 shrink-0 text-[var(--accent-amber)]" />
+                {railExpanded && <span className="text-sm font-semibold tracking-tight">{t("app.title")}</span>}
+              </button>
+              <button
+                type="button"
+                aria-label="Toggle Studio Rail"
+                onClick={() => setRailExpanded((v) => !v)}
+                className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              >
+                {railExpanded ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveProjectId(null);
+                refreshHub();
+              }}
+              className="mb-3 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              {railExpanded && <span className="truncate">{t("app.backToHub")}</span>}
+            </button>
+
+            <nav className="space-y-0.5">
+              {studioNav.map(({ id, label, Icon }) => {
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    title={label}
+                    onClick={() => setActiveTab(id)}
+                    className={`relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition ${
+                      active
+                        ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                        : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]/60 hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {active && (
+                      <span
+                        className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full"
+                        style={{ backgroundColor: "var(--accent-amber)" }}
+                      />
+                    )}
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {railExpanded && <span className="truncate">{label}</span>}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Rail Bottom Controls */}
+          <div className="space-y-1 border-t border-[var(--border-subtle)] p-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setAiDrawerOpen((v) => !v)}
+              title={t("aiDrawer.title")}
+              className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium transition ${
+                aiDrawerOpen
+                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+              }`}
+            >
+              <Command className="h-4 w-4 shrink-0 text-[var(--accent-amber)]" />
+              {railExpanded && <span>{t("aiDrawer.openButton")}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiKeyModal(true)}
+              title="Gemini AI Key"
+              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+            >
+              <KeyRound className={`h-4 w-4 shrink-0 ${geminiKey ? "text-[var(--accent-emerald)]" : ""}`} />
+              {railExpanded && <span>{geminiKey ? "Gemini Connected" : "API Key"}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOnSetLock((v) => !v)}
+              title={t("app.onSetLockHint")}
+              className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 ${
+                onSetLock ? "bg-[var(--bg-elevated)] text-[var(--accent-amber)]" : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {onSetLock ? <Lock className="h-4 w-4 shrink-0" /> : <Unlock className="h-4 w-4 shrink-0" />}
+              {railExpanded && <span className="truncate">{onSetLock ? "On-Set Locked" : "Authoring"}</span>}
+            </button>
+            <div className="flex items-center justify-between gap-1 pt-1">
+              <button
+                type="button"
+                aria-label={t("app.languageToggle")}
+                onClick={toggleLanguage}
+                className="flex flex-1 items-center justify-center gap-1 rounded-md border border-[var(--border-subtle)] py-1 font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                {railExpanded && (i18n.language === "ta" ? "தமிழ்" : "EN")}
+              </button>
+              <button
+                type="button"
+                aria-label={t("app.themeToggle")}
+                onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+                className="rounded-md border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+              >
+                {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {/* Main Studio Content */}
+      <div className="min-w-0 flex-1">
+        {!activeProjectId || !versionDetail || !activeVersionId ? (
+          <>
+            <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-3">
+              <div className="mx-auto flex max-w-6xl items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <Clapperboard className="h-6 w-6 text-[var(--accent-amber)]" />
+                  <span className="text-lg font-bold tracking-tight">{t("app.title")}</span>
+                  <span className="hidden text-xs text-[var(--text-muted)] sm:inline">{t("app.subtitle")}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label={t("app.languageToggle")}
+                    onClick={toggleLanguage}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold"
+                  >
+                    <Globe className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
+                    {i18n.language === "ta" ? "தமிழ்" : "EN"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t("app.themeToggle")}
+                    onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+                    className="rounded-lg border border-[var(--border-strong)] p-2"
+                  >
+                    {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            </header>
+            <ProjectHub
+              projects={projects}
+              onOpenProject={openProject}
+              onRefresh={refreshHub}
+              onSetLock={onSetLock}
+            />
+          </>
+        ) : (
+          <main className={activeTab === "scriptation" ? "min-h-screen" : "mx-auto max-w-7xl px-5 py-5"}>
+            {activeTab === "scriptation" && (
+              <ScriptationLab
+                projectId={activeProjectId}
+                projectTitle={activeProject?.title ?? ""}
+                versions={versions}
+                version={versionDetail.version}
+                scenes={versionDetail.scenes}
+                characters={versionDetail.characters}
+                layers={layers}
+                annotations={annotations}
+                shots={shots}
+                selectedSceneId={selectedSceneId}
+                onSelectScene={setSelectedSceneId}
+                onSwitchVersion={(vid) => loadProjectWorkspace(activeProjectId, vid)}
+                onBackToHub={() => {
+                  setActiveProjectId(null);
+                  refreshHub();
+                }}
+                onRefresh={() => loadProjectWorkspace(activeProjectId, activeVersionId)}
+                onOpenShotInOpticsLab={(shot) => {
+                  setSelectedSceneId(shot.scene_id);
+                  setShotPresetFor3D(shot);
+                  setActiveTab("optics3d");
+                }}
+                onNavigateAppTab={(tab) => setActiveTab(tab)}
+                onToggleLanguage={toggleLanguage}
+                onToggleOnSetLock={() => setOnSetLock((v) => !v)}
+                onSetLock={onSetLock}
+              />
+            )}
+
+            {activeTab === "writer" && (
+              <WriterAndBeatStudio
+                projectId={activeProjectId}
+                version={versionDetail.version}
+                scenes={versionDetail.scenes}
+                characters={versionDetail.characters}
+                geminiKey={geminiKey}
+                onRefresh={(vid?: number) => loadProjectWorkspace(activeProjectId, vid ?? activeVersionId)}
+                onSetLock={onSetLock}
+              />
+            )}
+
+            {activeTab === "proofscript" && (
+              <ProofScriptAnalyzer projectId={activeProjectId} version={versionDetail.version} />
+            )}
+
+            {activeTab === "bible" && (
+              <VisualBibleView projectId={activeProjectId} scenes={versionDetail.scenes} onSetLock={onSetLock} />
+            )}
+
+            {activeTab === "versions" && (
+              <VersionsCompareView
+                projectId={activeProjectId}
+                versions={versions}
+                activeVersionId={activeVersionId}
+                onInspectVersion={async (vid) => {
+                  await loadProjectWorkspace(activeProjectId, vid);
+                  setActiveTab("scriptation");
+                }}
+                onRestoreVersion={async (vid) => {
+                  const res = await api.restoreVersion(activeProjectId, vid);
+                  await loadProjectWorkspace(activeProjectId, res.version.id);
+                  setActiveTab("scriptation");
+                }}
+                onSetLock={onSetLock}
+              />
+            )}
+
+            {activeTab === "optics3d" && (
+              <OpticsAnd3DStudio
+                projectId={activeProjectId}
+                versionId={activeVersionId}
+                scenes={versionDetail.scenes}
+                selectedSceneId={selectedSceneId}
+                onSelectScene={setSelectedSceneId}
+                initialShotPreset={shotPresetFor3D}
+                aiDpPreset={aiDpPreset}
+                geminiKey={geminiKey}
+                onRefresh={() => loadProjectWorkspace(activeProjectId, activeVersionId)}
+                onSetLock={onSetLock}
+                isCurrentVersion={Boolean(versionDetail.version.is_current)}
+              />
+            )}
+
+            {activeTab === "shotlist" && (
+              <ShotListView
+                versionId={activeVersionId}
+                scenes={versionDetail.scenes}
+                shots={shots}
+                onRefresh={() => loadProjectWorkspace(activeProjectId, activeVersionId)}
+                onSetLock={onSetLock}
+                isCurrentVersion={Boolean(versionDetail.version.is_current)}
+              />
+            )}
+          </main>
+        )}
+      </div>
+
+      {activeProjectId && versionDetail && activeVersionId && (
+        <AiStudioDrawer
+          open={aiDrawerOpen}
+          projectId={activeProjectId}
+          versionId={activeVersionId}
+          activeTab={activeTab}
+          activeScene={versionDetail.scenes.find((s) => s.id === selectedSceneId) ?? versionDetail.scenes[0] ?? null}
+          geminiKey={geminiKey}
+          disabled={onSetLock || !versionDetail.version.is_current}
+          onClose={() => setAiDrawerOpen(false)}
+          onRefresh={() => loadProjectWorkspace(activeProjectId)}
+          onApplyDpPreset={(rec) => setAiDpPreset(rec)}
+          onJumpTab={(tab) => setActiveTab(tab)}
+        />
+      )}
+
+      {/* Optional In-Session Gemini API Key Modal */}
+      {aiKeyModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-bold">Gemini AI Engine (Optional)</h3>
+              <button type="button" onClick={() => setAiKeyModal(false)}>
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[var(--text-muted)]">
+              PaperCraft works 100% offline with built-in screenplay engines. Optionally paste a Gemini API key in-session to upgrade CraftMind rewrites and Q&A responses.
+            </p>
+            <input
+              type="password"
+              value={geminiKey}
+              onChange={(e) => {
+                setGeminiKey(e.target.value);
+                sessionStorage.setItem("papercraft_gemini_key", e.target.value);
+              }}
+              placeholder="AIza..."
+              className="mt-3 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+            />
+            <div className="mt-4 flex justify-end">
+              <button type="button" onClick={() => setAiKeyModal(false)} className="pc-btn-primary rounded-lg px-4 py-2 text-xs">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

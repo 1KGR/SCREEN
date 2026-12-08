@@ -1,0 +1,568 @@
+"""Routes for ProofScript AI Analyzer, Beat Board / Bound Creator, Live Screenplay Writer, and Breakdown Stripboard."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
+from pydantic import BaseModel, Field
+
+from app.db import get_connection
+from app.services.proofscript_ai import (
+    analyze_screenplay,
+    auto_extract_breakdown,
+    expand_beat_to_scene,
+    generate_beats_from_concept,
+    recommend_dp_optics,
+    run_ai_copilot,
+    suggest_scene_shots,
+)
+from app.services.screenplay_parser import (
+    extract_text_from_docx_bytes,
+    extract_text_from_pdf_bytes,
+    prose_to_screenplay,
+)
+from app.services.version_migration import create_version_with_migration
+
+router = APIRouter(tags=["writer-ai"])
+
+
+class AnalyzeRequest(BaseModel):
+    version_id: int | None = None
+    roast_mode: bool = False
+
+
+class BeatCreate(BaseModel):
+    act_label: str = "Act I"
+    beat_type: str = "Story Beat"
+    title: str = Field(..., min_length=1)
+    summary: str = ""
+    color_hex: str = "#f59e0b"
+
+
+class BeatGenerateRequest(BaseModel):
+    logline: str = Field(..., min_length=1)
+    genre: str = "Drama Thriller"
+    framework: str = "3_act"
+    replace_existing: bool = False
+
+
+class BeatExpandRequest(BaseModel):
+    title: str
+    summary: str
+    location: str = "STUDIO"
+    int_ext: str = "INT"
+    time_of_day: str = "NIGHT"
+    character_name: str = "ARJUN"
+
+
+class BreakdownCreate(BaseModel):
+    version_id: int
+    scene_id: int
+    category: str = "Props"
+    name: str = Field(..., min_length=1)
+    notes: str = ""
+    color_hex: str = "#a855f7"
+
+
+class CopilotRequest(BaseModel):
+    mode: str = "rewrite_subtext"
+    scene_text: str = ""
+    question: str = ""
+    instruction: str = ""
+
+
+class CharacterBibleUpdate(BaseModel):
+    description: str | None = None
+    notes: str | None = None
+    wardrobe_notes: str | None = None
+    arc_summary: str | None = None
+    color_hex: str | None = None
+
+
+class LocationBibleUpdate(BaseModel):
+    description: str | None = None
+    lighting_notes: str | None = None
+    palette_hex: str | None = None
+
+
+@router.post("/api/projects/{project_id}/analyze")
+def run_proofscript_analysis(project_id: int, payload: AnalyzeRequest) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        ver = (
+            conn.execute(
+                "SELECT * FROM screenplay_versions WHERE id = ? AND project_id = ?",
+                (payload.version_id, project_id),
+            ).fetchone()
+            if payload.version_id
+            else conn.execute(
+                "SELECT * FROM screenplay_versions WHERE project_id = ? AND is_current = 1 LIMIT 1",
+                (project_id,),
+            ).fetchone()
+        )
+        if not ver:
+            raise HTTPException(status_code=404, detail="No screenplay version found")
+        scenes = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM scenes WHERE version_id = ? ORDER BY scene_index",
+                (ver["id"],),
+            ).fetchall()
+        ]
+        chars = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM characters WHERE project_id = ? ORDER BY name",
+                (project_id,),
+            ).fetchall()
+        ]
+        return {
+            "version_id": ver["id"],
+            "version_number": ver["version_number"],
+            "revision_color": ver["revision_color"],
+            **analyze_screenplay(ver["raw_text"], scenes, chars, roast_mode=payload.roast_mode),
+        }
+
+
+@router.get("/api/projects/{project_id}/beats")
+def list_beats(project_id: int) -> list[dict]:
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT * FROM beat_cards WHERE project_id = ? ORDER BY sort_order, id",
+            (project_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+@router.post("/api/projects/{project_id}/beats", status_code=201)
+def create_beat(project_id: int, payload: BeatCreate) -> dict:
+    with get_connection() as conn:
+        max_order = conn.execute(
+            "SELECT COALESCE(MAX(sort_order), 0) AS m FROM beat_cards WHERE project_id = ?",
+            (project_id,),
+        ).fetchone()["m"]
+        cur = conn.execute(
+            """
+            INSERT INTO beat_cards (project_id, act_label, beat_type, title, summary, color_hex, sort_order)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (project_id, payload.act_label, payload.beat_type, payload.title, payload.summary, payload.color_hex, int(max_order) + 1),
+        )
+        row = conn.execute("SELECT * FROM beat_cards WHERE id = ?", (cur.lastrowid,)).fetchone()
+        return dict(row)
+
+
+@router.post("/api/projects/{project_id}/beats/generate", status_code=201)
+def generate_beats(project_id: int, payload: BeatGenerateRequest) -> list[dict]:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        if payload.replace_existing:
+            conn.execute("DELETE FROM beat_cards WHERE project_id = ?", (project_id,))
+        generated = generate_beats_from_concept(payload.logline, payload.genre, framework=payload.framework)
+        max_order = conn.execute(
+            "SELECT COALESCE(MAX(sort_order), 0) AS m FROM beat_cards WHERE project_id = ?",
+            (project_id,),
+        ).fetchone()["m"]
+        for i, b in enumerate(generated):
+            conn.execute(
+                """
+                INSERT INTO beat_cards (project_id, act_label, beat_type, title, summary, color_hex, sort_order)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (project_id, b["act_label"], b["beat_type"], b["title"], b["summary"], b["color_hex"], int(max_order) + i + 1),
+            )
+        rows = conn.execute(
+            "SELECT * FROM beat_cards WHERE project_id = ? ORDER BY sort_order, id",
+            (project_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+@router.delete("/api/beats/{beat_id}")
+def delete_beat(beat_id: int) -> dict:
+    with get_connection() as conn:
+        conn.execute("DELETE FROM beat_cards WHERE id = ?", (beat_id,))
+        return {"deleted": True}
+
+
+@router.post("/api/beats/expand-scene")
+def expand_beat_scene(payload: BeatExpandRequest) -> dict:
+    scene_text = expand_beat_to_scene(
+        payload.title,
+        payload.summary,
+        location=payload.location,
+        int_ext=payload.int_ext,
+        time_of_day=payload.time_of_day,
+        character_name=payload.character_name,
+    )
+    return {"scene_text": scene_text}
+
+
+@router.get("/api/versions/{version_id}/breakdown")
+def list_breakdown(version_id: int) -> list[dict]:
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT b.*, s.scene_number, s.heading AS scene_heading
+            FROM breakdown_elements b
+            JOIN scenes s ON s.id = b.scene_id
+            WHERE b.version_id = ?
+            ORDER BY s.scene_index, b.category, b.id
+            """,
+            (version_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+@router.post("/api/versions/{version_id}/breakdown/auto")
+def auto_breakdown(version_id: int) -> list[dict]:
+    with get_connection() as conn:
+        scenes = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM scenes WHERE version_id = ? ORDER BY scene_index",
+                (version_id,),
+            ).fetchall()
+        ]
+        if not scenes:
+            raise HTTPException(status_code=404, detail="No scenes found for version")
+        extracted = auto_extract_breakdown(scenes)
+        for item in extracted:
+            exists = conn.execute(
+                "SELECT id FROM breakdown_elements WHERE version_id = ? AND scene_id = ? AND category = ? AND name = ?",
+                (version_id, item["scene_id"], item["category"], item["name"]),
+            ).fetchone()
+            if not exists:
+                conn.execute(
+                    """
+                    INSERT INTO breakdown_elements (version_id, scene_id, category, name, notes, color_hex)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (version_id, item["scene_id"], item["category"], item["name"], item["notes"], item["color_hex"]),
+                )
+        rows = conn.execute(
+            """
+            SELECT b.*, s.scene_number, s.heading AS scene_heading
+            FROM breakdown_elements b
+            JOIN scenes s ON s.id = b.scene_id
+            WHERE b.version_id = ?
+            ORDER BY s.scene_index, b.category, b.id
+            """,
+            (version_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+@router.post("/api/breakdown", status_code=201)
+def add_breakdown_element(payload: BreakdownCreate) -> dict:
+    with get_connection() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO breakdown_elements (version_id, scene_id, category, name, notes, color_hex)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (payload.version_id, payload.scene_id, payload.category, payload.name, payload.notes, payload.color_hex),
+        )
+        row = conn.execute(
+            """
+            SELECT b.*, s.scene_number, s.heading AS scene_heading
+            FROM breakdown_elements b
+            JOIN scenes s ON s.id = b.scene_id
+            WHERE b.id = ?
+            """,
+            (cur.lastrowid,),
+        ).fetchone()
+        return dict(row)
+
+
+@router.delete("/api/breakdown/{element_id}")
+def delete_breakdown_element(element_id: int) -> dict:
+    with get_connection() as conn:
+        conn.execute("DELETE FROM breakdown_elements WHERE id = ?", (element_id,))
+        return {"deleted": True}
+
+
+@router.post("/api/projects/{project_id}/ai-copilot")
+def ai_copilot(
+    project_id: int,
+    payload: CopilotRequest,
+    x_gemini_key: str | None = Header(default=None),
+) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        scene_text = payload.scene_text
+        if not scene_text.strip():
+            ver = conn.execute(
+                "SELECT raw_text FROM screenplay_versions WHERE project_id = ? AND is_current = 1 LIMIT 1",
+                (project_id,),
+            ).fetchone()
+            scene_text = ver["raw_text"] if ver else ""
+        return run_ai_copilot(
+            payload.mode,
+            scene_text,
+            question=payload.question,
+            instruction=payload.instruction,
+            override_key=x_gemini_key,
+        )
+
+
+@router.get("/api/projects/{project_id}/bible")
+def get_visual_bible(project_id: int) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        chars = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM characters WHERE project_id = ? ORDER BY name",
+                (project_id,),
+            ).fetchall()
+        ]
+        locs = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM locations WHERE project_id = ? ORDER BY name",
+                (project_id,),
+            ).fetchall()
+        ]
+        return {"characters": chars, "locations": locs}
+
+
+@router.patch("/api/characters/{character_id}")
+def update_character_bible(character_id: int, payload: CharacterBibleUpdate) -> dict:
+    with get_connection() as conn:
+        fields = payload.model_dump(exclude_unset=True)
+        if fields:
+            sets = ", ".join(f"{k} = ?" for k in fields)
+            conn.execute(f"UPDATE characters SET {sets} WHERE id = ?", (*fields.values(), character_id))
+        row = conn.execute("SELECT * FROM characters WHERE id = ?", (character_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Character not found")
+        return dict(row)
+
+
+@router.patch("/api/locations/{location_id}")
+def update_location_bible(location_id: int, payload: LocationBibleUpdate) -> dict:
+    with get_connection() as conn:
+        fields = payload.model_dump(exclude_unset=True)
+        if fields:
+            sets = ", ".join(f"{k} = ?" for k in fields)
+            conn.execute(f"UPDATE locations SET {sets} WHERE id = ?", (*fields.values(), location_id))
+        row = conn.execute("SELECT * FROM locations WHERE id = ?", (location_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Location not found")
+        return dict(row)
+
+
+class DpAdvisorRequest(BaseModel):
+    scene_heading: str = ""
+    scene_body: str = ""
+    mood_prompt: str = ""
+
+
+class FromStoryRequest(BaseModel):
+    title: str = Field(..., min_length=1)
+    director: str = ""
+    story_text: str = Field(..., min_length=1)
+    language: str = "en"
+
+
+@router.post("/api/projects/from-story", status_code=201)
+def create_project_from_story(payload: FromStoryRequest) -> dict:
+    """Turn written/pasted story prose (EN or Tamil) into a full Project + Screenplay + Beats + Breakdown."""
+    screenplay_text, engine = prose_to_screenplay(payload.story_text, title=payload.title)
+    with get_connection() as conn:
+        cur = conn.execute(
+            "INSERT INTO projects (title, director, logline, language) VALUES (?, ?, ?, ?)",
+            (payload.title.strip(), payload.director.strip(), payload.story_text.strip()[:160], payload.language),
+        )
+        project_id = int(cur.lastrowid)
+        created = create_version_with_migration(
+            conn,
+            project_id,
+            screenplay_text,
+            label="AI Story-to-Screenplay v1",
+            source_filename="ai_story_draft.fountain",
+        )
+        ver_id = int(created["version"]["id"])
+        beats = generate_beats_from_concept(payload.story_text[:240])
+        for i, b in enumerate(beats):
+            conn.execute(
+                "INSERT INTO beat_cards (project_id, act_label, beat_type, title, summary, color_hex, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (project_id, b["act_label"], b["beat_type"], b["title"], b["summary"], b["color_hex"], i + 1),
+            )
+        scenes = [dict(r) for r in conn.execute("SELECT * FROM scenes WHERE version_id = ?", (ver_id,)).fetchall()]
+        for item in auto_extract_breakdown(scenes):
+            conn.execute(
+                "INSERT INTO breakdown_elements (version_id, scene_id, category, name, notes, color_hex) VALUES (?, ?, ?, ?, ?, ?)",
+                (ver_id, item["scene_id"], item["category"], item["name"], item["notes"], item["color_hex"]),
+            )
+        proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        return {**dict(proj), "engine": engine, "version_id": ver_id}
+
+
+@router.post("/api/projects/from-story-file", status_code=201)
+async def create_project_from_story_file(
+    title: str = Form(...),
+    director: str = Form(""),
+    file: UploadFile = File(...),
+) -> dict:
+    """Upload a story/treatment .txt, .docx, or .pdf file and auto-build Project + Screenplay + Beats + Breakdown."""
+    raw = await file.read()
+    lower_name = (file.filename or "").lower()
+    is_pdf = lower_name.endswith(".pdf") or raw[:4] == b"%PDF"
+    is_docx = lower_name.endswith(".docx")
+    if is_pdf:
+        text = extract_text_from_pdf_bytes(raw)
+    elif is_docx:
+        text = extract_text_from_docx_bytes(raw)
+    else:
+        text = raw.decode("utf-8", errors="replace")
+    if not text.strip():
+        raise HTTPException(status_code=400, detail="Uploaded story file is empty")
+    return create_project_from_story(FromStoryRequest(title=title, director=director, story_text=text))
+
+
+@router.post("/api/projects/{project_id}/ai-dp-advisor")
+def ai_dp_advisor(
+    project_id: int,
+    payload: DpAdvisorRequest,
+    x_gemini_key: str | None = Header(default=None),
+) -> dict:
+    return recommend_dp_optics(
+        payload.scene_heading,
+        payload.scene_body,
+        mood_prompt=payload.mood_prompt,
+        override_key=x_gemini_key,
+    )
+
+
+@router.post("/api/versions/{version_id}/scenes/{scene_id}/ai-shots", status_code=201)
+def ai_generate_shots(version_id: int, scene_id: int) -> list[dict]:
+    with get_connection() as conn:
+        sc = conn.execute(
+            "SELECT s.*, v.is_current FROM scenes s JOIN screenplay_versions v ON v.id = s.version_id WHERE s.id = ? AND s.version_id = ?",
+            (scene_id, version_id),
+        ).fetchone()
+        if not sc:
+            raise HTTPException(status_code=404, detail="Scene not found")
+        if not sc["is_current"] or sc["is_locked"]:
+            raise HTTPException(status_code=409, detail="Scene is Director Locked or read-only")
+        planned = suggest_scene_shots(sc["scene_number"], sc["heading"], sc["body_text"])
+        created = []
+        for idx, sh in enumerate(planned):
+            cur = conn.execute(
+                """
+                INSERT INTO shot_cards
+                    (version_id, scene_id, shot_number, shot_size, angle, movement, camera_body,
+                     sensor_preset, focal_length_mm, aperture_f, subject_distance_m, description, notes, sort_order)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    version_id,
+                    scene_id,
+                    sh["shot_number"],
+                    sh["shot_size"],
+                    sh["angle"],
+                    sh["movement"],
+                    sh["camera_body"],
+                    sh["sensor_preset"],
+                    sh["focal_length_mm"],
+                    sh["aperture_f"],
+                    sh["subject_distance_m"],
+                    sh["description"],
+                    sh["notes"],
+                    idx,
+                ),
+            )
+            created.append(dict(conn.execute("SELECT * FROM shot_cards WHERE id = ?", (cur.lastrowid,)).fetchone()))
+        return created
+
+
+@router.post("/api/versions/{version_id}/scenes/{scene_id}/ai-line", status_code=201)
+def ai_auto_line(version_id: int, scene_id: int) -> list[dict]:
+    with get_connection() as conn:
+        sc = conn.execute(
+            "SELECT s.*, v.project_id, v.is_current FROM scenes s JOIN screenplay_versions v ON v.id = s.version_id WHERE s.id = ? AND s.version_id = ?",
+            (scene_id, version_id),
+        ).fetchone()
+        if not sc:
+            raise HTTPException(status_code=404, detail="Scene not found")
+        if not sc["is_current"]:
+            raise HTTPException(status_code=409, detail="Past versions are read-only")
+        layer = conn.execute(
+            "SELECT * FROM annotation_layers WHERE project_id = ? AND role IN ('dp', 'director') ORDER BY id LIMIT 1",
+            (sc["project_id"],),
+        ).fetchone()
+        if not layer:
+            raise HTTPException(status_code=400, detail="No annotation layer found")
+        lines = [
+            (f"{sc['scene_number']}A Master", "#38bdf8", "AI Master Wide coverage"),
+            (f"{sc['scene_number']}B OTS", "#f59e0b", "AI Over-Shoulder coverage"),
+            (f"{sc['scene_number']}C CU (Off)", "#f472b6", "AI Close-Up / Off-camera reaction"),
+        ]
+        body_lines = [ln.strip() for ln in sc["body_text"].splitlines() if ln.strip()]
+        anchor = body_lines[0] if body_lines else ""
+        out = []
+        for label, color, note in lines:
+            cur = conn.execute(
+                """
+                INSERT INTO annotations
+                    (version_id, scene_id, layer_id, kind, anchor_text, original_scene_heading, note_text, color_hex, lining_label, status)
+                VALUES (?, ?, ?, 'lining', ?, ?, ?, ?, ?, 'active')
+                """,
+                (version_id, scene_id, layer["id"], anchor, sc["heading"], note, color, label),
+            )
+            out.append(dict(conn.execute("SELECT * FROM annotations WHERE id = ?", (cur.lastrowid,)).fetchone()))
+        return out
+
+
+@router.post("/api/projects/{project_id}/ai-bible")
+def ai_enrich_bible(project_id: int) -> dict:
+    with get_connection() as conn:
+        chars = conn.execute("SELECT * FROM characters WHERE project_id = ?", (project_id,)).fetchall()
+        locs = conn.execute("SELECT * FROM locations WHERE project_id = ?", (project_id,)).fetchall()
+        for c in chars:
+            if not c["description"]:
+                conn.execute(
+                    """
+                    UPDATE characters
+                    SET description = ?, wardrobe_notes = ?, arc_summary = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        f"AI Profile: Key dramatic voice driving scene momentum ({c['name']}).",
+                        "Textured utilitarian wardrobe suited to location weather & night continuity.",
+                        "Starts guarded under external pressure; forced into decisive action by climax.",
+                        c["id"],
+                    ),
+                )
+        for loc in locs:
+            if not loc["lighting_notes"]:
+                conn.execute(
+                    """
+                    UPDATE locations
+                    SET description = ?, lighting_notes = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        f"AI Set Brief: {loc['int_ext']} architectural space for {loc['name']}.",
+                        "Warm practical tungsten key (3200K) balanced against cool ambient fill (5200K).",
+                        loc["id"],
+                    ),
+                )
+        chars_out = [
+            dict(r)
+            for r in conn.execute("SELECT * FROM characters WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()
+        ]
+        locs_out = [
+            dict(r)
+            for r in conn.execute("SELECT * FROM locations WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()
+        ]
+        return {"characters": chars_out, "locations": locs_out}

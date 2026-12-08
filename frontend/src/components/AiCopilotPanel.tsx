@@ -1,0 +1,169 @@
+import { useState } from "react";
+import { Bot, Check, Send, Sparkles, Wand2 } from "lucide-react";
+import { api } from "../lib/api";
+
+interface Props {
+  projectId: number;
+  currentText: string;
+  geminiKey: string;
+  onApplyRewrite: (nextText: string) => void;
+  disabled: boolean;
+}
+
+export function AiCopilotPanel({ projectId, currentText, geminiKey, onApplyRewrite, disabled }: Props) {
+  const [question, setQuestion] = useState("");
+  const [reply, setReply] = useState("");
+  const [engine, setEngine] = useState("");
+  const [rewritePreview, setRewritePreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function runAction(mode: string, q = "") {
+    setBusy(true);
+    try {
+      const res = await api.aiCopilot(
+        projectId,
+        { mode, scene_text: currentText, question: q },
+        geminiKey || undefined,
+      );
+      setReply(res.reply);
+      setEngine(res.engine);
+      setRewritePreview(res.rewritten_text);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs">
+      <div className="flex items-center justify-between">
+        <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[var(--accent-amber)]">
+          <Bot className="h-4 w-4" />
+          CraftMind Copilot
+        </span>
+        {engine && <span className="text-[10px] text-[var(--accent-sky)]">{engine}</span>}
+      </div>
+
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("rewrite_subtext")}
+          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          <Wand2 className="h-3 w-3 text-amber-400" />
+          Tighten Subtext
+        </button>
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("polish_dialogue")}
+          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          <Sparkles className="h-3 w-3 text-sky-400" />
+          Polish Dialogue
+        </button>
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("show_dont_tell")}
+          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          Show, Don't Tell
+        </button>
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("escalate_tension")}
+          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          Escalate Tension
+        </button>
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("scene_turn")}
+          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          Scene Turn Audit
+        </button>
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("visual_punch")}
+          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          Visual Verbs
+        </button>
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("blocking_cue")}
+          className="col-span-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          Blocking &amp; Sound Cues
+        </button>
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("translate_tamil")}
+          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          Adapt → தமிழ்
+        </button>
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("translate_english")}
+          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          Adapt → English
+        </button>
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (question.trim()) runAction("doctor_qa", question.trim());
+        }}
+        className="flex gap-1.5"
+      >
+        <input
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="Ask CraftMind (pacing, stakes, character)..."
+          className="min-w-0 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+        />
+        <button type="submit" disabled={busy} className="pc-btn-primary rounded-lg px-2.5 py-1.5">
+          <Send className="h-3.5 w-3.5" />
+        </button>
+      </form>
+
+      {reply && (
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 leading-relaxed text-[var(--text-secondary)]">
+          {reply}
+        </div>
+      )}
+
+      {rewritePreview && (
+        <div className="space-y-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2.5">
+          <p className="font-semibold text-emerald-300">Proposed Rewrite Preview</p>
+          <pre className="font-screenplay max-h-40 overflow-y-auto whitespace-pre-wrap text-[11px] text-[var(--text-primary)]">
+            {rewritePreview}
+          </pre>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              onApplyRewrite(rewritePreview);
+              setRewritePreview(null);
+            }}
+            className="pc-btn-primary inline-flex w-full items-center justify-center gap-1 rounded py-1.5 font-semibold"
+          >
+            <Check className="h-3.5 w-3.5" />
+            Apply to Editor
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

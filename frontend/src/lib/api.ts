@@ -1,0 +1,229 @@
+import type {
+  AnnotationItem,
+  AnnotationLayer,
+  BeatCard,
+  BreakdownElement,
+  CharacterItem,
+  CompareResponse,
+  FacingPageData,
+  LocationItem,
+  ProjectSummary,
+  ProofScriptAnalysis,
+  SceneItem,
+  ScreenplayVersion,
+  ShotCard,
+} from "./types";
+
+async function req<T>(url: string, init?: RequestInit): Promise<T> {
+  const { headers: initHeaders, ...restInit } = init ?? {};
+  const res = await fetch(url, {
+    ...restInit,
+    headers: { "Content-Type": "application/json", ...(initHeaders ?? {}) },
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail || "");
+    throw new Error(detail || `Request failed (${res.status})`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  listProjects: () => req<ProjectSummary[]>("/api/projects"),
+  getProject: (id: number) => req<ProjectSummary>(`/api/projects/${id}`),
+  createProject: (payload: {
+    title: string;
+    director: string;
+    logline: string;
+    language: string;
+    initial_screenplay: string;
+  }) => req<ProjectSummary>("/api/projects", { method: "POST", body: JSON.stringify(payload) }),
+  deleteProject: (id: number, confirmTitle: string) =>
+    req<{ deleted: boolean }>(`/api/projects/${id}?confirm_title=${encodeURIComponent(confirmTitle)}`, {
+      method: "DELETE",
+    }),
+  seedDemo: () => req<ProjectSummary>("/api/demo-seed", { method: "POST" }),
+
+  listVersions: (projectId: number) => req<ScreenplayVersion[]>(`/api/projects/${projectId}/versions`),
+  getVersionDetail: (projectId: number, versionId: number) =>
+    req<{ version: ScreenplayVersion; scenes: SceneItem[]; characters: CharacterItem[] }>(
+      `/api/projects/${projectId}/versions/${versionId}`,
+    ),
+  uploadVersion: (
+    projectId: number,
+    payload: { raw_text: string; label: string; transfer_layer_ids?: number[] | null },
+  ) =>
+    req<{ version: ScreenplayVersion; migration: Record<string, number> }>(
+      `/api/projects/${projectId}/versions`,
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
+  uploadFile: async (projectId: number, file: File, label: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("label", label);
+    const res = await fetch(`/api/projects/${projectId}/upload-file`, { method: "POST", body: form });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || `Upload failed (${res.status})`);
+    }
+    return res.json() as Promise<{ version: ScreenplayVersion; migration: Record<string, number> }>;
+  },
+  collatePages: (projectId: number, payload: { revised_packet_text: string; label: string }) =>
+    req<{ version: ScreenplayVersion; migration: Record<string, number> }>(
+      `/api/projects/${projectId}/collate`,
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
+  restoreVersion: (projectId: number, versionId: number) =>
+    req<{ version: ScreenplayVersion }>(`/api/projects/${projectId}/versions/${versionId}/restore`, {
+      method: "POST",
+    }),
+  compareVersions: (projectId: number, fromId: number, toId: number) =>
+    req<CompareResponse>(`/api/projects/${projectId}/compare?from_version_id=${fromId}&to_version_id=${toId}`),
+  actorSides: (projectId: number, versionId: number, character: string) =>
+    req<{ character: string; scene_count: number; scenes: SceneItem[] }>(
+      `/api/projects/${projectId}/versions/${versionId}/actor-sides?character=${encodeURIComponent(character)}`,
+    ),
+  draftAssist: (prose: string, title: string) =>
+    req<{ draft_text: string; engine: string }>("/api/draft-assist", {
+      method: "POST",
+      body: JSON.stringify({ prose, title }),
+    }),
+
+  toggleSceneLock: (sceneId: number, is_locked: boolean) =>
+    req<SceneItem>(`/api/scenes/${sceneId}/lock`, { method: "PATCH", body: JSON.stringify({ is_locked }) }),
+
+  listLayers: (projectId: number) => req<AnnotationLayer[]>(`/api/projects/${projectId}/layers`),
+  createLayer: (projectId: number, payload: { name: string; role: string; color_hex: string }) =>
+    req<AnnotationLayer>(`/api/projects/${projectId}/layers`, { method: "POST", body: JSON.stringify(payload) }),
+  updateLayer: (
+    layerId: number,
+    payload: { name?: string; color_hex?: string; is_visible?: boolean; sort_order?: number },
+  ) =>
+    req<AnnotationLayer>(`/api/layers/${layerId}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  mergeLayers: (projectId: number, source_layer_id: number, target_layer_id: number) =>
+    req<{ merged_into: number }>(`/api/projects/${projectId}/layers/merge`, {
+      method: "POST",
+      body: JSON.stringify({ source_layer_id, target_layer_id }),
+    }),
+  getFacingPage: (versionId: number, sceneId: number) =>
+    req<FacingPageData>(`/api/versions/${versionId}/scenes/${sceneId}/facing-page`),
+  saveFacingPage: (versionId: number, sceneId: number, payload: Omit<FacingPageData, "version_id" | "scene_id">) =>
+    req<FacingPageData>(`/api/versions/${versionId}/scenes/${sceneId}/facing-page`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  listAnnotations: (versionId: number) => req<AnnotationItem[]>(`/api/versions/${versionId}/annotations`),
+  createAnnotation: (payload: {
+    version_id: number;
+    scene_id: number;
+    layer_id: number;
+    kind: string;
+    anchor_text: string;
+    note_text: string;
+    color_hex: string;
+    lining_label?: string;
+  }) => req<AnnotationItem>("/api/annotations", { method: "POST", body: JSON.stringify(payload) }),
+  updateAnnotation: (id: number, payload: Record<string, unknown>) =>
+    req<AnnotationItem>(`/api/annotations/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  archiveAnnotation: (id: number) => req<{ archived?: boolean }>(`/api/annotations/${id}`, { method: "DELETE" }),
+
+  listShots: (versionId: number) => req<ShotCard[]>(`/api/versions/${versionId}/shots`),
+  createShot: (payload: Partial<ShotCard> & { version_id: number; scene_id: number }) =>
+    req<ShotCard>("/api/shots", { method: "POST", body: JSON.stringify(payload) }),
+  deleteShot: (shotId: number) => req<{ deleted: boolean }>(`/api/shots/${shotId}`, { method: "DELETE" }),
+
+  getPlayground: (versionId: number, sceneId: number) =>
+    req<{ objects_json: string; lights_json: string; camera_json: string }>(
+      `/api/versions/${versionId}/scenes/${sceneId}/playground`,
+    ),
+  savePlayground: (versionId: number, sceneId: number, payload: { objects_json: string; lights_json: string; camera_json: string }) =>
+    req(`/api/versions/${versionId}/scenes/${sceneId}/playground`, { method: "PUT", body: JSON.stringify(payload) }),
+
+  analyzeScript: (projectId: number, payload: { version_id?: number; roast_mode: boolean }) =>
+    req<ProofScriptAnalysis>(`/api/projects/${projectId}/analyze`, { method: "POST", body: JSON.stringify(payload) }),
+
+  listBeats: (projectId: number) => req<BeatCard[]>(`/api/projects/${projectId}/beats`),
+  createBeat: (projectId: number, payload: { act_label: string; beat_type: string; title: string; summary: string; color_hex: string }) =>
+    req<BeatCard>(`/api/projects/${projectId}/beats`, { method: "POST", body: JSON.stringify(payload) }),
+  generateBeats: (projectId: number, payload: { logline: string; genre: string; framework?: string; replace_existing?: boolean }) =>
+    req<BeatCard[]>(`/api/projects/${projectId}/beats/generate`, { method: "POST", body: JSON.stringify(payload) }),
+  deleteBeat: (beatId: number) => req<{ deleted: boolean }>(`/api/beats/${beatId}`, { method: "DELETE" }),
+  expandBeatScene: (payload: { title: string; summary: string; location?: string; int_ext?: string; time_of_day?: string; character_name?: string }) =>
+    req<{ scene_text: string }>("/api/beats/expand-scene", { method: "POST", body: JSON.stringify(payload) }),
+
+  listBreakdown: (versionId: number) => req<BreakdownElement[]>(`/api/versions/${versionId}/breakdown`),
+  autoBreakdown: (versionId: number) => req<BreakdownElement[]>(`/api/versions/${versionId}/breakdown/auto`, { method: "POST" }),
+  addBreakdown: (payload: { version_id: number; scene_id: number; category: string; name: string; notes: string; color_hex: string }) =>
+    req<BreakdownElement>("/api/breakdown", { method: "POST", body: JSON.stringify(payload) }),
+  deleteBreakdown: (elementId: number) => req<{ deleted: boolean }>(`/api/breakdown/${elementId}`, { method: "DELETE" }),
+
+  aiCopilot: (
+    projectId: number,
+    payload: { mode: string; scene_text: string; question?: string; instruction?: string },
+    geminiKey?: string,
+  ) =>
+    req<{ mode: string; engine: string; reply: string; rewritten_text: string | null }>(
+      `/api/projects/${projectId}/ai-copilot`,
+      {
+        method: "POST",
+        headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  getBible: (projectId: number) =>
+    req<{ characters: CharacterItem[]; locations: LocationItem[] }>(`/api/projects/${projectId}/bible`),
+  updateCharacterBible: (id: number, payload: Partial<CharacterItem>) =>
+    req<CharacterItem>(`/api/characters/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  updateLocationBible: (id: number, payload: Partial<LocationItem>) =>
+    req<LocationItem>(`/api/locations/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+
+  createFromStory: (payload: { title: string; director: string; story_text: string; language?: string }) =>
+    req<ProjectSummary & { engine: string; version_id: number }>("/api/projects/from-story", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  createFromStoryFile: async (title: string, director: string, file: File) => {
+    const form = new FormData();
+    form.append("title", title);
+    form.append("director", director);
+    form.append("file", file);
+    const res = await fetch("/api/projects/from-story-file", { method: "POST", body: form });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || `Story upload failed (${res.status})`);
+    }
+    return res.json() as Promise<ProjectSummary & { engine: string; version_id: number }>;
+  },
+
+  aiDpAdvisor: (
+    projectId: number,
+    payload: { scene_heading: string; scene_body: string; mood_prompt: string },
+    geminiKey?: string,
+  ) =>
+    req<{
+      sensor_key: string;
+      focal_length_mm: number;
+      aperture_f: number;
+      subject_distance_m: number;
+      lighting_preset: "three_point" | "golden_hour" | "noir" | "neon";
+      kelvin: number;
+      aspect: "2.39:1" | "1.85:1" | "16:9";
+      rationale: string;
+      engine: string;
+    }>(`/api/projects/${projectId}/ai-dp-advisor`, {
+      method: "POST",
+      headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
+      body: JSON.stringify(payload),
+    }),
+
+  aiGenerateShots: (versionId: number, sceneId: number) =>
+    req<ShotCard[]>(`/api/versions/${versionId}/scenes/${sceneId}/ai-shots`, { method: "POST" }),
+  aiAutoLine: (versionId: number, sceneId: number) =>
+    req<AnnotationItem[]>(`/api/versions/${versionId}/scenes/${sceneId}/ai-line`, { method: "POST" }),
+  aiEnrichBible: (projectId: number) =>
+    req<{ characters: CharacterItem[]; locations: LocationItem[] }>(`/api/projects/${projectId}/ai-bible`, {
+      method: "POST",
+    }),
+};
