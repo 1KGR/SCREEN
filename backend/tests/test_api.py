@@ -568,6 +568,21 @@ def test_auth_pdf_export_schedule_pitch_and_tanglish():
 
         seal_pdf = client.get(f"/api/projects/{pid}/seal-certificate")
         assert seal_pdf.status_code == 200 and seal_pdf.content[:4] == b"%PDF"
+        cert_code = seal_pdf.headers.get("X-Seal-Code", "")
+        assert cert_code.startswith("DS-2026-")
+
+        ver_seal = client.post("/api/verify-seal", json={"query": cert_code}).json()
+        assert ver_seal["verified"] is True and ver_seal["certificate"]["cert_code"] == cert_code
+
+        lab_run = client.post(
+            "/api/lab/run",
+            json={"tool": "synopsis", "text": "A prisoner drives poisoned cops through a storm.", "industry": "Tamil"},
+        ).json()
+        assert lab_run["score"] >= 50 and len(lab_run["bullets"]) >= 2
+
+        samples = client.get("/api/sample-reports").json()
+        assert len(samples) >= 1 and len(samples[0]["report"]["radar_9"]) == 9
+        assert len(samples[0]["report"]["beat_sheet_15"]) == 15
 
 
 

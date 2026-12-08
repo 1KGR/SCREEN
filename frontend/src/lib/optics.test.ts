@@ -34,5 +34,7 @@ describe("computeDofClient & units", () => {
     expect(transliterateLastWord("ARJUN\nmazhai ", "ta")).toBe("ARJUN\nமழை ");
     expect(transliterateLastWord("INT. ROOM - NIGHT ", "ta")).toBe("INT. ROOM - NIGHT ");
     expect(transliterateLastWord("barish ", "hi")).toBe("बारिश ");
+    expect(transliterateLastWord("brishti ", "bn")).toBe("বৃষ্টি ");
+    expect(transliterateLastWord("meenh ", "pa")).toBe("ਮੀਂਹ ");
   });
 });

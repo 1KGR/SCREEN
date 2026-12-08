@@ -327,43 +327,82 @@ export const api = {
     }),
 
   generateStoryMentor: (projectId: number) =>
-    req<{
-      structure_match: {
-        framework: string;
-        match_pct: number;
-        why: string;
-        how_to_elevate: string[];
-      };
-      craft_tier: {
-        badge: string;
-        craft_score: number;
-        market_score: number;
-        commercial_note: string;
-      };
-      conflict_ecosystem: {
-        core_goal: string;
-        ticking_clock: string;
-        opposition_layers: string[];
-        payoff_earned_note: string;
-      };
-      pacing_curve: Array<{
-        scene_number: string;
-        heading: string;
-        tension: number;
-        note: string;
-      }>;
-      strengths: Array<{ area: string; detail: string }>;
-      needs_work: Array<{ area: string; finding: string; how_to_fix: string }>;
-      beat_coaching: Array<{ beat: string; current_scene: string; status: string; lesson: string }>;
-      critic_report: {
-        headline: string;
-        verdict_stars: string;
-        theme_note: string;
-        audience_hook: string;
-        visual_potential: string;
-        review_body: string;
-        engine: string;
-      };
-      action_plan: string[];
-    }>(`/api/projects/${projectId}/story-mentor`, { method: "POST" }),
+    req<StoryMentorReport>(`/api/projects/${projectId}/story-mentor`, { method: "POST" }),
+
+  verifySeal: (query: string) =>
+    req<{ verified: boolean; message?: string; certificate?: { cert_code: string; title: string; author: string; sha256_hash: string; created_at: string } }>(
+      "/api/verify-seal",
+      { method: "POST", body: JSON.stringify({ query }) },
+    ),
+
+  runStoryLab: (payload: { tool: string; text: string; industry: string }) =>
+    req<{ tool: string; industry: string; headline: string; score: number; bullets: string[]; ai_narrative: string; engine: string }>(
+      "/api/lab/run",
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
+
+  listSampleReports: () =>
+    req<Array<{ slug: string; title: string; subtitle: string; tier: string; craft_score: number; market_score: number; logline: string; report: StoryMentorReport }>>(
+      "/api/sample-reports",
+    ),
 };
+
+export interface StoryMentorReport {
+  structure_match: {
+    framework: string;
+    match_pct: number;
+    why: string;
+    how_to_elevate: string[];
+  };
+  craft_tier: {
+    badge: string;
+    craft_score: number;
+    market_score: number;
+    commercial_note: string;
+  };
+  conflict_ecosystem: {
+    core_goal: string;
+    ticking_clock: string;
+    opposition_layers: string[];
+    payoff_earned_note: string;
+  };
+  pacing_curve: Array<{ scene_number: string; heading: string; tension: number; note: string }>;
+  strengths: Array<{ area: string; detail: string }>;
+  needs_work: Array<{ area: string; finding: string; how_to_fix: string }>;
+  beat_coaching: Array<{ beat: string; current_scene: string; status: string; lesson: string }>;
+  critic_report: {
+    headline: string;
+    verdict_stars: string;
+    theme_note: string;
+    audience_hook: string;
+    visual_potential: string;
+    review_body: string;
+    engine: string;
+  };
+  action_plan: string[];
+  radar_9?: Array<{ axis: string; score: number }>;
+  craft_breakdown?: Array<{ metric: string; score: number; band: string; advice: string }>;
+  market_breakdown?: Array<{ metric: string; score: number; band: string; advice: string }>;
+  conflict_curve?: Array<{ scene_number: string; value: number }>;
+  arc_curve?: Array<{ scene_number: string; value: number }>;
+  emotional_curve?: Array<{ scene_number: string; value: number }>;
+  emotion_tags?: string[];
+  scene_audit?: Array<{ pg: number; scene: string; purpose: string; tension: number; pacing_badge: string; verdict: string }>;
+  beat_sheet_15?: Array<{ beat: string; scene: string; timing: string; present: boolean; quality: number }>;
+  act_structure?: Array<{ act: string; range: string; summary: string; turning_point: string }>;
+  character_profiles?: Array<{ name: string; role: string; score: number; want: string; need: string; flaw: string }>;
+  presence_matrix?: Array<{ character: string; act1_pct: number; act2_pct: number; act3_pct: number }>;
+  dialogue_metrics?: {
+    subtext_score: number;
+    voice_score: number;
+    density: string;
+    split: { dialogue: number; action: number; description: number };
+    notable_lines: string[];
+    lines_to_fix: string[];
+  };
+  radar_5?: Array<{ axis: string; score: number }>;
+  investment?: { franchise: number; international: number; readiness: number; strong_markets: string[]; risk_note: string };
+  comparables?: Array<{ title: string; why: string }>;
+  cinema_dna?: Array<{ director: string; weight: string; note: string }>;
+  full_verdict?: string;
+}

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity, Award, CheckCircle2, Compass, Copy, FileText, Flame, ShieldCheck, Sparkles, Users, Wrench } from "lucide-react";
-import { api } from "../lib/api";
+import { api, type StoryMentorReport } from "../lib/api";
 import type { ProofScriptAnalysis, ScreenplayVersion } from "../lib/types";
+import { Deep20SectionView } from "./StoryPulseCharts";
 
 interface Props {
   projectId: number;
@@ -27,7 +28,7 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
     engine: string;
   } | null>(null);
   const [pitchBusy, setPitchBusy] = useState(false);
-  const [mentorReport, setMentorReport] = useState<Awaited<ReturnType<typeof api.generateStoryMentor>> | null>(null);
+  const [mentorReport, setMentorReport] = useState<StoryMentorReport | null>(null);
   const [mentorBusy, setMentorBusy] = useState(false);
   const [cinemaLab, setCinemaLab] = useState<Awaited<ReturnType<typeof api.generateCinemaLab>> | null>(null);
 
@@ -571,6 +572,8 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
               </div>
             </div>
           )}
+
+          {mentorReport && <Deep20SectionView report={mentorReport} />}
         </>
       )}
     </div>

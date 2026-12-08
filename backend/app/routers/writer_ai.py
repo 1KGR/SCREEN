@@ -7,6 +7,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.db import get_connection
+from app.services.deep_report import enrich_20_section_report, get_sample_showcase_reports, run_story_lab_tool
 from app.services.llm_gateway import build_project_rag_context, check_ollama_available, generate_with_llm
 from app.services.proofscript_ai import (
     analyze_screenplay,
@@ -682,7 +683,7 @@ def story_mentor_report(
         )
         chars = [dict(r) for r in conn.execute("SELECT * FROM characters WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()]
         rag_ctx, _ = build_project_rag_context(conn, project_id)
-        return generate_story_mentor_report(
+        base = generate_story_mentor_report(
             raw_text,
             scenes,
             chars,
@@ -693,6 +694,7 @@ def story_mentor_report(
             api_key=x_gemini_key or "",
             rag_context=rag_ctx,
         )
+        return enrich_20_section_report(base, raw_text, scenes, chars, dict(proj))
 
 
 @router.post("/api/projects/{project_id}/cinema-lab")
@@ -742,15 +744,31 @@ def download_seal_certificate(project_id: int) -> Response:
         if not proj:
             raise HTTPException(status_code=404, detail="Project not found")
         ver = conn.execute(
-            "SELECT version_number, revision_color, raw_text FROM screenplay_versions WHERE project_id = ? AND is_current = 1 LIMIT 1",
+            "SELECT id, version_number, revision_color, raw_text FROM screenplay_versions WHERE project_id = ? AND is_current = 1 LIMIT 1",
             (project_id,),
         ).fetchone()
         if not ver:
             raise HTTPException(status_code=404, detail="No draft version found")
         sha = hashlib.sha256(ver["raw_text"].encode("utf-8")).hexdigest()
-        ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        existing = conn.execute(
+            "SELECT cert_code, created_at FROM seal_certificates WHERE project_id = ? AND sha256_hash = ?",
+            (project_id, sha),
+        ).fetchone()
+        if existing:
+            cert_code = existing["cert_code"]
+            ts = existing["created_at"] + " UTC"
+        else:
+            cert_code = f"DS-2026-{sha[:6].upper()}"
+            ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO seal_certificates (cert_code, project_id, version_id, title, author, sha256_hash)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (cert_code, project_id, ver["id"], proj["title"], proj["director"] or "Creator", sha),
+            )
         pdf_bytes = generate_seal_certificate_pdf(
-            title=proj["title"],
+            title=f"{proj['title']} [{cert_code}]",
             director=proj["director"],
             version_number=ver["version_number"],
             revision_color=ver["revision_color"],
@@ -760,5 +778,55 @@ def download_seal_certificate(project_id: int) -> Response:
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="dr_screenplay_seal_v{ver["version_number"]}.pdf"'},
+            headers={
+                "Content-Disposition": f'attachment; filename="dr_screenplay_seal_{cert_code}.pdf"',
+                "X-Seal-Code": cert_code,
+            },
         )
+
+
+class VerifySealRequest(BaseModel):
+    query: str = Field(..., min_length=3)
+
+
+@router.post("/api/verify-seal")
+def verify_seal(payload: VerifySealRequest) -> dict:
+    q = payload.query.strip()
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM seal_certificates WHERE UPPER(cert_code) = UPPER(?) OR LOWER(sha256_hash) = LOWER(?)",
+            (q, q),
+        ).fetchone()
+        if not row:
+            return {"verified": False, "message": "No matching Dr.Screenplay Seal Certificate found for that ID or SHA-256 hash."}
+        return {"verified": True, "certificate": dict(row)}
+
+
+class StoryLabRequest(BaseModel):
+    tool: str = "roast"
+    text: str = Field(..., min_length=1)
+    industry: str = "Tamil"
+
+
+@router.post("/api/lab/run")
+def run_story_lab(
+    payload: StoryLabRequest,
+    x_gemini_key: str | None = Header(default=None),
+    x_ai_provider: str = Header(default="auto"),
+    x_ai_endpoint: str = Header(default=""),
+    x_ai_model: str = Header(default=""),
+) -> dict:
+    return run_story_lab_tool(
+        payload.tool,
+        payload.text,
+        payload.industry,
+        provider=x_ai_provider,
+        endpoint=x_ai_endpoint,
+        model=x_ai_model,
+        api_key=x_gemini_key or "",
+    )
+
+
+@router.get("/api/sample-reports")
+def list_sample_reports() -> list[dict]:
+    return get_sample_showcase_reports()

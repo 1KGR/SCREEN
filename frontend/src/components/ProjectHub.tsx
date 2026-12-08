@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clapperboard, Film, Lock, Plus, Trash2, Wand2 } from "lucide-react";
+import { BookOpen, Clapperboard, Film, FlaskConical, Lock, Plus, ShieldCheck, Trash2, Wand2 } from "lucide-react";
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { ProjectSummary } from "../lib/types";
+import { StoryLabAndVerifyModal, type HubToolTab } from "./StoryLabAndVerifyModal";
 
 interface Props {
   projects: ProjectSummary[];
@@ -15,6 +16,7 @@ interface Props {
 export function ProjectHub({ projects, onOpenProject, onRefresh, onSetLock }: Props) {
   const { t } = useTranslation();
   const [showCreate, setShowCreate] = useState(false);
+  const [hubTool, setHubTool] = useState<HubToolTab>(null);
   const [showAiStoryModal, setShowAiStoryModal] = useState(false);
   const [storyTitle, setStoryTitle] = useState("");
   const [storyDirector, setStoryDirector] = useState("");
@@ -130,6 +132,30 @@ export function ProjectHub({ projects, onOpenProject, onRefresh, onSetLock }: Pr
           <p className="mt-1 text-[var(--text-sm)] text-[var(--text-muted)]">{t("hub.subheading")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setHubTool("lab")}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-xs)] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-amber)]"
+          >
+            <FlaskConical className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+            StoryLab
+          </button>
+          <button
+            type="button"
+            onClick={() => setHubTool("verify")}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-xs)] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-sky)]"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
+            Verify Seal
+          </button>
+          <button
+            type="button"
+            onClick={() => setHubTool("showcase")}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-xs)] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-amber)]"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+            Sample Reports
+          </button>
           <button
             type="button"
             disabled={busy || onSetLock}
@@ -407,6 +433,8 @@ export function ProjectHub({ projects, onOpenProject, onRefresh, onSetLock }: Pr
           </div>
         </div>
       )}
+
+      <StoryLabAndVerifyModal activeTab={hubTool} onClose={() => setHubTool(null)} />
     </div>
   );
 }

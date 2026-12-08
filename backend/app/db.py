@@ -222,6 +222,17 @@ CREATE TABLE IF NOT EXISTS breakdown_elements (
     color_hex TEXT NOT NULL DEFAULT '#a855f7',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS seal_certificates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cert_code TEXT NOT NULL UNIQUE,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    version_id INTEGER NOT NULL REFERENCES screenplay_versions(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    author TEXT NOT NULL DEFAULT '',
+    sha256_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 

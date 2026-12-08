@@ -4,7 +4,7 @@
  * and syllable patterns cleanly on space/word boundary without external APIs.
  */
 
-export type ScriptLangMode = "en" | "ta" | "hi" | "te" | "ml" | "kn";
+export type ScriptLangMode = "en" | "ta" | "hi" | "te" | "ml" | "kn" | "bn" | "gu" | "pa" | "or";
 
 export const SCRIPT_LANG_OPTIONS: Array<{ id: ScriptLangMode; label: string }> = [
   { id: "en", label: "English" },
@@ -13,6 +13,10 @@ export const SCRIPT_LANG_OPTIONS: Array<{ id: ScriptLangMode; label: string }> =
   { id: "te", label: "తెలుగు (Telugu Phonetic)" },
   { id: "ml", label: "മലയാളം (Malayalam Phonetic)" },
   { id: "kn", label: "ಕನ್ನಡ (Kannada Phonetic)" },
+  { id: "bn", label: "বাংলা (Bengali Phonetic)" },
+  { id: "gu", label: "ગુજરાતી (Gujarati Phonetic)" },
+  { id: "pa", label: "ਪੰਜਾਬੀ (Punjabi Phonetic)" },
+  { id: "or", label: "ଓଡ଼ିଆ (Odia Phonetic)" },
 ];
 
 const PHRASE_DICTS: Record<Exclude<ScriptLangMode, "en">, Record<string, string>> = {
@@ -106,6 +110,46 @@ const PHRASE_DICTS: Record<Exclude<ScriptLangMode, "en">, Record<string, string>
     illa: "ಇಲ್ಲ",
     houdu: "ಹೌದು",
     bagilu: "ಬಾಗಿಲು",
+  },
+  bn: {
+    brishti: "বৃষ্টি",
+    raat: "রাত",
+    ashun: "আসুন",
+    jaan: "যান",
+    ki: "কি",
+    thik: "ঠিক",
+    ekhane: "এখানে",
+    okhane: "ওখানে",
+    na: "না",
+    haan: "হ্যাঁ",
+  },
+  gu: {
+    varsad: "વરસાદ",
+    raat: "રાત",
+    aavo: "આવો",
+    jao: "જાઓ",
+    shu: "શું",
+    barabar: "બરાબર",
+    na: "ના",
+    haa: "હા",
+  },
+  pa: {
+    meenh: "ਮੀਂਹ",
+    raat: "ਰਾਤ",
+    aao: "ਆਓ",
+    jao: "ਜਾਓ",
+    ki: "ਕੀ",
+    theek: "ਠੀਕ",
+    nahi: "ਨਹੀਂ",
+    haan: "ਹਾਂ",
+  },
+  or: {
+    barsa: "ବର୍ଷା",
+    rati: "ରାତି",
+    asantu: "ଆସନ୍ତୁ",
+    jaantu: "ଯାଆନ୍ତୁ",
+    kana: "କଣ",
+    thika: "ଠିକ୍",
   },
 };
 
