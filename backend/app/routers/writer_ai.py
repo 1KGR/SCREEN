@@ -14,6 +14,7 @@ from app.services.proofscript_ai import (
     expand_beat_to_scene,
     generate_beats_from_concept,
     generate_pitch_deck,
+    generate_story_mentor_report,
     recommend_dp_optics,
     run_ai_copilot,
     suggest_scene_shots,
@@ -652,3 +653,40 @@ def build_pitch_deck(project_id: int, x_gemini_key: str | None = Header(default=
         )
         chars = [dict(r) for r in conn.execute("SELECT * FROM characters WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()]
         return generate_pitch_deck(dict(proj), scenes, chars, override_key=x_gemini_key)
+
+
+@router.post("/api/projects/{project_id}/story-mentor")
+def story_mentor_report(
+    project_id: int,
+    x_gemini_key: str | None = Header(default=None),
+    x_ai_provider: str = Header(default="auto"),
+    x_ai_endpoint: str = Header(default=""),
+    x_ai_model: str = Header(default=""),
+) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        ver = conn.execute(
+            "SELECT id, raw_text FROM screenplay_versions WHERE project_id = ? AND is_current = 1 LIMIT 1",
+            (project_id,),
+        ).fetchone()
+        raw_text = ver["raw_text"] if ver else ""
+        scenes = (
+            [dict(r) for r in conn.execute("SELECT * FROM scenes WHERE version_id = ? ORDER BY scene_index", (ver["id"],)).fetchall()]
+            if ver
+            else []
+        )
+        chars = [dict(r) for r in conn.execute("SELECT * FROM characters WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()]
+        rag_ctx, _ = build_project_rag_context(conn, project_id)
+        return generate_story_mentor_report(
+            raw_text,
+            scenes,
+            chars,
+            dict(proj),
+            provider=x_ai_provider,
+            endpoint=x_ai_endpoint,
+            model=x_ai_model,
+            api_key=x_gemini_key or "",
+            rag_context=rag_ctx,
+        )

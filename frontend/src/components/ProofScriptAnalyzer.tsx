@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Activity, Copy, FileText, Flame, ShieldCheck, Users } from "lucide-react";
+import { Activity, Award, CheckCircle2, Compass, Copy, FileText, Flame, ShieldCheck, Sparkles, Users, Wrench } from "lucide-react";
 import { api } from "../lib/api";
 import type { ProofScriptAnalysis, ScreenplayVersion } from "../lib/types";
 
@@ -27,6 +27,8 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
     engine: string;
   } | null>(null);
   const [pitchBusy, setPitchBusy] = useState(false);
+  const [mentorReport, setMentorReport] = useState<Awaited<ReturnType<typeof api.generateStoryMentor>> | null>(null);
+  const [mentorBusy, setMentorBusy] = useState(false);
 
   async function runAnalysis(roast: boolean) {
     setLoading(true);
@@ -41,6 +43,7 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
 
   useEffect(() => {
     runAnalysis(false).catch(() => {});
+    api.generateStoryMentor(projectId).then(setMentorReport).catch(() => {});
   }, [projectId, version.id]);
 
   return (
@@ -93,6 +96,22 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
           >
             <FileText className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
             {pitchBusy ? "Building Pitch..." : "1-Page Pitch Deck"}
+          </button>
+          <button
+            type="button"
+            disabled={mentorBusy}
+            onClick={async () => {
+              setMentorBusy(true);
+              try {
+                setMentorReport(await api.generateStoryMentor(projectId));
+              } finally {
+                setMentorBusy(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-amber)]/50 bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-amber)] hover:bg-[var(--bg-elevated)]"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {mentorBusy ? "Coaching..." : "Story Mentor & Critic"}
           </button>
         </div>
       </div>
@@ -288,6 +307,142 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
                 <div className="rounded bg-[var(--bg-canvas)] p-3">
                   <span className="font-semibold text-[var(--text-primary)]">Budget &amp; Market Fit</span>
                   <p className="mt-1 text-[var(--text-secondary)]">{pitch.budget_fit}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {mentorReport && (
+            <div className="space-y-4">
+              {/* Structure Match & Teaching Card */}
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+                  <div>
+                    <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--accent-amber)]">
+                      <Compass className="h-4 w-4" />
+                      Structure Match: {mentorReport.structure_match.framework}
+                    </h3>
+                    <p className="mt-1 text-[var(--text-secondary)]">{mentorReport.structure_match.why}</p>
+                  </div>
+                  <span className="rounded-full border border-[var(--accent-amber)]/40 bg-[var(--bg-canvas)] px-3 py-1 font-bold tabular-nums text-[var(--accent-amber)]">
+                    {mentorReport.structure_match.match_pct}% Match
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <span className="font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    How to Elevate Your Story to Full {mentorReport.structure_match.framework}:
+                  </span>
+                  <ul className="mt-1.5 space-y-1 text-[var(--text-primary)]">
+                    {mentorReport.structure_match.how_to_elevate.map((tip, i) => (
+                      <li key={i} className="border-l-2 border-[var(--accent-amber)]/60 pl-3 py-0.5">
+                        {tip}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Strengths vs Needs Work */}
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-lg border border-emerald-500/30 bg-[var(--bg-surface)] p-4 text-xs">
+                  <h3 className="mb-2.5 inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-emerald-400">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Where Your Story Is Strong
+                  </h3>
+                  <div className="space-y-2">
+                    {mentorReport.strengths.map((st, idx) => (
+                      <div key={idx} className="rounded bg-[var(--bg-canvas)] p-2.5">
+                        <span className="font-semibold text-[var(--text-primary)]">{st.area}</span>
+                        <p className="mt-0.5 text-[var(--text-secondary)]">{st.detail}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-amber-500/30 bg-[var(--bg-surface)] p-4 text-xs">
+                  <h3 className="mb-2.5 inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[var(--accent-amber)]">
+                    <Wrench className="h-3.5 w-3.5" />
+                    Where to Work &amp; How to Fix
+                  </h3>
+                  <div className="space-y-2">
+                    {mentorReport.needs_work.map((nw, idx) => (
+                      <div key={idx} className="rounded bg-[var(--bg-canvas)] p-2.5">
+                        <span className="font-semibold text-[var(--text-primary)]">{nw.area}</span>
+                        <p className="mt-0.5 text-[var(--text-muted)]">{nw.finding}</p>
+                        <p className="mt-1 text-[var(--accent-sky)]">Fix: {nw.how_to_fix}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Beat-by-Beat Coaching Guide */}
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+                <h3 className="mb-3 font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Beat Sheet Coaching — What You Have &amp; What Each Beat Needs
+                </h3>
+                <div className="space-y-2">
+                  {mentorReport.beat_coaching.map((bc, idx) => (
+                    <div key={idx} className="flex flex-wrap items-start justify-between gap-2 rounded bg-[var(--bg-canvas)] p-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-[var(--text-primary)]">{bc.beat}</span>
+                          <span className="font-screenplay text-[11px] text-[var(--accent-amber)]">{bc.current_scene}</span>
+                        </div>
+                        <p className="mt-1 text-[var(--text-secondary)]">{bc.lesson}</p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          bc.status === "Strong"
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : bc.status === "Missing"
+                              ? "bg-red-500/20 text-red-300"
+                              : "bg-amber-500/20 text-amber-300"
+                        }`}
+                      >
+                        {bc.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Cine Critic Report */}
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+                  <div>
+                    <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--text-primary)]">
+                      <Award className="h-4 w-4 text-[var(--accent-amber)]" />
+                      Cine Critic Report — {mentorReport.critic_report.headline}
+                    </h3>
+                    <span className="text-[11px] text-[var(--text-muted)]">Engine: {mentorReport.critic_report.engine}</span>
+                  </div>
+                  <span className="rounded-full bg-[var(--bg-canvas)] px-3 py-1 font-bold text-[var(--accent-amber)]">
+                    {mentorReport.critic_report.verdict_stars}
+                  </span>
+                </div>
+                <p className="mt-3 leading-relaxed text-[var(--text-primary)]">{mentorReport.critic_report.review_body}</p>
+                <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+                  <div className="rounded bg-[var(--bg-canvas)] p-2.5">
+                    <span className="font-semibold text-[var(--accent-amber)]">Theme</span>
+                    <p className="mt-0.5 text-[var(--text-secondary)]">{mentorReport.critic_report.theme_note}</p>
+                  </div>
+                  <div className="rounded bg-[var(--bg-canvas)] p-2.5">
+                    <span className="font-semibold text-[var(--accent-sky)]">Audience Hook</span>
+                    <p className="mt-0.5 text-[var(--text-secondary)]">{mentorReport.critic_report.audience_hook}</p>
+                  </div>
+                  <div className="rounded bg-[var(--bg-canvas)] p-2.5">
+                    <span className="font-semibold text-[var(--text-primary)]">Directorial / Visual Value</span>
+                    <p className="mt-0.5 text-[var(--text-secondary)]">{mentorReport.critic_report.visual_potential}</p>
+                  </div>
+                </div>
+                <div className="mt-3 border-t border-[var(--border-subtle)] pt-2.5">
+                  <span className="font-semibold text-[var(--text-muted)]">Recommended Next Steps:</span>
+                  <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-[var(--text-secondary)]">
+                    {mentorReport.action_plan.map((step, i) => (
+                      <li key={i}>{step}</li>
+                    ))}
+                  </ol>
                 </div>
               </div>
             </div>

@@ -313,4 +313,27 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  generateStoryMentor: (projectId: number) =>
+    req<{
+      structure_match: {
+        framework: string;
+        match_pct: number;
+        why: string;
+        how_to_elevate: string[];
+      };
+      strengths: Array<{ area: string; detail: string }>;
+      needs_work: Array<{ area: string; finding: string; how_to_fix: string }>;
+      beat_coaching: Array<{ beat: string; current_scene: string; status: string; lesson: string }>;
+      critic_report: {
+        headline: string;
+        verdict_stars: string;
+        theme_note: string;
+        audience_hook: string;
+        visual_potential: string;
+        review_body: string;
+        engine: string;
+      };
+      action_plan: string[];
+    }>(`/api/projects/${projectId}/story-mentor`, { method: "POST" }),
 };

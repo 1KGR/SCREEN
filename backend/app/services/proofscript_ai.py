@@ -781,3 +781,208 @@ def generate_pitch_deck(
         "budget_fit": "Indie / Contained OTT Feature (high-tension, controlled location footprint).",
         "engine": "drscreenplay-local-pitch",
     }
+
+
+def generate_story_mentor_report(
+    raw_text: str,
+    scenes: list[dict],
+    characters: list[dict],
+    project: dict,
+    *,
+    provider: str = "auto",
+    endpoint: str = "",
+    model: str = "",
+    api_key: str = "",
+    rag_context: str = "",
+) -> dict:
+    """
+    Deep Story Mentor, Structure Matcher (Save the Cat / 3-Act / 5-Act / Chamber),
+    Strengths & Weaknesses Coach, Beat-by-Beat Lesson, and Cine Critic Report.
+    """
+    title = project.get("title", "Untitled Script")
+    logline = project.get("logline", "").strip()
+    total_scenes = len(scenes)
+    lead = characters[0]["name"] if characters else "PROTAGONIST"
+    foil = characters[1]["name"] if len(characters) > 1 else "ANTAGONIST / FOIL"
+
+    lines = [ln.strip() for ln in raw_text.splitlines() if ln.strip()]
+    dialogue_lines = sum(
+        1 for ln in lines
+        if not ln.startswith(("INT.", "EXT.", "(")) and not (ln.isupper() and len(ln) <= 32)
+    ) // 2
+    action_lines = max(1, len(lines) - dialogue_lines - total_scenes)
+    dialogue_pct = min(90, round((dialogue_lines / max(1, action_lines + dialogue_lines)) * 100))
+    ext_count = sum(1 for s in scenes if "EXT" in (s.get("int_ext") or "").upper())
+    night_count = sum(1 for s in scenes if "NIGHT" in (s.get("time_of_day") or "").upper())
+
+    # 1. Structure Match
+    if total_scenes >= 12:
+        matched_framework = "Save the Cat (15-Beat Feature Arc)"
+        match_pct = 86
+        why_match = f"Your {total_scenes}-scene momentum maps closely to Save the Cat's 15-beat rhythm — Setup, Catalyst, Fun & Games, Midpoint, All Is Lost, and Finale."
+    elif total_scenes >= 7:
+        matched_framework = "5-Act Feature Structure"
+        match_pct = 82
+        why_match = f"With {total_scenes} scenes, your pacing fits a 5-Act escalation (Exposition -> Rising Turn -> Midpoint Crisis -> Complication -> Climax)."
+    elif total_scenes >= 3:
+        matched_framework = "3-Act Classic / Save the Cat Mini-Arc"
+        match_pct = 78
+        why_match = f"Your {total_scenes}-scene draft mirrors a tight 3-Act / Save the Cat opening-to-climax spine. Expanding Act II-A/B will unlock full Save the Cat depth."
+    else:
+        matched_framework = "Contained Short / Cold Open Prototype"
+        match_pct = 68
+        why_match = "This is currently an opening sequence. Building out a Catalyst, Midpoint Reversal, and Climax will turn it into a complete 3-Act or Save the Cat story."
+
+    # 2. Strengths
+    strengths: list[dict] = []
+    if total_scenes >= 2:
+        strengths.append({
+            "area": "Visual World & Setup",
+            "detail": f"Opens cleanly in '{scenes[0].get('heading', 'Scene 1')}' with immediate spatial grounding for the camera.",
+        })
+    if len(characters) >= 2:
+        strengths.append({
+            "area": "Character Dynamic",
+            "detail": f"Strong two-hander friction between {lead} and {foil} gives scenes natural push-and-pull.",
+        })
+    if 30 <= dialogue_pct <= 60:
+        strengths.append({
+            "area": "Action-to-Dialogue Balance",
+            "detail": f"Healthy ~{100 - dialogue_pct}% visual action vs {dialogue_pct}% dialogue — cinematic and shootable.",
+        })
+    if ext_count > 0 and total_scenes - ext_count > 0:
+        strengths.append({
+            "area": "Location Variety",
+            "detail": "Good mix of Interior intimacy and Exterior scale keeps visual energy moving.",
+        })
+    if not strengths:
+        strengths.append({
+            "area": "Focused Premise",
+            "detail": f"'{title}' starts with a clear central situation ready to expand.",
+        })
+
+    # 3. Needs Work (Actionable Coaching)
+    needs_work: list[dict] = []
+    if total_scenes < 6:
+        needs_work.append({
+            "area": "Act II Escalation & Midpoint",
+            "finding": f"Only {total_scenes} scene(s) detected — the middle tension hasn't had room to twist yet.",
+            "how_to_fix": f"Add a 'Fun & Games' obstacle scene and a sharp Midpoint reveal where {lead}'s original plan backfires.",
+        })
+    if dialogue_pct > 62:
+        needs_work.append({
+            "area": "On-the-Nose Dialogue Ratio",
+            "finding": f"Dialogue takes ~{dialogue_pct}% of the script; characters may be explaining feelings instead of showing them.",
+            "how_to_fix": "Use CraftMind's 'Show, Don't Tell' and 'Visual Verbs' tools to replace 2-3 lines of explanation with physical prop business.",
+        })
+    if len(characters) < 2:
+        needs_work.append({
+            "area": "Opposition / Foil",
+            "finding": "Only one speaking character detected.",
+            "how_to_fix": "Introduce an active counter-force (even a brief phone call, guard, or rival) so conflict is externalized.",
+        })
+    if night_count == total_scenes and total_scenes > 0:
+        needs_work.append({
+            "area": "Time-of-Day Contrast",
+            "finding": "100% NIGHT scenes can fatigue the audience visually and raise lighting costs.",
+            "how_to_fix": "Contrast a DAWN or DUSK transition scene to signal emotional shift.",
+        })
+    if not logline:
+        needs_work.append({
+            "area": "Missing Logline Anchor",
+            "finding": "No project logline saved yet.",
+            "how_to_fix": "Write a 1-sentence Logline (Who + Wants What + Against What Obstacle) to keep every scene aligned.",
+        })
+
+    # 4. Beat-by-Beat Teaching Guide
+    def _sc_label(idx: int) -> str:
+        if not scenes:
+            return "Not written yet"
+        sc = scenes[min(len(scenes) - 1, max(0, idx))]
+        return f"Sc {sc['scene_number']}: {sc['heading']}"
+
+    beat_coaching = [
+        {
+            "beat": "Opening Image & Setup (Save the Cat Beat 1-3)",
+            "current_scene": _sc_label(0),
+            "status": "Strong" if total_scenes >= 1 else "Missing",
+            "lesson": f"Show {lead}'s flaw and daily world visually in page 1 before the disruption hits.",
+        },
+        {
+            "beat": "Catalyst / Inciting Incident (Beat 4)",
+            "current_scene": _sc_label(1 if total_scenes > 1 else 0),
+            "status": "Strong" if total_scenes >= 2 else "Needs Work",
+            "lesson": "A concrete event or deadline must force a choice — passive waiting kills momentum.",
+        },
+        {
+            "beat": "Midpoint Shift (Beat 9)",
+            "current_scene": _sc_label(len(scenes) // 2) if total_scenes >= 3 else "Missing",
+            "status": "Strong" if total_scenes >= 5 else "Needs Work",
+            "lesson": f"At 50%, flip {lead}'s goal from reactive survival to an active, higher-stakes confrontation with {foil}.",
+        },
+        {
+            "beat": "All Is Lost & Dark Night (Beat 11-12)",
+            "current_scene": _sc_label(max(0, len(scenes) - 2)) if total_scenes >= 4 else "Missing",
+            "status": "Strong" if total_scenes >= 6 else "Needs Work",
+            "lesson": "Strip away the easy backup plan so the final choice costs something personal.",
+        },
+        {
+            "beat": "Finale & Final Image (Beat 14-15)",
+            "current_scene": _sc_label(len(scenes) - 1) if total_scenes >= 3 else "Missing",
+            "status": "Strong" if total_scenes >= 3 else "Needs Work",
+            "lesson": "Prove how the protagonist changed by echoing the Opening Image with a new visual truth.",
+        },
+    ]
+
+    how_to_elevate = [
+        f"To bring '{title}' to full {matched_framework} parity: ensure {lead} makes an irreversible choice by Scene 2.",
+        f"Sharpen the Midpoint so {foil} forces {lead} to abandon their safe plan.",
+        "End every scene on a micro-turn (new information, shifted power, or ticking clock).",
+    ]
+
+    # 5. Cine Critic Report (upgraded by LLM if Gemini/Ollama/vLLM is connected)
+    ai_critic, used_engine = generate_with_llm(
+        f"Act as a perceptive Film Festival Critic & Story Mentor for '{title}'. "
+        f"Compare the script to {matched_framework}, praise 1 specific strength, point out 1 structural gap, "
+        f"and give a 3-sentence Cine Critic Review.\n\nScript:\n{raw_text[:4000]}",
+        provider=provider,
+        endpoint=endpoint,
+        model=model,
+        api_key=api_key,
+        rag_context=rag_context,
+    )
+
+    critic_report = {
+        "headline": f"{title}: Taut Atmospheric Setup Ready for Act II Fire",
+        "verdict_stars": "4.0 / 5 (Festival Potential)" if total_scenes >= 3 else "3.5 / 5 (Promising Hook)",
+        "theme_note": f"Explores trust, pressure, and moral urgency through {lead} and {foil}.",
+        "audience_hook": logline or "Immediate visual mood and ticking deadline pull viewers in from frame one.",
+        "visual_potential": "High directorial value — wet textures, practical light sources, and tight close-up subtext.",
+        "review_body": ai_critic
+        or (
+            f"Cine Critic Review: '{title}' commands attention with tactile atmosphere and sharp interpersonal tension "
+            f"between {lead} and {foil}. Where early drafts often over-explain, this script trusts visual cues; "
+            f"expanding the Midpoint reversal and Dark Night beat will elevate it from a gripping opening into a standout {matched_framework} feature."
+        ),
+        "engine": used_engine,
+    }
+
+    action_plan = [
+        "Open StoryCanvas Beats and generate a 15-Beat Hero Arc (Save the Cat) to map missing middle beats.",
+        "Run CraftMind 'Scene Turn Audit' on your weakest scene to sharpen the ending power shift.",
+        "Use OpticStage 3D & ShotDeck to lock visual coverage for your key emotional turning point.",
+    ]
+
+    return {
+        "structure_match": {
+            "framework": matched_framework,
+            "match_pct": match_pct,
+            "why": why_match,
+            "how_to_elevate": how_to_elevate,
+        },
+        "strengths": strengths,
+        "needs_work": needs_work,
+        "beat_coaching": beat_coaching,
+        "critic_report": critic_report,
+        "action_plan": action_plan,
+    }
