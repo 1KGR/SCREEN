@@ -34,6 +34,7 @@ import type {
   ShotCard,
 } from "./lib/types";
 import { ProjectHub } from "./components/ProjectHub";
+import type { HubToolTab } from "./components/StoryLabAndVerifyModal";
 import { ScriptationLab } from "./components/ScriptationLab";
 import { VersionsCompareView } from "./components/VersionsCompareView";
 import { OpticsAnd3DStudio, type AiDpPreset } from "./components/OpticsAnd3DStudio";
@@ -62,6 +63,7 @@ export function App() {
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [aiDpPreset, setAiDpPreset] = useState<AiDpPreset | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [hubTool, setHubTool] = useState<HubToolTab>(null);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
     try {
       const raw = localStorage.getItem("drscreenplay_user");
@@ -313,13 +315,35 @@ export function App() {
       <div className="min-w-0 flex-1">
         {!activeProjectId || !versionDetail || !activeVersionId ? (
           <>
-            <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-3">
-              <div className="mx-auto flex max-w-6xl items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Clapperboard className="h-6 w-6 text-[var(--accent-amber)]" />
-                  <span className="text-lg font-bold tracking-tight">{t("app.title")}</span>
-                  <span className="hidden text-xs text-[var(--text-muted)] sm:inline">{t("app.subtitle")}</span>
+            <header className="px-4 pt-4">
+              <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 px-5 py-2.5 shadow-lg backdrop-blur">
+                <div className="flex items-center gap-2">
+                  <Clapperboard className="h-5 w-5 text-[var(--accent-amber)]" />
+                  <span className="text-base font-bold tracking-tight">{t("app.title")}</span>
                 </div>
+
+                <nav className="hidden flex-wrap items-center gap-1 text-xs md:flex">
+                  {[
+                    ["showcase", "Reports"],
+                    ["lab", "StoryLab"],
+                    ["verify", "Verify Seal"],
+                    ["learn", "Learn"],
+                  ].map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setHubTool(id as HubToolTab)}
+                      className={`rounded-full px-3 py-1 font-medium transition ${
+                        hubTool === id
+                          ? "pc-btn-primary"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -333,16 +357,16 @@ export function App() {
                         setAuthOpen(true);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent-amber)]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-3 py-1 text-xs font-semibold hover:border-[var(--accent-amber)]"
                   >
                     <UserCircle2 className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
-                    {currentUser ? `${currentUser.name} (Sign Out)` : "Sign In / Account"}
+                    {currentUser ? `${currentUser.name}` : "Sign in"}
                   </button>
                   <button
                     type="button"
                     aria-label={t("app.languageToggle")}
                     onClick={toggleLanguage}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] px-2.5 py-1 text-xs font-semibold"
                   >
                     <Globe className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
                     {i18n.language === "ta" ? "தமிழ்" : "EN"}
@@ -351,9 +375,9 @@ export function App() {
                     type="button"
                     aria-label={t("app.themeToggle")}
                     onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-                    className="rounded-lg border border-[var(--border-strong)] p-2"
+                    className="rounded-full border border-[var(--border-strong)] p-1.5"
                   >
-                    {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+                    {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5" />}
                   </button>
                 </div>
               </div>
@@ -363,6 +387,8 @@ export function App() {
               onOpenProject={openProject}
               onRefresh={refreshHub}
               onSetLock={onSetLock}
+              externalHubTool={hubTool}
+              onChangeHubTool={setHubTool}
             />
           </>
         ) : (

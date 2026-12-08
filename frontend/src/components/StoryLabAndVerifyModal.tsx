@@ -3,7 +3,7 @@ import { BookOpen, FlaskConical, ShieldCheck, Sparkles, X } from "lucide-react";
 import { api, type StoryMentorReport } from "../lib/api";
 import { Deep20SectionView } from "./StoryPulseCharts";
 
-export type HubToolTab = "lab" | "verify" | "showcase" | null;
+export type HubToolTab = "lab" | "verify" | "showcase" | "learn" | null;
 
 interface Props {
   activeTab: HubToolTab;
@@ -30,7 +30,8 @@ async function sha256Hex(textOrBuffer: string | ArrayBuffer): Promise<string> {
 }
 
 export function StoryLabAndVerifyModal({ activeTab, onClose }: Props) {
-  const [tab, setTab] = useState<"lab" | "verify" | "showcase">(activeTab || "lab");
+  const [tab, setTab] = useState<"lab" | "verify" | "showcase" | "learn">(activeTab || "lab");
+  const [learnFilter, setLearnFilter] = useState<"All" | "Guide" | "Craft" | "Industry" | "Tools">("All");
 
   // StoryLab state
   const [labTool, setLabTool] = useState("roast");
@@ -101,6 +102,14 @@ export function StoryLabAndVerifyModal({ activeTab, onClose }: Props) {
             >
               <BookOpen className="h-3.5 w-3.5" />
               Sample Reports Showcase
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("learn")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-semibold ${tab === "learn" ? "pc-btn-primary" : "border border-[var(--border-subtle)] text-[var(--text-muted)]"}`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Learn
             </button>
           </div>
           <button type="button" onClick={onClose} aria-label="Close modal">
@@ -283,6 +292,41 @@ export function StoryLabAndVerifyModal({ activeTab, onClose }: Props) {
                   <Deep20SectionView report={s.report} />
                 </div>
               ))}
+            </div>
+          )}
+
+          {tab === "learn" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-1.5">
+                {(["All", "Guide", "Craft", "Industry", "Tools"] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setLearnFilter(cat)}
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold ${learnFilter === cat ? "pc-btn-primary" : "border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)]"}`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                {[
+                  { cat: "Guide", title: "Fountain Screenplay Format for First-Timers", body: "Use INT./EXT. LOCATION - TIME for headings, concise visual Action lines, ALL-CAPS Character cues, and short Parentheticals only when delivery is non-obvious." },
+                  { cat: "Craft", title: "Save the Cat 15-Beat & Indian 2-Half Structure", body: "Anchor your Inciting Incident by 10–12%, Break Into Two by 25%, and place an irreversible Interval / Midpoint reveal at 50% so Act II-B escalates." },
+                  { cat: "Industry", title: "Show, Don't Tell & Scene Turns", body: "Never write what a character feels inside their head. Express emotion through props, silences, and blocking — and ensure power shifts by the end of every scene." },
+                  { cat: "Tools", title: "SHA-256 Draft Seal & Prior-Existence Proof", body: "Download your Draft Seal PDF in StoryPulse to record a cryptographic SHA-256 fingerprint and UTC timestamp (aligned with Section 63 BSA digital evidence standards) before pitching." },
+                ]
+                  .filter((item) => learnFilter === "All" || item.cat === learnFilter)
+                  .map((item) => (
+                    <div key={item.title} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+                      <span className="rounded bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-amber)]">
+                        {item.cat}
+                      </span>
+                      <h4 className="mt-2 text-sm font-bold text-[var(--text-primary)]">{item.title}</h4>
+                      <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">{item.body}</p>
+                    </div>
+                  ))}
+              </div>
             </div>
           )}
         </div>

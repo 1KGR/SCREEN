@@ -51,71 +51,108 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
 
   return (
     <div className="space-y-5">
-      {/* Editorial Studio Coverage Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">{t("proofscript.title")}</h2>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-            v{version.version_number} · {version.revision_color} · {t("proofscript.subtitle")}
-          </p>
+      {/* Editorial 2-Column Report Hero Card (Poster + Dual Score Pill CRAFT | MARKET) */}
+      <div className="grid gap-6 rounded-2xl border border-[var(--border-strong)] bg-gradient-to-br from-[var(--bg-surface)] via-[var(--bg-canvas)] to-[var(--bg-surface)] p-6 shadow-lg md:grid-cols-12">
+        <div className="md:col-span-3">
+          <div className="flex aspect-[2/3] flex-col justify-between rounded-xl border border-[var(--border-strong)] bg-gradient-to-b from-[#1a1d26] to-[#0d0e11] p-4 shadow-xl">
+            <span className="self-start rounded-full border border-[var(--accent-amber)]/50 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-amber)]">
+              v{version.version_number} · {version.revision_color}
+            </span>
+            <div className="space-y-1">
+              <p className="font-screenplay text-[11px] uppercase tracking-widest text-[var(--text-muted)]">DR.SCREENPLAY</p>
+              <h3 className="text-lg font-bold leading-tight text-white">StoryPulse Coverage</h3>
+            </div>
+            {report && (
+              <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-[var(--text-secondary)]">
+                <span>{report.metrics.total_scenes} Scenes</span>
+                <span>~{report.metrics.estimated_runtime_min} min</span>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => runAnalysis(false)}
-            className="pc-btn-primary inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs"
-          >
-            <Activity className="h-3.5 w-3.5" />
-            {t("proofscript.runAnalysis")}
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => runAnalysis(true)}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium ${
-              roastMode
-                ? "pc-btn-danger"
-                : "border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-red-400"
-            }`}
-          >
-            <Flame className="h-3.5 w-3.5" />
-            {t("proofscript.roastButton")}
-          </button>
-          <button
-            type="button"
-            disabled={pitchBusy}
-            onClick={async () => {
-              setPitchBusy(true);
-              try {
-                const res = await api.generatePitchDeck(projectId);
-                setPitch(res);
-              } finally {
-                setPitchBusy(false);
-              }
-            }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
-          >
-            <FileText className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
-            {pitchBusy ? "Building Pitch..." : "1-Page Pitch Deck"}
-          </button>
-          <button
-            type="button"
-            disabled={mentorBusy}
-            onClick={async () => {
-              setMentorBusy(true);
-              try {
-                setMentorReport(await api.generateStoryMentor(projectId));
-              } finally {
-                setMentorBusy(false);
-              }
-            }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-amber)]/50 bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-amber)] hover:bg-[var(--bg-elevated)]"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {mentorBusy ? "Coaching..." : "Story Mentor & Critic"}
-          </button>
+        <div className="flex flex-col justify-between space-y-4 md:col-span-9">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--accent-amber)]">
+              {mentorReport ? `${mentorReport.craft_tier.badge.toUpperCase()} · STORYPULSE` : "STORYPULSE COVERAGE"}
+            </span>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight">{t("proofscript.title")}</h2>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">{t("proofscript.subtitle")}</p>
+
+            {/* Dual Score Pill Card: CRAFT | MARKET */}
+            <div className="mt-4 inline-flex items-center divide-x divide-[var(--border-strong)] rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-3 shadow">
+              <div className="pr-6 text-center">
+                <p className="text-3xl font-extrabold tabular-nums text-[var(--accent-amber)]">
+                  {mentorReport ? mentorReport.craft_tier.craft_score : (report?.scores.structure ?? 85)}
+                </p>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">CRAFT</span>
+              </div>
+              <div className="pl-6 text-center">
+                <p className="text-3xl font-extrabold tabular-nums text-[var(--accent-amber)]">
+                  {mentorReport ? mentorReport.craft_tier.market_score : (report?.scores.ott_fit ?? 88)}
+                </p>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">MARKET</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => runAnalysis(false)}
+              className="pc-btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold"
+            >
+              <Activity className="h-3.5 w-3.5" />
+              {t("proofscript.runAnalysis")}
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => runAnalysis(true)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium ${
+                roastMode
+                  ? "pc-btn-danger"
+                  : "border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-red-400"
+              }`}
+            >
+              <Flame className="h-3.5 w-3.5" />
+              {t("proofscript.roastButton")}
+            </button>
+            <button
+              type="button"
+              disabled={pitchBusy}
+              onClick={async () => {
+                setPitchBusy(true);
+                try {
+                  const res = await api.generatePitchDeck(projectId);
+                  setPitch(res);
+                } finally {
+                  setPitchBusy(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
+            >
+              <FileText className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+              {pitchBusy ? "Building Pitch..." : "1-Page Pitch Deck"}
+            </button>
+            <button
+              type="button"
+              disabled={mentorBusy}
+              onClick={async () => {
+                setMentorBusy(true);
+                try {
+                  setMentorReport(await api.generateStoryMentor(projectId));
+                } finally {
+                  setMentorBusy(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-amber)]/50 bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-medium text-[var(--accent-amber)] hover:bg-[var(--bg-elevated)]"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {mentorBusy ? "Coaching..." : "Story Mentor & Critic"}
+            </button>
+          </div>
         </div>
       </div>
 

@@ -11,12 +11,23 @@ interface Props {
   onOpenProject: (id: number) => void;
   onRefresh: () => Promise<void>;
   onSetLock: boolean;
+  externalHubTool?: HubToolTab;
+  onChangeHubTool?: (tab: HubToolTab) => void;
 }
 
-export function ProjectHub({ projects, onOpenProject, onRefresh, onSetLock }: Props) {
+export function ProjectHub({
+  projects,
+  onOpenProject,
+  onRefresh,
+  onSetLock,
+  externalHubTool,
+  onChangeHubTool,
+}: Props) {
   const { t } = useTranslation();
   const [showCreate, setShowCreate] = useState(false);
-  const [hubTool, setHubTool] = useState<HubToolTab>(null);
+  const [localHubTool, setLocalHubTool] = useState<HubToolTab>(null);
+  const hubTool = externalHubTool !== undefined ? externalHubTool : localHubTool;
+  const setHubTool = onChangeHubTool ?? setLocalHubTool;
   const [showAiStoryModal, setShowAiStoryModal] = useState(false);
   const [storyTitle, setStoryTitle] = useState("");
   const [storyDirector, setStoryDirector] = useState("");
