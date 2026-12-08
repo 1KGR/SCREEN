@@ -1,6 +1,6 @@
-# PaperCraft v2 — Cinema Production & Optical Studio
+# Dr.Screenplay — Cinema Production & Optical Studio
 
-An upgraded, clean-architecture cinema pre-production studio combining **PaperCAM** workflows, **Scriptation**-grade screenplay revision & note transfer, and an interactive **Optical Depth-of-Field Simulator & 3D Camera/Lighting Lab**.
+An all-in-one cinema screenplay, pre-production, and optical studio featuring **Folio** revision & note transfer, **DraftRoom & StoryCanvas** guided screenplay & beat authoring, **StoryPulse** diagnostics, **WorldBook**, and **OpticStage 3D** DoF & camera/lighting pre-visualization.
 
 ## Stack
 - **Backend:** FastAPI + SQLite (`backend/`)

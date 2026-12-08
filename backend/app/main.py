@@ -1,4 +1,4 @@
-"""PaperCraft v2 FastAPI application entrypoint."""
+"""Dr.Screenplay FastAPI application entrypoint."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="PaperCraft v2 Cinema Studio API", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="Dr.Screenplay Cinema Studio API", version="2.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,7 +36,7 @@ app.include_router(writer_ai.router)
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "service": "papercraft-v2"}
+    return {"status": "ok", "service": "dr-screenplay"}
 
 
 DEMO_SCREENPLAY = """1 INT. MONSOON TEA STALL - NIGHT

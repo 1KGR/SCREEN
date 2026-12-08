@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "PaperCraft",
+    "title": "Dr.Screenplay",
     "subtitle": "Cinema Production & Optical Studio",
     "backToHub": "Project Hub",
     "themeToggle": "Switch between dark cinema and light script theme",
@@ -236,7 +236,7 @@
   "aiDrawer": {
     "openButton": "CraftMind",
     "title": "CraftMind Co-Director",
-    "quickTools": "CraftMind Actions Across PaperCraft",
+    "quickTools": "CraftMind Actions Across Dr.Screenplay",
     "autoLine": "CraftMind Auto-Line Coverage",
     "autoShots": "CraftMind Plan Scene Shots",
     "autoBible": "CraftMind Enrich WorldBook",

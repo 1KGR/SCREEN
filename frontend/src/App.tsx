@@ -441,7 +441,7 @@ export function App() {
               </button>
             </div>
             <p className="text-xs text-[var(--text-muted)]">
-              PaperCraft works 100% offline with built-in screenplay engines. Optionally paste a Gemini API key in-session to upgrade CraftMind rewrites and Q&A responses.
+              Dr.Screenplay works 100% offline with built-in screenplay engines. Optionally paste a Gemini API key in-session to upgrade CraftMind rewrites and Q&A responses.
             </p>
             <input
               type="password"

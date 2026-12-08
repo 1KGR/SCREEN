@@ -46,7 +46,7 @@ export function ShotListView({ versionId, scenes, shots, onRefresh, onSetLock, i
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "papercraft_shotlist.csv";
+    a.download = "dr_screenplay_shotlist.csv";
     a.click();
     URL.revokeObjectURL(url);
   }

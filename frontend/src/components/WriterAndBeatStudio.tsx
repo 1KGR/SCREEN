@@ -176,7 +176,7 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `papercraft_v${version.version_number}.fountain`;
+    a.download = `dr_screenplay_v${version.version_number}.fountain`;
     a.click();
     URL.revokeObjectURL(url);
   }
