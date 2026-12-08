@@ -14,11 +14,23 @@ import type {
   ShotCard,
 } from "./types";
 
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+}
+
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const { headers: initHeaders, ...restInit } = init ?? {};
+  const token = localStorage.getItem("drscreenplay_token");
   const res = await fetch(url, {
     ...restInit,
-    headers: { "Content-Type": "application/json", ...(initHeaders ?? {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(initHeaders ?? {}),
+    },
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -226,4 +238,52 @@ export const api = {
     req<{ characters: CharacterItem[]; locations: LocationItem[] }>(`/api/projects/${projectId}/ai-bible`, {
       method: "POST",
     }),
+
+  authRegister: (payload: { name: string; email: string; password: string; role: string }) =>
+    req<{ token: string; user: AuthUser }>("/api/auth/register", { method: "POST", body: JSON.stringify(payload) }),
+  authLogin: (payload: { email: string; password: string }) =>
+    req<{ token: string; user: AuthUser }>("/api/auth/login", { method: "POST", body: JSON.stringify(payload) }),
+  authMe: () => req<AuthUser>("/api/auth/me"),
+
+  getSchedule: (versionId: number) =>
+    req<{
+      total_days: number;
+      total_eighths: number;
+      total_pages_label: string;
+      days: Array<{
+        day_number: number;
+        total_eighths: number;
+        pages_label: string;
+        scenes: Array<{
+          id: number;
+          scene_number: string;
+          heading: string;
+          int_ext: string;
+          location: string;
+          time_of_day: string;
+          eighths: number;
+          pages_label: string;
+        }>;
+      }>;
+      tips: string[];
+    }>(`/api/versions/${versionId}/schedule`),
+
+  generatePitchDeck: (projectId: number, geminiKey?: string) =>
+    req<{
+      title: string;
+      director: string;
+      logline: string;
+      hook: string;
+      synopsis: string;
+      protagonist_arc: string;
+      visual_tone: string;
+      budget_fit: string;
+      engine: string;
+    }>(`/api/projects/${projectId}/pitch-deck`, {
+      method: "POST",
+      headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
+    }),
+
+  exportPdfUrl: (versionId: number, watermark = "") =>
+    `/api/versions/${versionId}/export-pdf?watermark=${encodeURIComponent(watermark)}`,
 };

@@ -12,6 +12,7 @@ import {
   KeyRound,
   ListChecks,
   Lock,
+  LogOut,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -19,9 +20,10 @@ import {
   Sparkles,
   Sun,
   Unlock,
+  UserCircle2,
   X,
 } from "lucide-react";
-import { api } from "./lib/api";
+import { api, type AuthUser } from "./lib/api";
 import type {
   AnnotationItem,
   AnnotationLayer,
@@ -40,6 +42,7 @@ import { WriterAndBeatStudio } from "./components/WriterAndBeatStudio";
 import { ProofScriptAnalyzer } from "./components/ProofScriptAnalyzer";
 import { VisualBibleView } from "./components/VisualBibleView";
 import { AiStudioDrawer } from "./components/AiStudioDrawer";
+import { AuthModal } from "./components/AuthModal";
 
 type TabId = "scriptation" | "writer" | "proofscript" | "bible" | "versions" | "optics3d" | "shotlist";
 
@@ -54,6 +57,15 @@ export function App() {
   const [aiKeyModal, setAiKeyModal] = useState(false);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [aiDpPreset, setAiDpPreset] = useState<AiDpPreset | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
+    try {
+      const raw = localStorage.getItem("drscreenplay_user");
+      return raw ? (JSON.parse(raw) as AuthUser) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<number | null>(null);
@@ -231,9 +243,28 @@ export function App() {
               <Command className="h-4 w-4 shrink-0 text-[var(--accent-amber)]" />
               {railExpanded && <span>{t("aiDrawer.openButton")}</span>}
             </button>
-            <button
-              type="button"
-              onClick={() => setAiKeyModal(true)}
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentUser) {
+                    localStorage.removeItem("drscreenplay_token");
+                    localStorage.removeItem("drscreenplay_user");
+                    setCurrentUser(null);
+                    setActiveProjectId(null);
+                    refreshHub();
+                  } else {
+                    setAuthOpen(true);
+                  }
+                }}
+                title={currentUser ? `${currentUser.name} (${currentUser.role}) — Click to Sign Out` : "Sign In / Create Account"}
+                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              >
+                {currentUser ? <LogOut className="h-4 w-4 shrink-0 text-[var(--accent-sky)]" /> : <UserCircle2 className="h-4 w-4 shrink-0" />}
+                {railExpanded && <span className="truncate">{currentUser ? currentUser.name : "Sign In"}</span>}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAiKeyModal(true)}
               title="Gemini AI Key"
               className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
             >
@@ -286,6 +317,23 @@ export function App() {
                   <span className="hidden text-xs text-[var(--text-muted)] sm:inline">{t("app.subtitle")}</span>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (currentUser) {
+                        localStorage.removeItem("drscreenplay_token");
+                        localStorage.removeItem("drscreenplay_user");
+                        setCurrentUser(null);
+                        refreshHub();
+                      } else {
+                        setAuthOpen(true);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent-amber)]"
+                  >
+                    <UserCircle2 className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+                    {currentUser ? `${currentUser.name} (Sign Out)` : "Sign In / Account"}
+                  </button>
                   <button
                     type="button"
                     aria-label={t("app.languageToggle")}
@@ -461,6 +509,15 @@ export function App() {
           </div>
         </div>
       )}
+
+      <AuthModal
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={(u) => {
+          setCurrentUser(u);
+          refreshHub();
+        }}
+      />
     </div>
   );
 }

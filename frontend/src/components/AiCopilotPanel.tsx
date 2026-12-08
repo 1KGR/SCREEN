@@ -118,6 +118,22 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, onApplyRewri
         >
           Adapt → English
         </button>
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("translate_tanglish_ta")}
+          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          Tanglish → தமிழ்
+        </button>
+        <button
+          type="button"
+          disabled={busy || disabled}
+          onClick={() => runAction("translate_tanglish_en")}
+          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+        >
+          Tanglish → English
+        </button>
       </div>
 
       <form

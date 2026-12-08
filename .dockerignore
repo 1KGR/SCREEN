@@ -1,0 +1,8 @@
+node_modules/
+frontend/node_modules/
+backend/.venv/
+backend/data/
+backend/uploads/
+*.db
+*.log
+.git/

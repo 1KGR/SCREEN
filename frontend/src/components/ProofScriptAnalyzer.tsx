@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Activity, Flame, ShieldCheck, Users } from "lucide-react";
+import { Activity, Copy, FileText, Flame, ShieldCheck, Users } from "lucide-react";
 import { api } from "../lib/api";
 import type { ProofScriptAnalysis, ScreenplayVersion } from "../lib/types";
 
@@ -15,6 +15,18 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
   const [report, setReport] = useState<ProofScriptAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
+  const [pitch, setPitch] = useState<{
+    title: string;
+    director: string;
+    logline: string;
+    hook: string;
+    synopsis: string;
+    protagonist_arc: string;
+    visual_tone: string;
+    budget_fit: string;
+    engine: string;
+  } | null>(null);
+  const [pitchBusy, setPitchBusy] = useState(false);
 
   async function runAnalysis(roast: boolean) {
     setLoading(true);
@@ -64,6 +76,23 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
           >
             <Flame className="h-3.5 w-3.5" />
             {t("proofscript.roastButton")}
+          </button>
+          <button
+            type="button"
+            disabled={pitchBusy}
+            onClick={async () => {
+              setPitchBusy(true);
+              try {
+                const res = await api.generatePitchDeck(projectId);
+                setPitch(res);
+              } finally {
+                setPitchBusy(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
+          >
+            <FileText className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+            {pitchBusy ? "Building Pitch..." : "1-Page Pitch Deck"}
           </button>
         </div>
       </div>
@@ -219,6 +248,50 @@ export function ProofScriptAnalyzer({ projectId, version }: Props) {
               </table>
             </div>
           </div>
+
+          {pitch && (
+            <div className="space-y-3 rounded-lg border border-[var(--accent-amber)]/40 bg-[var(--bg-surface)] p-5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--accent-amber)]">
+                    Producer 1-Page Pitch Sheet — {pitch.title}
+                  </h3>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {pitch.director ? `Director: ${pitch.director} · ` : ""}Engine: {pitch.engine}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigator.clipboard?.writeText(
+                      `${pitch.title}\nLogline: ${pitch.logline}\nHook: ${pitch.hook}\nSynopsis: ${pitch.synopsis}\nArc: ${pitch.protagonist_arc}\nVisual Tone: ${pitch.visual_tone}\nBudget Fit: ${pitch.budget_fit}`,
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2.5 py-1 hover:border-[var(--accent-amber)]"
+                >
+                  <Copy className="h-3 w-3" />
+                  Copy Pitch
+                </button>
+              </div>
+              <p><strong className="text-[var(--text-muted)]">Logline:</strong> {pitch.logline}</p>
+              <p><strong className="text-[var(--text-muted)]">Hook:</strong> {pitch.hook}</p>
+              <p><strong className="text-[var(--text-muted)]">Synopsis:</strong> {pitch.synopsis}</p>
+              <div className="grid gap-3 pt-1 sm:grid-cols-3">
+                <div className="rounded bg-[var(--bg-canvas)] p-3">
+                  <span className="font-semibold text-[var(--accent-amber)]">Protagonist Arc</span>
+                  <p className="mt-1 text-[var(--text-secondary)]">{pitch.protagonist_arc}</p>
+                </div>
+                <div className="rounded bg-[var(--bg-canvas)] p-3">
+                  <span className="font-semibold text-[var(--accent-sky)]">Visual Tone</span>
+                  <p className="mt-1 text-[var(--text-secondary)]">{pitch.visual_tone}</p>
+                </div>
+                <div className="rounded bg-[var(--bg-canvas)] p-3">
+                  <span className="font-semibold text-[var(--text-primary)]">Budget &amp; Market Fit</span>
+                  <p className="mt-1 text-[var(--text-secondary)]">{pitch.budget_fit}</p>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

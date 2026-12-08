@@ -9,8 +9,10 @@ from app.db import get_connection
 from app.services.proofscript_ai import (
     analyze_screenplay,
     auto_extract_breakdown,
+    build_shooting_schedule,
     expand_beat_to_scene,
     generate_beats_from_concept,
+    generate_pitch_deck,
     recommend_dp_optics,
     run_ai_copilot,
     suggest_scene_shots,
@@ -566,3 +568,38 @@ def ai_enrich_bible(project_id: int) -> dict:
             for r in conn.execute("SELECT * FROM locations WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()
         ]
         return {"characters": chars_out, "locations": locs_out}
+
+
+@router.get("/api/versions/{version_id}/schedule")
+def get_shooting_schedule(version_id: int) -> dict:
+    with get_connection() as conn:
+        ver = conn.execute("SELECT id FROM screenplay_versions WHERE id = ?", (version_id,)).fetchone()
+        if not ver:
+            raise HTTPException(status_code=404, detail="Version not found")
+        scenes = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM scenes WHERE version_id = ? ORDER BY scene_index",
+                (version_id,),
+            ).fetchall()
+        ]
+        return build_shooting_schedule(scenes)
+
+
+@router.post("/api/projects/{project_id}/pitch-deck")
+def build_pitch_deck(project_id: int, x_gemini_key: str | None = Header(default=None)) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        ver = conn.execute(
+            "SELECT id FROM screenplay_versions WHERE project_id = ? AND is_current = 1 LIMIT 1",
+            (project_id,),
+        ).fetchone()
+        scenes = (
+            [dict(r) for r in conn.execute("SELECT * FROM scenes WHERE version_id = ? ORDER BY scene_index", (ver["id"],)).fetchall()]
+            if ver
+            else []
+        )
+        chars = [dict(r) for r in conn.execute("SELECT * FROM characters WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()]
+        return generate_pitch_deck(dict(proj), scenes, chars, override_key=x_gemini_key)

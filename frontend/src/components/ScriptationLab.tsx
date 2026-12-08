@@ -280,6 +280,15 @@ export function ScriptationLab({
         return;
       }
       const utter = new SpeechSynthesisUtterance(line);
+      // Multi-voice pitch differentiation per character cue
+      if (currentSpeaker) {
+        const hash = currentSpeaker.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+        utter.pitch = 0.85 + ((hash % 7) * 0.08);
+        utter.rate = 1.02;
+      } else {
+        utter.pitch = 0.98;
+        utter.rate = 0.96;
+      }
       utter.onend = () => {
         idx++;
         step();

@@ -5,9 +5,10 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.db import get_connection
+from app.routers.auth import get_optional_user
 from app.schemas import ProjectCreate
 from app.services.version_migration import create_version_with_migration
 
@@ -15,10 +16,12 @@ router = APIRouter(prefix="/api/projects", tags=["projects"])
 
 
 @router.get("")
-def list_projects() -> list[dict]:
+def list_projects(user: dict | None = Depends(get_optional_user)) -> list[dict]:
     with get_connection() as conn:
+        where_clause = "WHERE (p.user_id IS NULL OR p.user_id = ?)" if user else "WHERE p.user_id IS NULL"
+        params = (user["sub"],) if user else ()
         rows = conn.execute(
-            """
+            f"""
             SELECT
                 p.*,
                 (SELECT COUNT(*) FROM screenplay_versions v WHERE v.project_id = p.id) AS version_count,
@@ -27,21 +30,29 @@ def list_projects() -> list[dict]:
                 (SELECT COUNT(*) FROM scenes s JOIN screenplay_versions v ON v.id = s.version_id WHERE v.project_id = p.id AND v.is_current = 1) AS scene_count,
                 (SELECT COUNT(*) FROM scenes s JOIN screenplay_versions v ON v.id = s.version_id WHERE v.project_id = p.id AND v.is_current = 1 AND s.is_locked = 1) AS locked_count
             FROM projects p
+            {where_clause}
             ORDER BY p.updated_at DESC, p.id DESC
-            """
+            """,
+            params,
         ).fetchall()
         return [dict(r) for r in rows]
 
 
 @router.post("", status_code=201)
-def create_project(payload: ProjectCreate) -> dict:
+def create_project(payload: ProjectCreate, user: dict | None = Depends(get_optional_user)) -> dict:
     with get_connection() as conn:
         cur = conn.execute(
             """
-            INSERT INTO projects (title, director, logline, language)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO projects (user_id, title, director, logline, language)
+            VALUES (?, ?, ?, ?, ?)
             """,
-            (payload.title.strip(), payload.director.strip(), payload.logline.strip(), payload.language),
+            (
+                user["sub"] if user else None,
+                payload.title.strip(),
+                payload.director.strip(),
+                payload.logline.strip(),
+                payload.language,
+            ),
         )
         project_id = int(cur.lastrowid)
 

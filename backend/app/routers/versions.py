@@ -8,11 +8,12 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from app.db import get_connection
 from app.schemas import CollateRequest, DraftAssistRequest, SceneLockUpdate, VersionCreate
 from app.services.diff_engine import compare_version_scenes
+from app.services.pdf_export import generate_screenplay_pdf_bytes
 from app.services.screenplay_parser import extract_text_from_docx_bytes, extract_text_from_pdf_bytes, prose_to_screenplay
 from app.services.version_migration import (
     collate_revision_pages,
@@ -120,6 +121,41 @@ def serve_version_pdf(version_id: int):
         if not pdf_file.exists():
             raise HTTPException(status_code=404, detail="PDF file missing on disk")
         return FileResponse(str(pdf_file), media_type="application/pdf", filename=ver["source_filename"] or "screenplay.pdf")
+
+
+@router.get("/api/versions/{version_id}/export-pdf")
+def export_version_pdf(
+    version_id: int,
+    watermark: str = "",
+    title_page: bool = True,
+) -> Response:
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT v.version_number, v.revision_color, v.raw_text, p.title, p.director
+            FROM screenplay_versions v
+            JOIN projects p ON p.id = v.project_id
+            WHERE v.id = ?
+            """,
+            (version_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Version not found")
+        pdf_bytes = generate_screenplay_pdf_bytes(
+            title=row["title"],
+            director=row["director"],
+            version_number=row["version_number"],
+            revision_color=row["revision_color"],
+            raw_text=row["raw_text"],
+            watermark=watermark,
+            include_title_page=title_page,
+        )
+        safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", row["title"]).strip("_") or "screenplay"
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{safe_slug}_v{row["version_number"]}.pdf"'},
+        )
 
 
 @router.post("/api/projects/{project_id}/collate", status_code=201)

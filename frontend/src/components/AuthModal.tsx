@@ -1,0 +1,130 @@
+import { useState } from "react";
+import { UserCheck, X } from "lucide-react";
+import { api, type AuthUser } from "../lib/api";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  onAuthenticated: (user: AuthUser) => void;
+}
+
+export function AuthModal({ open, onClose, onAuthenticated }: Props) {
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState("Writer / Director");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  if (!open) return null;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    try {
+      const res =
+        mode === "register"
+          ? await api.authRegister({ name, email, password, role })
+          : await api.authLogin({ email, password });
+      localStorage.setItem("drscreenplay_token", res.token);
+      localStorage.setItem("drscreenplay_user", JSON.stringify(res.user));
+      onAuthenticated(res.user);
+      onClose();
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "Authentication failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-md space-y-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="inline-flex items-center gap-2 text-base font-bold">
+            <UserCheck className="h-4 w-4 text-[var(--accent-amber)]" />
+            {mode === "login" ? "Sign In to Dr.Screenplay" : "Create Dr.Screenplay Account"}
+          </h3>
+          <button type="button" onClick={onClose} aria-label="Close auth modal">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex gap-1.5 rounded-lg bg-[var(--bg-canvas)] p-1 text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("login");
+              setErr("");
+            }}
+            className={`flex-1 rounded-md py-1.5 font-medium ${mode === "login" ? "pc-btn-primary" : "text-[var(--text-muted)]"}`}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("register");
+              setErr("");
+            }}
+            className={`flex-1 rounded-md py-1.5 font-medium ${mode === "register" ? "pc-btn-primary" : "text-[var(--text-muted)]"}`}
+          >
+            Create Account
+          </button>
+        </div>
+
+        {err && <p className="rounded bg-red-500/15 px-3 py-2 text-xs text-red-300">{err}</p>}
+
+        {mode === "register" && (
+          <>
+            <input
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your Name (e.g. Karthik)"
+              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+            />
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+            >
+              <option value="Writer / Director">Writer / Director</option>
+              <option value="First-Time Screenwriter">First-Time Screenwriter</option>
+              <option value="Cinematographer / DP">Cinematographer / DP</option>
+              <option value="Script Supervisor / AD">Script Supervisor / AD</option>
+              <option value="Producer">Producer</option>
+            </select>
+          </>
+        )}
+
+        <input
+          required
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Email address"
+          className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+        />
+        <input
+          required
+          type="password"
+          minLength={6}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password (min 6 characters)"
+          className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+        />
+
+        <button type="submit" disabled={busy} className="pc-btn-primary w-full rounded-lg py-2 text-xs font-semibold">
+          {busy ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
+        </button>
+      </form>
+    </div>
+  );
+}

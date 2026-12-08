@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BookOpen,
+  CalendarDays,
   Download,
+  FileDown,
   FilePlus2,
   LayoutGrid,
   PenLine,
@@ -47,7 +49,9 @@ const BREAKDOWN_CATEGORIES: Array<{ name: string; color: string }> = [
 
 export function WriterAndBeatStudio({ projectId, version, scenes, characters, geminiKey, onRefresh, onSetLock }: Props) {
   const { t } = useTranslation();
-  const [subTab, setSubTab] = useState<"writer" | "beats" | "breakdown">("writer");
+  const [subTab, setSubTab] = useState<"writer" | "beats" | "breakdown" | "schedule">("writer");
+  const [pdfWatermark, setPdfWatermark] = useState("");
+  const [scheduleData, setScheduleData] = useState<Awaited<ReturnType<typeof api.getSchedule>> | null>(null);
   const [scriptText, setScriptText] = useState(version.raw_text);
   const [draftLabel, setDraftLabel] = useState("Writer Studio Revision");
   const [statusMsg, setStatusMsg] = useState("");
@@ -84,6 +88,7 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
   useEffect(() => {
     api.listBeats(projectId).then(setBeats).catch(() => {});
     api.listBreakdown(version.id).then(setElements).catch(() => {});
+    api.getSchedule(version.id).then(setScheduleData).catch(() => {});
   }, [projectId, version.id]);
 
   const metrics = useMemo(() => {
@@ -267,6 +272,7 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               ["writer", t("writer.tabWriter"), PenLine],
               ["beats", t("writer.tabBeats"), LayoutGrid],
               ["breakdown", t("writer.tabBreakdown"), Tag],
+              ["schedule", t("writer.tabSchedule"), CalendarDays],
             ] as const
           ).map(([id, label, Icon]) => (
             <button
@@ -340,6 +346,22 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
                   <Download className="h-3.5 w-3.5" />
                   .fountain
                 </button>
+                <input
+                  value={pdfWatermark}
+                  onChange={(e) => setPdfWatermark(e.target.value)}
+                  placeholder="PDF Watermark"
+                  aria-label="PDF Watermark"
+                  className="w-28 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px]"
+                />
+                <a
+                  href={api.exportPdfUrl(version.id, pdfWatermark)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2.5 py-1 hover:border-[var(--accent-amber)]"
+                >
+                  <FileDown className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+                  PDF
+                </a>
               </div>
             </div>
 
@@ -719,6 +741,64 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* 4. SHOOTING SCHEDULE STRIPBOARD */}
+      {subTab === "schedule" && scheduleData && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+            <div>
+              <h3 className="text-base font-bold">Shooting Schedule Stripboard</h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                {scheduleData.total_days} Shoot Day(s) · {scheduleData.total_pages_label} total · grouped by Location &amp; Day/Night
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-[11px] text-[var(--text-secondary)]">
+              {scheduleData.tips.map((tip, idx) => (
+                <span key={idx} className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1">
+                  {tip}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {scheduleData.days.map((day) => (
+              <div key={day.day_number} className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+                  <span className="text-sm font-bold text-[var(--accent-amber)]">Shoot Day {day.day_number}</span>
+                  <span className="text-xs text-[var(--text-muted)]">{day.pages_label}</span>
+                </div>
+                <div className="space-y-1.5">
+                  {day.scenes.map((sc) => {
+                    const isNight = sc.time_of_day.toUpperCase().includes("NIGHT");
+                    const isExt = sc.int_ext.toUpperCase().includes("EXT");
+                    const stripBg = isNight
+                      ? isExt
+                        ? "border-l-emerald-500 bg-emerald-950/20"
+                        : "border-l-sky-500 bg-sky-950/20"
+                      : isExt
+                        ? "border-l-amber-400 bg-amber-950/20"
+                        : "border-l-zinc-300 bg-[var(--bg-canvas)]";
+                    return (
+                      <div
+                        key={sc.id}
+                        className={`flex items-center justify-between rounded-md border border-[var(--border-subtle)] border-l-4 px-3 py-2 text-xs ${stripBg}`}
+                      >
+                        <div className="min-w-0">
+                          <span className="font-screenplay font-semibold">
+                            Sc {sc.scene_number}: {sc.heading}
+                          </span>
+                        </div>
+                        <span className="ml-2 shrink-0 tabular-nums text-[var(--text-muted)]">{sc.pages_label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

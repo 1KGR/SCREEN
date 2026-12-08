@@ -375,6 +375,8 @@ def run_ai_copilot(
         "blocking_cue": "Add concise director blocking, spatial movement, and atmospheric sound cues in Fountain format without bloating dialogue.",
         "translate_tamil": "Adapt the dialogue into natural cinematic Tamil while keeping Fountain INT./EXT. formatting.",
         "translate_english": "Adapt this scene into crisp cinematic English Fountain formatting.",
+        "translate_tanglish_ta": "Convert any Tanglish (Romanized Tamil) dialogue or action into natural cinematic Tamil Unicode while preserving Fountain INT./EXT. formatting.",
+        "translate_tanglish_en": "Convert any Tanglish (Romanized Tamil) dialogue or action into crisp cinematic English Fountain formatting.",
     }.get(mode, "Improve this screenplay scene while keeping Fountain formatting.")
 
     ai_rewrite = _call_gemini_optional(f"{directive}\n\nScene:\n{scene_text[:4500]}", override_key=override_key)
@@ -406,6 +408,53 @@ def run_ai_copilot(
         tightened.append("\nRain lashes the windshield. Wipers stutter across the neon glare.")
     elif mode == "blocking_cue":
         tightened.append("\n[BLOCKING: Lead steps into the doorway shadow, forcing the other into frame center.]\n[SOUND: Distant diesel horn cuts the silence.]")
+    elif mode == "translate_tanglish_ta":
+        tanglish_map = {
+            "mazhai": "மழை",
+            "peyyuthu": "பெய்கிறது",
+            "iravu": "இரவு",
+            "vaanga": "வாங்க",
+            "ponga": "போங்க",
+            "seri": "சரி",
+            "enna": "என்ன",
+            "aachu": "ஆச்சு",
+            "inga": "இங்கே",
+            "anga": "அங்கே",
+            "sollu": "சொல்லு",
+            "illa": "இல்ல",
+            "aamam": "ஆமாம்",
+            "namba": "நம்ம",
+            "neram": "நேரம்",
+            "bus": "பஸ்",
+            "ferry": "படகு",
+        }
+        converted: list[str] = []
+        for ln in tightened:
+            out_ln = ln
+            if not ln.strip().startswith(("INT.", "EXT.")) and ln.strip() != ln.strip().upper():
+                for k, v in tanglish_map.items():
+                    out_ln = re.sub(rf"\b{k}\b", v, out_ln, flags=re.IGNORECASE)
+            converted.append(out_ln)
+        tightened = converted
+    elif mode == "translate_tanglish_en":
+        en_map = {
+            "mazhai peyyuthu": "rain pours down",
+            "mazhai": "rain",
+            "enna aachu": "what happened",
+            "seri": "alright",
+            "vaanga": "come",
+            "ponga": "go",
+            "sollu": "tell me",
+            "illa": "no",
+            "aamam": "yes",
+        }
+        converted = []
+        for ln in tightened:
+            out_ln = ln
+            for k, v in en_map.items():
+                out_ln = re.sub(rf"\b{k}\b", v, out_ln, flags=re.IGNORECASE)
+            converted.append(out_ln)
+        tightened = converted
 
     reply_msg = {
         "scene_turn": "Scene Turn Audit: sharpened the ending power shift. Check that the lead leaves in a different emotional state than they entered.",
@@ -572,3 +621,146 @@ def suggest_scene_shots(scene_number: str, scene_heading: str, scene_body: str) 
             "notes": f"Key line focus: {scene_body.strip().splitlines()[-1][:70] if scene_body.strip() else 'Final beat'}",
         },
     ]
+
+
+def build_shooting_schedule(scenes: list[dict]) -> dict:
+    """Group scenes by Location + INT/EXT + DAY/NIGHT into a Stripboard Shooting Schedule."""
+    if not scenes:
+        return {"total_days": 0, "total_eighths": 0, "days": [], "tips": ["Add scenes to generate a Shooting Schedule."]}
+
+    def _eighths_for_scene(body: str) -> int:
+        lines = len([ln for ln in body.splitlines() if ln.strip()])
+        return max(2, min(16, round((lines / 38.0) * 8) or 2))
+
+    def _fmt_eighths(eighths: int) -> str:
+        whole, rem = divmod(eighths, 8)
+        if whole and rem:
+            return f"{whole} {rem}/8 pgs"
+        if whole:
+            return f"{whole} pg" if whole == 1 else f"{whole} pgs"
+        return f"{rem}/8 pgs"
+
+    # Sort scenes cleanly: DAY before NIGHT, INT grouped with location to cut company moves
+    sorted_scenes = sorted(
+        scenes,
+        key=lambda s: (
+            0 if "DAY" in (s.get("time_of_day") or "").upper() else 1,
+            (s.get("location") or "").upper(),
+            s.get("scene_index", 0),
+        ),
+    )
+
+    days: list[dict] = []
+    cur_day_scenes: list[dict] = []
+    cur_eighths = 0
+    max_eighths_per_day = 24  # ~3 pages/day indie target
+
+    for sc in sorted_scenes:
+        e = _eighths_for_scene(sc.get("body_text", ""))
+        if cur_day_scenes and (cur_eighths + e > max_eighths_per_day):
+            days.append(
+                {
+                    "day_number": len(days) + 1,
+                    "total_eighths": cur_eighths,
+                    "pages_label": _fmt_eighths(cur_eighths),
+                    "scenes": cur_day_scenes,
+                }
+            )
+            cur_day_scenes = []
+            cur_eighths = 0
+        cur_day_scenes.append(
+            {
+                "id": sc["id"],
+                "scene_number": sc["scene_number"],
+                "heading": sc["heading"],
+                "int_ext": sc["int_ext"],
+                "location": sc["location"],
+                "time_of_day": sc["time_of_day"],
+                "eighths": e,
+                "pages_label": _fmt_eighths(e),
+            }
+        )
+        cur_eighths += e
+
+    if cur_day_scenes:
+        days.append(
+            {
+                "day_number": len(days) + 1,
+                "total_eighths": cur_eighths,
+                "pages_label": _fmt_eighths(cur_eighths),
+                "scenes": cur_day_scenes,
+            }
+        )
+
+    total_eighths = sum(d["total_eighths"] for d in days)
+    night_scenes = sum(1 for s in scenes if "NIGHT" in (s.get("time_of_day") or "").upper())
+    tips = [
+        f"Grouped {len(scenes)} scenes across {len(days)} shoot day(s) targeting ~3 pages/day.",
+        "Scenes sharing the same location and Day/Night lighting are stacked together to reduce company moves.",
+    ]
+    if night_scenes:
+        tips.append(f"{night_scenes} night scene(s) batched into night-call blocks to protect crew turnaround.")
+
+    return {
+        "total_days": len(days),
+        "total_eighths": total_eighths,
+        "total_pages_label": _fmt_eighths(total_eighths),
+        "days": days,
+        "tips": tips,
+    }
+
+
+def generate_pitch_deck(
+    project: dict,
+    scenes: list[dict],
+    characters: list[dict],
+    override_key: str | None = None,
+) -> dict:
+    """Generate a 1-Page Producer Pitch Sheet for a film project."""
+    title = project.get("title", "Untitled Feature")
+    director = project.get("director", "")
+    logline = project.get("logline", "").strip() or f"A character-driven drama unfolding across {len(scenes)} tense scenes."
+    char_names = ", ".join(c["name"] for c in characters[:5]) or "Lead Protagonist"
+    sample_headings = " -> ".join(s["heading"] for s in scenes[:4]) or "Opening Setup -> Midpoint Turn -> Climax"
+
+    ai_pitch = _call_gemini_optional(
+        f"Write a crisp 1-page film producer pitch (JSON with keys hook, synopsis, protagonist_arc, visual_tone, budget_fit) "
+        f"for '{title}' directed by '{director}'. Logline: {logline}. Characters: {char_names}. Scenes: {sample_headings}",
+        override_key=override_key,
+    )
+    if ai_pitch:
+        try:
+            m = re.search(r"\{.*\}", ai_pitch, re.DOTALL)
+            if m:
+                parsed = json.loads(m.group(0))
+                return {
+                    "title": title,
+                    "director": director,
+                    "logline": logline,
+                    "hook": str(parsed.get("hook", logline)),
+                    "synopsis": str(parsed.get("synopsis", "")),
+                    "protagonist_arc": str(parsed.get("protagonist_arc", "")),
+                    "visual_tone": str(parsed.get("visual_tone", "")),
+                    "budget_fit": str(parsed.get("budget_fit", "Indie / Contained")),
+                    "engine": "gemini",
+                }
+        except Exception:
+            pass
+
+    return {
+        "title": title,
+        "director": director,
+        "logline": logline,
+        "hook": f"When the clock runs out in {scenes[0]['location'] if scenes else 'a locked room'}, {characters[0]['name'] if characters else 'the lead'} must risk everything to survive the turn.",
+        "synopsis": (
+            f"{title} follows {char_names} across {len(scenes)} tightly wound scenes ({sample_headings}). "
+            f"Grounded in {logline.lower().rstrip('.')}, every confrontation raises the personal cost until the final choice."
+        ),
+        "protagonist_arc": (
+            f"{characters[0]['name'] if characters else 'The protagonist'} enters guarded and reactive, "
+            "then is forced to take irreversible ownership by the climax."
+        ),
+        "visual_tone": "Atmospheric practical lighting, shallow-DoF close-ups for subtext, and tight spatial blocking.",
+        "budget_fit": "Indie / Contained OTT Feature (high-tension, controlled location footprint).",
+        "engine": "drscreenplay-local-pitch",
+    }

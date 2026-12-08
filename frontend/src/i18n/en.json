@@ -190,6 +190,7 @@
     "tabWriter": "DraftRoom Editor",
     "tabBeats": "StoryCanvas Beats",
     "tabBreakdown": "SceneBreakdown",
+    "tabSchedule": "Shoot Schedule",
     "saveNewVersion": "Save as New Draft Version",
     "beatPromptPlaceholder": "Describe your story premise or logline for StoryCanvas generation...",
     "generateBeats": "CraftMind Generate Beats",

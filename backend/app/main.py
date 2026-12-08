@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db import get_connection, init_db
-from app.routers import projects, versions, workspace, writer_ai
+from app.routers import auth, projects, versions, workspace, writer_ai
 from app.services.version_migration import create_version_with_migration
 
 
@@ -28,6 +28,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
 app.include_router(projects.router)
 app.include_router(versions.router)
 app.include_router(workspace.router)
@@ -150,3 +151,11 @@ def seed_demo_project() -> dict:
 
         proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
         return dict(proj)
+
+
+from pathlib import Path as _Path
+from fastapi.staticfiles import StaticFiles as _StaticFiles
+
+_DIST_DIR = _Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if _DIST_DIR.exists():
+    app.mount("/", _StaticFiles(directory=str(_DIST_DIR), html=True), name="spa")

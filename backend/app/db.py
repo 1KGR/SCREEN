@@ -52,8 +52,19 @@ def get_connection() -> Iterator[sqlite3.Connection]:
 
 
 SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'Writer / Director',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS projects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     title TEXT NOT NULL,
     director TEXT NOT NULL DEFAULT '',
     logline TEXT NOT NULL DEFAULT '',
@@ -228,3 +239,6 @@ def init_db() -> None:
             conn.execute("ALTER TABLE characters ADD COLUMN wardrobe_notes TEXT NOT NULL DEFAULT ''")
         if "arc_summary" not in char_cols:
             conn.execute("ALTER TABLE characters ADD COLUMN arc_summary TEXT NOT NULL DEFAULT ''")
+        proj_cols = [r["name"] for r in conn.execute("PRAGMA table_info(projects)").fetchall()]
+        if "user_id" not in proj_cols:
+            conn.execute("ALTER TABLE projects ADD COLUMN user_id INTEGER")

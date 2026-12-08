@@ -483,3 +483,57 @@ def test_docx_upload_15_beat_framework_and_creative_craftmind_modes():
         assert "action_pct" in pulse["metrics"] and "show_dont_tell" in pulse["scores"]
 
 
+def test_auth_pdf_export_schedule_pitch_and_tanglish():
+    with TestClient(app) as client:
+        # 1. User Register, Login, Me
+        reg = client.post(
+            "/api/auth/register",
+            json={"name": "Karthik", "email": "karthik@example.com", "password": "secret123", "role": "Director"},
+        )
+        assert reg.status_code == 201
+        token = reg.json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        me_res = client.get("/api/auth/me", headers=headers)
+        assert me_res.status_code == 200 and me_res.json()["email"] == "karthik@example.com"
+
+        login_res = client.post(
+            "/api/auth/login",
+            json={"email": "karthik@example.com", "password": "secret123"},
+        )
+        assert login_res.status_code == 200
+
+        # 2. User-scoped project + Version PDF Export with Watermark
+        proj = client.post(
+            "/api/projects",
+            headers=headers,
+            json={
+                "title": "Harbor Night",
+                "director": "Karthik",
+                "initial_screenplay": "1 INT. TEA STALL - NIGHT\nRain falls.\n\nARJUN\nmazhai peyyuthu.\n",
+            },
+        ).json()
+        pid = proj["id"]
+        ver = client.get(f"/api/projects/{pid}/versions").json()[0]
+
+        pdf_res = client.get(f"/api/versions/{ver['id']}/export-pdf?watermark=CAMERA%20DEPT")
+        assert pdf_res.status_code == 200
+        assert pdf_res.content[:4] == b"%PDF"
+
+        # 3. Shooting Schedule Stripboard
+        sched = client.get(f"/api/versions/{ver['id']}/schedule").json()
+        assert sched["total_days"] >= 1 and len(sched["days"]) >= 1
+
+        # 4. 1-Page Producer Pitch Deck
+        pitch = client.post(f"/api/projects/{pid}/pitch-deck").json()
+        assert pitch["title"] == "Harbor Night" and pitch["synopsis"]
+
+        # 5. Tanglish -> Tamil Cinema conversion
+        tang = client.post(
+            f"/api/projects/{pid}/ai-copilot",
+            json={"mode": "translate_tanglish_ta", "scene_text": "INT. TEA STALL - NIGHT\n\nARJUN\nmazhai peyyuthu, vaanga!\n"},
+        ).json()
+        assert "மழை" in (tang["rewritten_text"] or "")
+
+
+
