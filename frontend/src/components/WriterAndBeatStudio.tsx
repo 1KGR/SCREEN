@@ -16,6 +16,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { SCRIPT_LANG_OPTIONS, transliterateLastWord, type ScriptLangMode } from "../lib/phonetic";
 import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVersion } from "../lib/types";
 import { AiCopilotPanel } from "./AiCopilotPanel";
 
@@ -50,6 +51,7 @@ const BREAKDOWN_CATEGORIES: Array<{ name: string; color: string }> = [
 export function WriterAndBeatStudio({ projectId, version, scenes, characters, geminiKey, onRefresh, onSetLock }: Props) {
   const { t } = useTranslation();
   const [subTab, setSubTab] = useState<"writer" | "beats" | "breakdown" | "schedule">("writer");
+  const [scriptLang, setScriptLang] = useState<ScriptLangMode>("en");
   const [pdfWatermark, setPdfWatermark] = useState("");
   const [scheduleData, setScheduleData] = useState<Awaited<ReturnType<typeof api.getSchedule>> | null>(null);
   const [scriptText, setScriptText] = useState(version.raw_text);
@@ -317,6 +319,18 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
                 ))}
               </div>
               <div className="flex items-center gap-2">
+                <select
+                  aria-label="Phonetic Script Language"
+                  value={scriptLang}
+                  onChange={(e) => setScriptLang(e.target.value as ScriptLangMode)}
+                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px]"
+                >
+                  {SCRIPT_LANG_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   disabled={onSetLock}
@@ -456,7 +470,7 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               rows={24}
               disabled={onSetLock}
               value={scriptText}
-              onChange={(e) => setScriptText(e.target.value)}
+              onChange={(e) => setScriptText(transliterateLastWord(e.target.value, scriptLang))}
               onKeyDown={handleEditorKeyDown}
               placeholder="1 INT. MONSOON TEA STALL - NIGHT..."
               className="font-screenplay w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-script)] p-8 text-sm leading-relaxed text-[var(--text-primary)] shadow-inner outline-none focus:border-[var(--accent-amber)]"

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeDofClient, DOF_QUICK_PRESETS } from "./optics";
 import { formatDistance } from "./units";
+import { transliterateLastWord } from "./phonetic";
 
 describe("computeDofClient & units", () => {
   it("shrinks FOV and total DoF when moving from 35mm to 85mm", () => {
@@ -27,5 +28,11 @@ describe("computeDofClient & units", () => {
     expect(formatDistance(1.0, "imperial")).toBe("3 ft 3 in");
     expect(formatDistance(null, "imperial")).toBe("∞");
     expect(DOF_QUICK_PRESETS.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("transliterates phonetic Tamil and Hindi words on space while preserving headings", () => {
+    expect(transliterateLastWord("ARJUN\nmazhai ", "ta")).toBe("ARJUN\nமழை ");
+    expect(transliterateLastWord("INT. ROOM - NIGHT ", "ta")).toBe("INT. ROOM - NIGHT ");
+    expect(transliterateLastWord("barish ", "hi")).toBe("बारिश ");
   });
 });
