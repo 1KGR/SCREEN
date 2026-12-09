@@ -50,6 +50,9 @@ export function ProjectHub({
   const [projectStyle, setProjectStyle] = useState("General Cinema");
   const [projectLang, setProjectLang] = useState("en");
   const [initialScript, setInitialScript] = useState("");
+  const [createSourceMode, setCreateSourceMode] = useState<"blank" | "upload" | "paste">("blank");
+  const [createDocFile, setCreateDocFile] = useState<File | null>(null);
+  const [createPasteText, setCreatePasteText] = useState("");
   const [fieldCoach, setFieldCoach] = useState("Start with your movie's working title — don't worry if it changes later!");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -72,14 +75,39 @@ export function ProjectHub({
     setBusy(true);
     setError("");
     try {
-      const created = await api.createProject({
-        title,
-        director,
-        logline,
-        language: projectLang,
-        cinema_style: projectStyle,
-        initial_screenplay: initialScript,
-      });
+      let createdId: number;
+      if (createSourceMode === "upload") {
+        if (!createDocFile) {
+          setError("Please choose a .txt, .md, .pdf, or .docx document to upload.");
+          setBusy(false);
+          return;
+        }
+        const res = await api.createFromStoryFile(title, director, createDocFile);
+        createdId = res.id;
+      } else if (createSourceMode === "paste") {
+        if (!createPasteText.trim()) {
+          setError("Please paste your story or 34-scene treatment text.");
+          setBusy(false);
+          return;
+        }
+        const res = await api.createFromStory({
+          title,
+          director,
+          story_text: createPasteText,
+          language: projectLang,
+        });
+        createdId = res.id;
+      } else {
+        const created = await api.createProject({
+          title,
+          director,
+          logline,
+          language: projectLang,
+          cinema_style: projectStyle,
+          initial_screenplay: initialScript,
+        });
+        createdId = created.id;
+      }
       setShowCreate(false);
       setTitle("");
       setDirector("");
@@ -87,8 +115,11 @@ export function ProjectHub({
       setProjectStyle("General Cinema");
       setProjectLang("en");
       setInitialScript("");
+      setCreateDocFile(null);
+      setCreatePasteText("");
+      setCreateSourceMode("blank");
       await onRefresh();
-      onOpenProject(created.id);
+      onOpenProject(createdId);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -535,18 +566,79 @@ export function ProjectHub({
                   </select>
                 </label>
               </div>
-              <label className="block">
-                <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.initialScript")}</span>
-                <textarea
-                  rows={6}
-                  value={initialScript}
-                  onChange={(e) => setInitialScript(e.target.value)}
-                  placeholder={"1 INT. STUDIO - NIGHT\nRain taps the skylight..."}
-                  className="font-screenplay mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
-                />
-              </label>
+              {createSourceMode === "blank" && (
+                <label className="block">
+                  <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.initialScript")}</span>
+                  <textarea
+                    rows={5}
+                    value={initialScript}
+                    onChange={(e) => setInitialScript(e.target.value)}
+                    placeholder={"1 INT. STUDIO - NIGHT\nRain taps the skylight..."}
+                    className="font-screenplay mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+                  />
+                </label>
+              )}
+
+              {createSourceMode === "upload" && (
+                <label className="block rounded-xl border border-dashed border-[var(--accent-teal)]/60 bg-[var(--bg-canvas)] p-4 text-center">
+                  <span className="block text-[var(--text-xs)] font-semibold text-[var(--accent-teal)]">
+                    Upload Story / 34-Scene Treatment (.txt, .md, .pdf, .docx)
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-[var(--text-muted)]">
+                    Dr.Screenplay AI will extract all scenes, One-Line Order, character cues, and dialogue.
+                  </span>
+                  <input
+                    type="file"
+                    accept=".txt,.md,.pdf,.docx"
+                    onChange={(e) => setCreateDocFile(e.target.files?.[0] ?? null)}
+                    className="mt-3 block w-full text-xs text-[var(--text-secondary)]"
+                  />
+                  {createDocFile && (
+                    <span className="mt-2 inline-block rounded-full bg-[var(--accent-gold)]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-gold)]">
+                      Selected: {createDocFile.name}
+                    </span>
+                  )}
+                </label>
+              )}
+
+              {createSourceMode === "paste" && (
+                <label className="block">
+                  <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">
+                    Paste Story or Multi-Scene Treatment (EN / Tamil / Tanglish)
+                  </span>
+                  <textarea
+                    rows={6}
+                    value={createPasteText}
+                    onChange={(e) => setCreatePasteText(e.target.value)}
+                    placeholder={"Scene 1: INT. TEA STALL - NIGHT...\nScene 2: EXT. HARBOUR ROAD - NIGHT..."}
+                    className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+                  />
+                </label>
+              )}
             </div>
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mb-1 mt-3 flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["blank", "Write / Blank"],
+                  ["upload", "Upload Docs (.pdf/.docx/.txt)"],
+                  ["paste", "Paste Story / Treatment"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setCreateSourceMode(mode)}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    createSourceMode === mode
+                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
@@ -555,7 +647,7 @@ export function ProjectHub({
                 {t("hub.cancel")}
               </button>
               <button type="submit" disabled={busy} className="pc-btn-primary rounded-lg px-4 py-2 text-[var(--text-sm)]">
-                {t("hub.create")}
+                {busy ? "Creating..." : createSourceMode === "blank" ? t("hub.create") : "Convert & Create Project"}
               </button>
             </div>
           </form>
