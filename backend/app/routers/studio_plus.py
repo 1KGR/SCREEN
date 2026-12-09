@@ -20,7 +20,7 @@ from app.db import get_connection
 from app.routers.auth import get_optional_user
 from app.routers.writer_ai import _load_project_bundle
 from app.services.deep_report import generate_dual_report_pdf
-from app.services.llm_gateway import check_ollama_available, generate_with_llm
+from app.services.llm_gateway import build_project_rag_context, check_ollama_available, generate_with_llm
 from app.services.pdf_export import _safe_latin1, generate_screenplay_pdf_bytes
 from app.services.proofscript_ai import generate_seal_certificate_pdf
 
@@ -521,3 +521,119 @@ def get_shared_pitch(token: str) -> dict:
             "creator_score": bundle["creator_report"]["craft_score"],
             "script_preview": "\n".join(preview_lines),
         }
+
+
+class WriterMemoryIn(BaseModel):
+    preferred_genres: str = "Thriller, Drama"
+    visual_style: str = "Naturalistic, anamorphic, motivated practical lighting"
+    dialogue_tone: str = "Subtext-rich, crisp, zero exposition dumps"
+    custom_rules: str = ""
+
+
+class ModelArenaIn(BaseModel):
+    project_id: int | None = None
+    scene_text: str
+    goal: str = "Sharpen visual subtext and pacing without exposition"
+
+
+def _load_writer_memory(conn, user_id: int) -> dict:
+    row = conn.execute("SELECT * FROM writer_memory WHERE user_id = ?", (user_id,)).fetchone()
+    if row:
+        return dict(row)
+    return {
+        "user_id": user_id,
+        "preferred_genres": "Thriller, Drama",
+        "visual_style": "Naturalistic, anamorphic, motivated practical lighting",
+        "dialogue_tone": "Subtext-rich, crisp, zero exposition dumps",
+        "custom_rules": "",
+    }
+
+
+@router.get("/api/writer-memory")
+def get_writer_memory(user: dict | None = Depends(get_optional_user)) -> dict:
+    user_id = int(user["id"]) if user else 0
+    with get_connection() as conn:
+        return _load_writer_memory(conn, user_id)
+
+
+@router.put("/api/writer-memory")
+def save_writer_memory(payload: WriterMemoryIn, user: dict | None = Depends(get_optional_user)) -> dict:
+    user_id = int(user["id"]) if user else 0
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO writer_memory (user_id, preferred_genres, visual_style, dialogue_tone, custom_rules, updated_at)
+            VALUES (?, ?, ?, ?, ?, datetime('now'))
+            ON CONFLICT(user_id)
+            DO UPDATE SET
+                preferred_genres = excluded.preferred_genres,
+                visual_style = excluded.visual_style,
+                dialogue_tone = excluded.dialogue_tone,
+                custom_rules = excluded.custom_rules,
+                updated_at = datetime('now')
+            """,
+            (
+                user_id,
+                payload.preferred_genres.strip(),
+                payload.visual_style.strip(),
+                payload.dialogue_tone.strip(),
+                payload.custom_rules.strip(),
+            ),
+        )
+        return _load_writer_memory(conn, user_id)
+
+
+@router.post("/api/ai/arena")
+def run_model_arena(
+    payload: ModelArenaIn,
+    user: dict | None = Depends(get_optional_user),
+    x_gemini_key: str | None = Header(default=None),
+) -> dict:
+    user_id = int(user["id"]) if user else 0
+    snippet = payload.scene_text.strip()[:1200] or "INT. ROOM - NIGHT\nTwo characters face an unspoken deadline."
+    with get_connection() as conn:
+        mem = _load_writer_memory(conn, user_id)
+        rag = ""
+        if payload.project_id:
+            rag, _ = build_project_rag_context(conn, payload.project_id)
+
+    mem_block = (
+        f"WRITER MEMORY:\n- Genres: {mem['preferred_genres']}\n"
+        f"- Visual Style: {mem['visual_style']}\n"
+        f"- Dialogue Tone: {mem['dialogue_tone']}\n"
+        f"{'- Custom Rules: ' + mem['custom_rules'] if mem['custom_rules'] else ''}"
+    )
+    prompt = (
+        f"{mem_block}\n\nGOAL: {payload.goal}\n\n"
+        f"Rewrite ONLY the following Fountain excerpt (keep it concise, playable, visual):\n{snippet}"
+    )
+
+    t0 = time.perf_counter()
+    ollama_out, ollama_eng = generate_with_llm(prompt, provider="ollama", rag_context=rag)
+    lat_a = int((time.perf_counter() - t0) * 1000)
+    if not ollama_out:
+        ollama_out = (
+            f"{snippet}\n\n"
+            f"[Local Cinema Polish — {mem['visual_style']}]\n"
+            "CAMERA holds a tight beat on the unspoken reaction before the cut."
+        )
+        ollama_eng = "dr-screenplay-local-cinema-engine"
+
+    t1 = time.perf_counter()
+    gem_out, gem_eng = generate_with_llm(prompt, provider="gemini", api_key=x_gemini_key or "", rag_context=rag)
+    lat_b = int((time.perf_counter() - t1) * 1000)
+    if not gem_out:
+        gem_out = (
+            "INT. TIGHTER BEAT - NIGHT\n"
+            f"Action trims 30% of prose ({mem['dialogue_tone']}).\n\n"
+            "PROTAGONIST\n"
+            "(without looking up)\n"
+            "You already know what happens if we miss the bell."
+        )
+        gem_eng = "dr-screenplay-subtext-engine"
+
+    return {
+        "memory_applied": mem,
+        "take_a": {"label": "Take A (Local-First)", "engine": ollama_eng, "latency_ms": lat_a, "text": ollama_out},
+        "take_b": {"label": "Take B (Subtext / Cloud)", "engine": gem_eng, "latency_ms": lat_b, "text": gem_out},
+    }

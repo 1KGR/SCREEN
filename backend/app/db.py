@@ -256,6 +256,15 @@ CREATE TABLE IF NOT EXISTS pitch_shares (
     project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS writer_memory (
+    user_id INTEGER PRIMARY KEY,
+    preferred_genres TEXT NOT NULL DEFAULT 'Thriller, Drama',
+    visual_style TEXT NOT NULL DEFAULT 'Naturalistic, anamorphic, motivated practical lighting',
+    dialogue_tone TEXT NOT NULL DEFAULT 'Subtext-rich, crisp, zero exposition dumps',
+    custom_rules TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 

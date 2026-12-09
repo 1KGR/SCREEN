@@ -505,6 +505,43 @@ export const api = {
       creator_score: number;
       script_preview: string;
     }>(`/api/share/${encodeURIComponent(token)}`),
+
+  getWriterMemory: () =>
+    req<{
+      user_id: number;
+      preferred_genres: string;
+      visual_style: string;
+      dialogue_tone: string;
+      custom_rules: string;
+    }>("/api/writer-memory"),
+
+  saveWriterMemory: (payload: {
+    preferred_genres: string;
+    visual_style: string;
+    dialogue_tone: string;
+    custom_rules: string;
+  }) =>
+    req<{
+      user_id: number;
+      preferred_genres: string;
+      visual_style: string;
+      dialogue_tone: string;
+      custom_rules: string;
+    }>("/api/writer-memory", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  runModelArena: (payload: { project_id?: number; scene_text: string; goal?: string }, geminiKey?: string) =>
+    req<{
+      memory_applied: { preferred_genres: string; visual_style: string; dialogue_tone: string };
+      take_a: { label: string; engine: string; latency_ms: number; text: string };
+      take_b: { label: string; engine: string; latency_ms: number; text: string };
+    }>("/api/ai/arena", {
+      method: "POST",
+      headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
+      body: JSON.stringify(payload),
+    }),
 };
 
 export interface DualReportBundle {

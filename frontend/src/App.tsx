@@ -61,6 +61,11 @@ export function App() {
   const [aiModel, setAiModel] = useState(() => sessionStorage.getItem("drscreenplay_ai_model") ?? "dr-screenplay:latest");
   const [aiTestMsg, setAiTestMsg] = useState("");
   const [aiKeyModal, setAiKeyModal] = useState(false);
+  const [memGenres, setMemGenres] = useState("Thriller, Drama");
+  const [memVisual, setMemVisual] = useState("Naturalistic, anamorphic, motivated practical lighting");
+  const [memTone, setMemTone] = useState("Subtext-rich, crisp, zero exposition dumps");
+  const [memRules, setMemRules] = useState("");
+  const [memSavedMsg, setMemSavedMsg] = useState("");
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [aiDpPreset, setAiDpPreset] = useState<AiDpPreset | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -99,6 +104,16 @@ export function App() {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("papercraft_theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (!aiKeyModal) return;
+    api.getWriterMemory().then((m) => {
+      setMemGenres(m.preferred_genres ?? "");
+      setMemVisual(m.visual_style ?? "");
+      setMemTone(m.dialogue_tone ?? "");
+      setMemRules(m.custom_rules ?? "");
+    }).catch(() => {});
+  }, [aiKeyModal]);
 
   useEffect(() => {
     if (!shareToken) return;
@@ -617,18 +632,23 @@ export function App() {
         />
       )}
 
-      {/* AI & Custom LLM Engine Modal */}
+      {/* AI & Custom LLM Engine Modal (Odysseus Local-First + Dual Hybrid) */}
       {aiKeyModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md space-y-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">Dr.Screenplay AI &amp; Custom LLM</h3>
+              <div>
+                <h3 className="text-base font-bold">Dr.Screenplay AI &amp; Local-First Workspace</h3>
+                <span className="inline-block rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                  Zero-Telemetry · Odysseus-Compatible Local Memory
+                </span>
+              </div>
               <button type="button" onClick={() => setAiKeyModal(false)} aria-label="Close AI settings">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <p className="text-xs text-[var(--text-muted)]">
-              Run 100% offline with built-in cinema engines, connect your own private Ollama / vLLM fine-tuned model, or use Gemini.
+              Run 100% locally with Ollama (`qwen2.5:1.5b`), connect an Odysseus / vLLM / OpenAI-compatible runtime, or pair with Gemini.
             </p>
             <label className="block text-xs">
               <span className="font-medium text-[var(--text-secondary)]">LLM Provider</span>
@@ -642,7 +662,7 @@ export function App() {
               >
                 <option value="auto">Dual Hybrid: Gemini + Ollama + Built-in</option>
                 <option value="ollama">Self-Hosted Ollama LLM (Private)</option>
-                <option value="openai_compat">OpenAI-Compatible / vLLM / RunPod</option>
+                <option value="openai_compat">Odysseus / OpenAI-Compatible / vLLM</option>
                 <option value="gemini">Google Gemini 2.5 Flash</option>
               </select>
             </label>
@@ -679,6 +699,56 @@ export function App() {
               className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
             />
             {aiTestMsg && <p className="rounded bg-[var(--bg-canvas)] px-3 py-2 text-[11px] text-[var(--accent-sky)]">{aiTestMsg}</p>}
+
+            <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold uppercase tracking-wider text-[var(--accent-amber)]">
+                  Persistent Writer Memory (Applied to All AI)
+                </span>
+                {memSavedMsg && <span className="text-[11px] text-emerald-400">{memSavedMsg}</span>}
+              </div>
+              <input
+                value={memGenres}
+                onChange={(e) => setMemGenres(e.target.value)}
+                placeholder="Preferred genres (e.g. Tamil Neo-Noir, Thriller)"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+              />
+              <input
+                value={memVisual}
+                onChange={(e) => setMemVisual(e.target.value)}
+                placeholder="Visual grammar (e.g. Anamorphic 40mm, practical neon)"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+              />
+              <input
+                value={memTone}
+                onChange={(e) => setMemTone(e.target.value)}
+                placeholder="Dialogue tone (e.g. Crisp subtext, Tanglish realism)"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+              />
+              <input
+                value={memRules}
+                onChange={(e) => setMemRules(e.target.value)}
+                placeholder="Custom AI rules (e.g. Never explain emotions in dialogue)"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  await api.saveWriterMemory({
+                    preferred_genres: memGenres,
+                    visual_style: memVisual,
+                    dialogue_tone: memTone,
+                    custom_rules: memRules,
+                  });
+                  setMemSavedMsg("Memory saved!");
+                  setTimeout(() => setMemSavedMsg(""), 2500);
+                }}
+                className="rounded-lg border border-[var(--border-strong)] px-3 py-1 font-semibold hover:border-[var(--accent-amber)]"
+              >
+                Save Writer Memory
+              </button>
+            </div>
+
             <div className="flex items-center justify-between pt-1">
               <button
                 type="button"

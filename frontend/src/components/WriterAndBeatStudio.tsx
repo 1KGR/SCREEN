@@ -110,6 +110,10 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
   const [newBeatSummary, setNewBeatSummary] = useState("");
   const [newBeatAct, setNewBeatAct] = useState("Act I");
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [arenaOpen, setArenaOpen] = useState(false);
+  const [arenaBusy, setArenaBusy] = useState(false);
+  const [arenaGoal, setArenaGoal] = useState("Sharpen visual subtext and pacing without exposition");
+  const [arenaResult, setArenaResult] = useState<Awaited<ReturnType<typeof api.runModelArena>> | null>(null);
   const [recoverableDraft, setRecoverableDraft] = useState<string | null>(null);
   const draftStorageKey = `dr_draft_${projectId}_v${version.id}`;
 
@@ -496,6 +500,15 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               </button>
               <button
                 type="button"
+                aria-label="Model Arena"
+                onClick={() => setArenaOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 font-semibold text-[var(--accent-sky)] hover:border-[var(--accent-amber)]"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Model Arena (A vs B)
+              </button>
+              <button
+                type="button"
                 aria-label="Keyboard Shortcuts"
                 onClick={() => setShortcutsOpen(true)}
                 className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 font-semibold text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
@@ -540,6 +553,87 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
             >
               Discard
             </button>
+          </div>
+        </div>
+      )}
+
+      {arenaOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="max-h-[90vh] w-full max-w-4xl space-y-4 overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-xs shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                  StoryArena — Side-by-Side Model Comparison
+                </h3>
+                <p className="text-[var(--text-muted)]">
+                  Inspired by Odysseus local-first blind arena: compare two AI cinema takes with your persistent Writer Memory applied.
+                </p>
+              </div>
+              <button type="button" onClick={() => setArenaOpen(false)} className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <input
+                value={arenaGoal}
+                onChange={(e) => setArenaGoal(e.target.value)}
+                placeholder="Rewrite goal (e.g. Increase tension and trim dialogue)"
+                className="min-w-[240px] flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2"
+              />
+              <button
+                type="button"
+                disabled={arenaBusy}
+                onClick={async () => {
+                  setArenaBusy(true);
+                  try {
+                    const res = await api.runModelArena(
+                      { project_id: projectId, scene_text: scriptText.slice(0, 1200), goal: arenaGoal },
+                      geminiKey,
+                    );
+                    setArenaResult(res);
+                  } finally {
+                    setArenaBusy(false);
+                  }
+                }}
+                className="pc-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-semibold disabled:opacity-40"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {arenaBusy ? "Comparing Models..." : "Run A vs B Comparison"}
+              </button>
+            </div>
+
+            {arenaResult && (
+              <div className="grid gap-4 md:grid-cols-2">
+                {[arenaResult.take_a, arenaResult.take_b].map((take) => (
+                  <div key={take.label} className="flex flex-col justify-between rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-4">
+                    <div>
+                      <div className="mb-2 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+                        <span className="font-bold text-[var(--accent-amber)]">{take.label}</span>
+                        <span className="text-[10px] text-[var(--text-muted)]">
+                          {take.engine} · {take.latency_ms}ms
+                        </span>
+                      </div>
+                      <pre className="font-screenplay max-h-64 overflow-y-auto whitespace-pre-wrap text-[12px] leading-relaxed text-[var(--text-primary)]">
+                        {take.text}
+                      </pre>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={onSetLock}
+                      onClick={() => {
+                        setScriptText((prev) => `${prev.trimEnd()}\n\n${take.text.trim()}\n`);
+                        setArenaOpen(false);
+                        setStatusMsg(`Inserted ${take.label} (${take.engine}) into DraftRoom.`);
+                      }}
+                      className="pc-btn-primary mt-3 w-full rounded-lg py-2 font-semibold disabled:opacity-40"
+                    >
+                      Use {take.label}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
