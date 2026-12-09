@@ -21,6 +21,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
   const [ragSummary, setRagSummary] = useState<{ characters: number; locations: number; beats: number } | null>(null);
   const [rewritePreview, setRewritePreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [preserveNativeTone, setPreserveNativeTone] = useState(true);
 
   // 4-Option Co-Writer Studio state
   const [writerIdea, setWriterIdea] = useState("");
@@ -50,7 +51,14 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
     try {
       const res = await api.aiCopilot(
         projectId,
-        { mode, scene_text: currentText, question: q },
+        {
+          mode,
+          scene_text: currentText,
+          question: q,
+          instruction: preserveNativeTone
+            ? "Preserve native Tamil/Tanglish slang, rhythm, and character voice; do NOT convert to formal bookish Tamil."
+            : "",
+        },
         geminiKey || undefined,
       );
       setReply(res.reply);
@@ -253,6 +261,16 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           Tanglish → English
         </button>
       </div>
+
+      <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)]">
+        <input
+          type="checkbox"
+          checked={preserveNativeTone}
+          onChange={(e) => setPreserveNativeTone(e.target.checked)}
+          className="accent-[var(--accent-teal)]"
+        />
+        <span>Preserve Native Tamil / Tanglish Slang (No Bookish Tone)</span>
+      </label>
 
       <form
         onSubmit={(e) => {

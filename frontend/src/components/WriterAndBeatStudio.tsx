@@ -559,6 +559,12 @@ export function WriterAndBeatStudio({
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
           <span>{metrics.estPages} pages · ~{metrics.runtimeMin} min</span>
+          <span
+            title="Table-Read Pacing Estimator (~150 words/min)"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-teal)]"
+          >
+            Table-Read: {Math.floor((metrics.words * 60) / 150 / 60)}m {Math.round(((metrics.words * 60) / 150) % 60)}s
+          </span>
           <span>Action {metrics.actionPct}% / Dialogue {metrics.dialoguePct}%</span>
           <label className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-0.5 font-semibold text-[var(--accent-gold)]">
             <span>Streak: {metrics.words} /</span>

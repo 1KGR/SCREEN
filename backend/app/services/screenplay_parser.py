@@ -200,8 +200,17 @@ def parse_screenplay(raw_text: str) -> ParsedScreenplay:
             preamble.append(line)
 
         stripped = line.strip()
+        is_non_char_heading = bool(
+            re.search(
+                r"\b(INT|EXT|I/E|SCENE|SC|DAY|NIGHT|MORNING|EVENING|DUSK|DAWN|CONTINUOUS|MONTAGE|FLASHBACK|INTERCUT|TREATMENT|TITLE|LOGLINE)\b",
+                stripped,
+                re.IGNORECASE,
+            )
+            or re.match(r"^(?:SC|SCENE|\d+)\b", stripped, re.IGNORECASE)
+        )
         if (
             stripped
+            and not is_non_char_heading
             and not TRANSITION_RE.match(stripped)
             and not stripped.startswith("(")
             and not stripped.startswith("#")
@@ -210,7 +219,7 @@ def parse_screenplay(raw_text: str) -> ParsedScreenplay:
             and lines[i + 1].strip()
         ):
             clean_char = re.sub(r"\s*\(.*?\)\s*", "", stripped).strip()
-            if clean_char and len(clean_char) <= 32:
+            if clean_char and len(clean_char) <= 32 and any(ch.isalpha() for ch in clean_char):
                 characters_seen.setdefault(clean_char, None)
 
     flush_scene()

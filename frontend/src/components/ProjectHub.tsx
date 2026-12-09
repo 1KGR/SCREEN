@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { ProjectSummary } from "../lib/types";
 import { StoryLabAndVerifyModal, type HubToolTab } from "./StoryLabAndVerifyModal";
+import { parseRawTreatment, type TreatmentParseResult } from "../utils/treatmentParser";
 
 interface Props {
   projects: ProjectSummary[];
@@ -53,6 +54,8 @@ export function ProjectHub({
   const [createSourceMode, setCreateSourceMode] = useState<"blank" | "upload" | "paste">("blank");
   const [createDocFile, setCreateDocFile] = useState<File | null>(null);
   const [createPasteText, setCreatePasteText] = useState("");
+  const [stagingParse, setStagingParse] = useState<TreatmentParseResult | null>(null);
+  const [showSceneReview, setShowSceneReview] = useState(false);
   const [fieldCoach, setFieldCoach] = useState("Start with your movie's working title — don't worry if it changes later!");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -82,18 +85,35 @@ export function ProjectHub({
           setBusy(false);
           return;
         }
-        const res = await api.createFromStoryFile(title, director, createDocFile);
-        createdId = res.id;
+        if (stagingParse && stagingParse.scenes.length > 0 && /\.(txt|md)$/i.test(createDocFile.name)) {
+          const compiledStory = stagingParse.scenes
+            .map((sc) => `${sc.normalizedSlugline}\n${sc.treatmentText}`)
+            .join("\n\n");
+          const res = await api.createFromStory({
+            title,
+            director,
+            story_text: compiledStory,
+            language: projectLang,
+          });
+          createdId = res.id;
+        } else {
+          const res = await api.createFromStoryFile(title, director, createDocFile);
+          createdId = res.id;
+        }
       } else if (createSourceMode === "paste") {
         if (!createPasteText.trim()) {
           setError("Please paste your story or 34-scene treatment text.");
           setBusy(false);
           return;
         }
+        const compiledStory =
+          stagingParse && stagingParse.scenes.length > 0
+            ? stagingParse.scenes.map((sc) => `${sc.normalizedSlugline}\n${sc.treatmentText}`).join("\n\n")
+            : createPasteText;
         const res = await api.createFromStory({
           title,
           director,
-          story_text: createPasteText,
+          story_text: compiledStory,
           language: projectLang,
         });
         createdId = res.id;
@@ -557,12 +577,29 @@ export function ProjectHub({
                   <input
                     type="file"
                     accept=".txt,.md,.pdf,.docx"
-                    onChange={(e) => setCreateDocFile(e.target.files?.[0] ?? null)}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0] ?? null;
+                      setCreateDocFile(f);
+                      if (f && /\.(txt|md)$/i.test(f.name)) {
+                        const txt = await f.text();
+                        const parsed = parseRawTreatment(txt);
+                        setStagingParse(parsed);
+                        if (!title.trim() && parsed.title !== "UNTITLED TREATMENT") {
+                          setTitle(parsed.title);
+                        }
+                        if (parsed.warnings.length > 0 || parsed.scenes.some((s) => s.confidence === "low")) {
+                          setShowSceneReview(true);
+                        }
+                      } else {
+                        setStagingParse(null);
+                      }
+                    }}
                     className="mt-3 block w-full text-xs text-[var(--text-secondary)]"
                   />
                   {createDocFile && (
                     <span className="mt-2 inline-block rounded-full bg-[var(--accent-gold)]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-gold)]">
                       Selected: {createDocFile.name}
+                      {stagingParse ? ` · ${stagingParse.scenes.length} scenes detected` : ""}
                     </span>
                   )}
                 </label>
@@ -574,13 +611,92 @@ export function ProjectHub({
                     Paste Story or Multi-Scene Treatment (EN / Tamil / Tanglish)
                   </span>
                   <textarea
-                    rows={6}
+                    rows={5}
                     value={createPasteText}
-                    onChange={(e) => setCreatePasteText(e.target.value)}
-                    placeholder={"Scene 1: INT. TEA STALL - NIGHT...\nScene 2: EXT. HARBOUR ROAD - NIGHT..."}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCreatePasteText(val);
+                      if (val.trim().length > 20) {
+                        const parsed = parseRawTreatment(val);
+                        setStagingParse(parsed);
+                      } else {
+                        setStagingParse(null);
+                      }
+                    }}
+                    placeholder={"SC 1. EXT. KOVIL - DAY...\nSC 2. INT. BAR - NIGHT..."}
                     className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
                   />
                 </label>
+              )}
+
+              {createSourceMode !== "blank" && stagingParse && stagingParse.scenes.length > 0 && (
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--accent-gold)]">
+                      Detected {stagingParse.scenes.length} Scenes
+                      {stagingParse.warnings.length > 0 ? " · Review Suggested" : ""}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSceneReview((v) => !v)}
+                      className="text-[11px] font-semibold text-[var(--accent-teal)] underline"
+                    >
+                      {showSceneReview ? "Hide Scene Review" : "Review Detected Scenes"}
+                    </button>
+                  </div>
+                  {stagingParse.warnings.length > 0 && (
+                    <p className="mt-1 text-[11px] text-amber-400">{stagingParse.warnings[0]}</p>
+                  )}
+                  {showSceneReview && (
+                    <div className="mt-2 max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                      {stagingParse.scenes.map((sc, idx) => (
+                        <div key={sc.id} className="flex items-center gap-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1">
+                          <span className="w-6 shrink-0 text-[10px] font-bold text-[var(--accent-gold)]">#{sc.sceneNumber}</span>
+                          <input
+                            value={sc.normalizedSlugline}
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              setStagingParse((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      scenes: prev.scenes.map((item, j) =>
+                                        j === idx ? { ...item, normalizedSlugline: nextVal } : item
+                                      ),
+                                    }
+                                  : null
+                              );
+                            }}
+                            className="min-w-0 flex-1 bg-transparent font-mono text-[11px] outline-none"
+                          />
+                          {idx > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setStagingParse((prev) => {
+                                  if (!prev) return null;
+                                  const next = [...prev.scenes];
+                                  next[idx - 1] = {
+                                    ...next[idx - 1],
+                                    treatmentText: `${next[idx - 1].treatmentText}\n${next[idx].treatmentText}`.trim(),
+                                  };
+                                  next.splice(idx, 1);
+                                  return {
+                                    ...prev,
+                                    scenes: next.map((item, k) => ({ ...item, sceneNumber: k + 1 })),
+                                  };
+                                });
+                              }}
+                              className="shrink-0 rounded border border-[var(--border-hairline)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)] hover:text-[var(--accent-gold)]"
+                            >
+                              Merge ↑
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
             <div className="mb-1 mt-3 flex flex-wrap gap-1.5">
