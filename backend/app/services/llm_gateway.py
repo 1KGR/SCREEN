@@ -53,7 +53,7 @@ def build_project_rag_context(conn: sqlite3.Connection, project_id: int) -> tupl
     return "\n\n".join(parts), summary
 
 
-def check_ollama_available(base_url: str = "http://localhost:11434") -> list[str]:
+def check_ollama_available(base_url: str = "http://127.0.0.1:11434") -> list[str]:
     """Return installed Ollama model names if a local/self-hosted Ollama daemon is reachable."""
     url = base_url.rstrip("/") + "/api/tags"
     req = urllib.request.Request(url, method="GET")
@@ -94,11 +94,12 @@ def _call_gemini(prompt: str, api_key: str, model: str = "gemini-2.5-flash") -> 
 
 
 def _call_ollama(prompt: str, endpoint: str, model: str) -> str | None:
-    url = endpoint.rstrip("/") + "/api/chat"
+    url = endpoint.rstrip("/").replace("://localhost", "://127.0.0.1") + "/api/chat"
     payload = json.dumps(
         {
-            "model": model or "qwen2.5:7b",
+            "model": model or "qwen2.5:1.5b",
             "stream": False,
+            "options": {"num_gpu": 0, "num_predict": 420},
             "messages": [
                 {"role": "system", "content": CINEMA_SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
@@ -107,7 +108,7 @@ def _call_ollama(prompt: str, endpoint: str, model: str) -> str | None:
     ).encode("utf-8")
     req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=90) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             msg = data.get("message") or {}
             content = msg.get("content", "")
@@ -133,7 +134,7 @@ def _call_openai_compat(prompt: str, endpoint: str, model: str, api_key: str) ->
     ).encode("utf-8")
     req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=90) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             choices = data.get("choices") or []
             if choices:
@@ -159,8 +160,8 @@ def generate_with_llm(
     full_prompt = f"{rag_context}\n\n---\n{prompt}" if rag_context else prompt
     prov = (provider or "auto").strip().lower()
     gem_key = (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
-    ollama_url = (endpoint or os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")).strip()
-    ollama_model = (model or os.environ.get("OLLAMA_MODEL", "dr-screenplay:latest")).strip()
+    ollama_url = (endpoint or os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")).strip()
+    ollama_model = (model or os.environ.get("OLLAMA_MODEL", "qwen2.5:1.5b")).strip()
 
     if prov == "ollama":
         out = _call_ollama(full_prompt, ollama_url, ollama_model)
@@ -182,7 +183,11 @@ def generate_with_llm(
     if prov == "auto":
         installed = check_ollama_available(ollama_url)
         if installed:
-            chosen = ollama_model if ollama_model in installed else installed[0]
+            chosen = (
+                ollama_model
+                if ollama_model in installed
+                else ("qwen2.5:1.5b" if "qwen2.5:1.5b" in installed else installed[0])
+            )
             out = _call_ollama(full_prompt, ollama_url, chosen)
             if out:
                 return out, f"ollama:{chosen}"
