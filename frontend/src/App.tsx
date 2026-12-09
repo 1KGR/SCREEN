@@ -44,7 +44,6 @@ import { VisualBibleView } from "./components/VisualBibleView";
 import { AiStudioDrawer } from "./components/AiStudioDrawer";
 import { AuthModal } from "./components/AuthModal";
 import { ReportsView } from "./components/ReportsView";
-import { KinoTeachingPet } from "./components/KinoTeachingPet";
 import { KinoAiTab, type KinoIssue } from "./components/KinoAiTab";
 
 type TabId = "scriptation" | "writer" | "proofscript" | "reports" | "kino" | "bible" | "versions" | "optics3d" | "shotlist";
@@ -296,16 +295,33 @@ export function App() {
     );
   }
 
-  const studioNav: Array<{ id: TabId; label: string; Icon: typeof FileText }> = [
-    { id: "scriptation", label: t("tabs.scriptation"), Icon: FileText },
-    { id: "writer", label: t("tabs.writer"), Icon: PenLine },
-    { id: "proofscript", label: t("tabs.proofscript"), Icon: Sparkles },
-    { id: "reports", label: t("tabs.reports"), Icon: ListChecks },
-    { id: "kino", label: "Kino AI", Icon: Sparkles },
-    { id: "bible", label: t("tabs.bible"), Icon: BookMarked },
-    { id: "optics3d", label: t("tabs.optics3d"), Icon: Aperture },
-    { id: "versions", label: t("tabs.versions"), Icon: GitBranch },
-    { id: "shotlist", label: t("tabs.shotlist"), Icon: ListChecks },
+  const studioGroups: Array<{
+    group: string;
+    items: Array<{ id: TabId; label: string; Icon: typeof FileText }>;
+  }> = [
+    {
+      group: "WRITE",
+      items: [
+        { id: "scriptation", label: t("tabs.scriptation"), Icon: FileText },
+        { id: "writer", label: t("tabs.writer"), Icon: PenLine },
+        { id: "versions", label: "DraftLedger", Icon: GitBranch },
+      ],
+    },
+    {
+      group: "ANALYZE",
+      items: [
+        { id: "proofscript", label: t("tabs.proofscript"), Icon: Sparkles },
+        { id: "bible", label: t("tabs.bible"), Icon: BookMarked },
+        { id: "reports", label: t("tabs.reports"), Icon: ListChecks },
+      ],
+    },
+    {
+      group: "DIRECT",
+      items: [
+        { id: "optics3d", label: "OpticStage 3D", Icon: Aperture },
+        { id: "shotlist", label: "ShotDeck & Kit", Icon: ListChecks },
+      ],
+    },
   ];
 
   return (
@@ -313,7 +329,7 @@ export function App() {
       {/* Slim Pro Studio Left Rail (when inside a project) */}
       {activeProjectId && versionDetail && (
         <aside
-          className={`sticky top-0 z-40 flex h-screen shrink-0 flex-col justify-between border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all ${
+          className={`sticky top-0 z-40 flex h-screen shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] transition-all ${
             railExpanded ? "w-52" : "w-14"
           }`}
         >
@@ -357,37 +373,66 @@ export function App() {
               {railExpanded && <span className="truncate">{t("app.backToHub")}</span>}
             </button>
 
-            <nav className="space-y-0.5">
-              {studioNav.map(({ id, label, Icon }) => {
-                const active = activeTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    title={label}
-                    onClick={() => setActiveTab(id)}
-                    className={`relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition ${
-                      active
-                        ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-                        : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]/60 hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {active && (
-                      <span
-                        className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full"
-                        style={{ backgroundColor: "var(--accent-amber)" }}
-                      />
-                    )}
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {railExpanded && <span className="truncate">{label}</span>}
-                  </button>
-                );
-              })}
+            <nav className="space-y-3">
+              {studioGroups.map(({ group, items }) => (
+                <div key={group} className="space-y-0.5">
+                  {railExpanded && (
+                    <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                      {group}
+                    </div>
+                  )}
+                  {items.map(({ id, label, Icon }) => {
+                    const active = activeTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        title={label}
+                        onClick={() => setActiveTab(id)}
+                        className={`relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition ${
+                          active
+                            ? "bg-[var(--bg-pill)] text-[var(--accent-gold)]"
+                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/60 hover:text-[var(--text-primary)]"
+                        }`}
+                      >
+                        {active && (
+                          <span
+                            className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full"
+                            style={{ backgroundColor: "var(--accent-gold)" }}
+                          />
+                        )}
+                        <Icon className="h-4 w-4 shrink-0" />
+                        {railExpanded && <span className="truncate">{label}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </nav>
           </div>
 
-          {/* Rail Bottom Controls */}
-          <div className="space-y-1 border-t border-[var(--border-subtle)] p-2 text-xs">
+          {/* Rail Bottom Controls (Kino AI + CraftMind Docked Cleanly) */}
+          <div className="space-y-1 border-t border-[var(--border-hairline)] p-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab("kino")}
+              title="Kino AI Mentor"
+              className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 font-medium transition ${
+                activeTab === "kino"
+                  ? "bg-[var(--bg-pill)] text-[var(--accent-gold)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-pill)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" />
+                {railExpanded && <span>Kino AI</span>}
+              </span>
+              {kinoIssues.length > 0 && (
+                <span className="rounded-full bg-[var(--accent-coral)] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {kinoIssues.length}
+                </span>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => setAiDrawerOpen((v) => !v)}
@@ -977,23 +1022,6 @@ export function App() {
           refreshHub();
         }}
       />
-
-      {!(activeProjectId && activeTab === "kino") && !(!activeProjectId && hubKinoOpen) && (
-        <KinoTeachingPet
-          persona={petPersona}
-          hidden={petHidden}
-          issues={kinoIssues}
-          stageTip={stageTip}
-          onToggleHidden={(nextHidden) => {
-            setPetHidden(nextHidden);
-            api.savePetSettings({ persona: petPersona, custom_prompt: petCustomPrompt, hidden: nextHidden }).catch(() => {});
-          }}
-          onOpenKinoTab={() => {
-            if (activeProjectId) setActiveTab("kino");
-            else setHubKinoOpen(true);
-          }}
-        />
-      )}
     </div>
   );
 }

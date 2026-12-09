@@ -60,14 +60,14 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs">
+    <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-4 text-xs">
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[var(--accent-amber)]">
+        <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[var(--accent-gold)]">
           <Bot className="h-4 w-4" />
           CraftMind Copilot
         </span>
         {engine && (
-          <span className="text-[10px] text-[var(--accent-sky)]">
+          <span className="text-[10px] text-[var(--accent-teal)]">
             {engine}
             {ragSummary ? ` · RAG ${ragSummary.characters}c/${ragSummary.beats}b` : ""}
           </span>
@@ -162,25 +162,25 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("rewrite_subtext")}
-          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1.5 text-[var(--text-primary)] hover:border-[var(--accent-gold)] disabled:opacity-40"
         >
-          <Wand2 className="h-3 w-3 text-amber-400" />
+          <Wand2 className="h-3 w-3 text-[var(--accent-gold)]" />
           Tighten Subtext
         </button>
         <button
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("polish_dialogue")}
-          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1.5 text-[var(--text-primary)] hover:border-[var(--accent-gold)] disabled:opacity-40"
         >
-          <Sparkles className="h-3 w-3 text-sky-400" />
+          <Sparkles className="h-3 w-3 text-[var(--accent-teal)]" />
           Polish Dialogue
         </button>
         <button
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("show_dont_tell")}
-          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1.5 text-[var(--text-primary)] hover:border-[var(--accent-gold)] disabled:opacity-40"
         >
           Show, Don't Tell
         </button>
@@ -188,7 +188,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("escalate_tension")}
-          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1.5 text-[var(--text-primary)] hover:border-[var(--accent-gold)] disabled:opacity-40"
         >
           Escalate Tension
         </button>
@@ -196,7 +196,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("scene_turn")}
-          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1.5 text-[var(--text-primary)] hover:border-[var(--accent-gold)] disabled:opacity-40"
         >
           Scene Turn Audit
         </button>
@@ -204,7 +204,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("visual_punch")}
-          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1.5 text-[var(--text-primary)] hover:border-[var(--accent-gold)] disabled:opacity-40"
         >
           Visual Verbs
         </button>
@@ -212,7 +212,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("blocking_cue")}
-          className="col-span-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="col-span-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1.5 text-[var(--text-primary)] hover:border-[var(--accent-gold)] disabled:opacity-40"
         >
           Blocking &amp; Sound Cues
         </button>
@@ -220,7 +220,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("translate_tamil")}
-          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="rounded-lg border border-[var(--accent-teal)] bg-[var(--bg-pill)] px-2 py-1.5 font-medium text-[var(--accent-teal)] hover:opacity-85 disabled:opacity-40"
         >
           Adapt → தமிழ்
         </button>
@@ -228,7 +228,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("translate_english")}
-          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="rounded-lg border border-[var(--accent-teal)] bg-[var(--bg-pill)] px-2 py-1.5 font-medium text-[var(--accent-teal)] hover:opacity-85 disabled:opacity-40"
         >
           Adapt → English
         </button>
@@ -236,7 +236,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("translate_tanglish_ta")}
-          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="rounded-lg border border-[var(--accent-teal)] bg-[var(--bg-pill)] px-2 py-1.5 font-medium text-[var(--accent-teal)] hover:opacity-85 disabled:opacity-40"
         >
           Tanglish → தமிழ்
         </button>
@@ -244,7 +244,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           type="button"
           disabled={busy || disabled}
           onClick={() => runAction("translate_tanglish_en")}
-          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1.5 hover:border-[var(--accent-amber)] disabled:opacity-40"
+          className="rounded-lg border border-[var(--accent-teal)] bg-[var(--bg-pill)] px-2 py-1.5 font-medium text-[var(--accent-teal)] hover:opacity-85 disabled:opacity-40"
         >
           Tanglish → English
         </button>
@@ -261,22 +261,26 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask CraftMind (pacing, stakes, character)..."
-          className="min-w-0 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+          className="min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
         />
-        <button type="submit" disabled={busy} className="pc-btn-primary rounded-lg px-2.5 py-1.5">
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1.5 text-[var(--accent-gold)] hover:border-[var(--accent-gold)]"
+        >
           <Send className="h-3.5 w-3.5" />
         </button>
       </form>
 
       {reply && (
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 leading-relaxed text-[var(--text-secondary)]">
+        <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5 leading-relaxed text-[var(--text-secondary)]">
           {reply}
         </div>
       )}
 
       {rewritePreview && (
-        <div className="space-y-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2.5">
-          <p className="font-semibold text-emerald-300">Proposed Rewrite Preview</p>
+        <div className="space-y-2 rounded-lg border border-[var(--accent-teal)]/50 bg-[var(--bg-canvas)] p-2.5">
+          <p className="font-semibold text-[var(--accent-teal)]">Proposed Rewrite Preview</p>
           <pre className="font-screenplay max-h-40 overflow-y-auto whitespace-pre-wrap text-[11px] text-[var(--text-primary)]">
             {rewritePreview}
           </pre>
@@ -287,10 +291,10 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
               onApplyRewrite(rewritePreview);
               setRewritePreview(null);
             }}
-            className="pc-btn-primary inline-flex w-full items-center justify-center gap-1 rounded py-1.5 font-semibold"
+            className="pc-btn-primary inline-flex w-full items-center justify-center gap-1 rounded py-1.5 font-bold"
           >
             <Check className="h-3.5 w-3.5" />
-            Apply to Editor
+            Apply Cut
           </button>
         </div>
       )}

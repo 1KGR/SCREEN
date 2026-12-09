@@ -85,6 +85,8 @@ export function WriterAndBeatStudio({
   const [subTab, setSubTab] = useState<"writer" | "beats" | "bible" | "breakdown" | "schedule" | "budget">("writer");
   const [budgetTier, setBudgetTier] = useState<"indie" | "mid" | "studio">("mid");
   const [budgetData, setBudgetData] = useState<Awaited<ReturnType<typeof api.getShootBudget>> | null>(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [activeFilmSceneIdx, setActiveFilmSceneIdx] = useState(0);
   const [cowriteLive, setCowriteLive] = useState(false);
   const [cowritePeers, setCowritePeers] = useState(1);
   const cowriteWsRef = useRef<WebSocket | null>(null);
@@ -506,13 +508,13 @@ export function WriterAndBeatStudio({
         <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
           <span>{metrics.estPages} pages · ~{metrics.runtimeMin} min</span>
           <span>Action {metrics.actionPct}% / Dialogue {metrics.dialoguePct}%</span>
-          <label className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 font-semibold text-[var(--accent-teal)]">
-            <span>Daily Goal: {metrics.words} /</span>
+          <label className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-0.5 font-semibold text-[var(--accent-gold)]">
+            <span>Streak: {metrics.words} /</span>
             <select
               aria-label="Daily Word Goal"
               value={dailyGoal}
               onChange={(e) => setDailyGoal(Number(e.target.value))}
-              className="bg-transparent font-semibold text-[var(--accent-teal)] outline-none"
+              className="bg-transparent font-semibold text-[var(--accent-gold)] outline-none"
             >
               <option value={250}>250</option>
               <option value={500}>500</option>
@@ -521,6 +523,61 @@ export function WriterAndBeatStudio({
             </select>
             <span>words</span>
           </label>
+          {subTab === "writer" && (
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Export Menu"
+                onClick={() => setExportMenuOpen((v) => !v)}
+                className="pc-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold"
+              >
+                <FileDown className="h-3.5 w-3.5" />
+                Export ▾
+              </button>
+              {exportMenuOpen && (
+                <div className="absolute right-0 z-30 mt-1.5 w-56 space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5 text-xs shadow-2xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      exportFountain();
+                      setExportMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1.5 text-left hover:border-[var(--accent-gold)]"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
+                    Export .fountain
+                  </button>
+                  <a
+                    href={api.exportFdxUrl(version.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setExportMenuOpen(false)}
+                    className="flex w-full items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1.5 hover:border-[var(--accent-teal)]"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[var(--accent-teal)]" />
+                    Export .fdx (Final Draft)
+                  </a>
+                  <input
+                    value={pdfWatermark}
+                    onChange={(e) => setPdfWatermark(e.target.value)}
+                    placeholder="Optional PDF Watermark..."
+                    aria-label="PDF Watermark"
+                    className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px]"
+                  />
+                  <a
+                    href={api.exportPdfUrl(version.id, pdfWatermark)}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setExportMenuOpen(false)}
+                    className="pc-btn-primary flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 font-bold"
+                  >
+                    <FileDown className="h-3.5 w-3.5" />
+                    Download PDF
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
           {subTab === "writer" && (
             <>
               <button
@@ -830,27 +887,15 @@ export function WriterAndBeatStudio({
       {subTab === "writer" && (
         <div className="grid gap-4 lg:grid-cols-12">
           <div className={`space-y-3 ${focusMode ? "lg:col-span-12" : "lg:col-span-9"}`}>
-            {/* Element Formatting Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
+            {/* Top Compact Utility Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
-                {ELEMENT_SNIPPETS.map((el) => (
-                  <button
-                    key={el.id}
-                    type="button"
-                    disabled={onSetLock}
-                    onClick={() => insertAtCursor(el.insert)}
-                    className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 hover:border-[var(--accent-amber)] disabled:opacity-40"
-                  >
-                    + {el.label}
-                  </button>
-                ))}
-                <span className="mx-1 h-4 w-px bg-[var(--border-subtle)]" />
                 <button
                   type="button"
                   title="Bold (**text**)"
                   disabled={onSetLock}
                   onClick={() => wrapSelection("**", "**", "bold")}
-                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 font-bold hover:border-[var(--accent-amber)] disabled:opacity-40"
+                  className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 font-bold hover:border-[var(--accent-gold)] disabled:opacity-40"
                 >
                   B
                 </button>
@@ -859,7 +904,7 @@ export function WriterAndBeatStudio({
                   title="Italic (*text*)"
                   disabled={onSetLock}
                   onClick={() => wrapSelection("*", "*", "italic")}
-                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 italic hover:border-[var(--accent-amber)] disabled:opacity-40"
+                  className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 italic hover:border-[var(--accent-gold)] disabled:opacity-40"
                 >
                   I
                 </button>
@@ -868,7 +913,7 @@ export function WriterAndBeatStudio({
                   title="Underline (_text_)"
                   disabled={onSetLock}
                   onClick={() => wrapSelection("_", "_", "underline")}
-                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 underline hover:border-[var(--accent-amber)] disabled:opacity-40"
+                  className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 underline hover:border-[var(--accent-gold)] disabled:opacity-40"
                 >
                   U
                 </button>
@@ -877,17 +922,17 @@ export function WriterAndBeatStudio({
                   title="Center (>text<)"
                   disabled={onSetLock}
                   onClick={() => wrapSelection(">", "<", "CENTERED TITLE")}
-                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] hover:border-[var(--accent-amber)] disabled:opacity-40"
+                  className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 text-[11px] hover:border-[var(--accent-gold)] disabled:opacity-40"
                 >
                   Center
                 </button>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <select
                   aria-label="Phonetic Script Language"
                   value={scriptLang}
                   onChange={(e) => setScriptLang(e.target.value as ScriptLangMode)}
-                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px]"
+                  className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1 text-[11px]"
                 >
                   {SCRIPT_LANG_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -900,7 +945,7 @@ export function WriterAndBeatStudio({
                   disabled={onSetLock}
                   onClick={() => setWizardOpen((v) => !v)}
                   className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 disabled:opacity-40 ${
-                    wizardOpen ? "border-[var(--accent-amber)] text-[var(--accent-amber)]" : "border-[var(--border-strong)]"
+                    wizardOpen ? "border-[var(--accent-gold)] text-[var(--accent-gold)]" : "border-[var(--border-hairline)] bg-[var(--bg-pill)]"
                   }`}
                 >
                   <Wand2 className="h-3.5 w-3.5" />
@@ -910,45 +955,12 @@ export function WriterAndBeatStudio({
                   type="button"
                   onClick={() => setCraftGuideOpen((v) => !v)}
                   className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 ${
-                    craftGuideOpen ? "border-[var(--accent-amber)] text-[var(--accent-amber)]" : "border-[var(--border-strong)]"
+                    craftGuideOpen ? "border-[var(--accent-gold)] text-[var(--accent-gold)]" : "border-[var(--border-hairline)] bg-[var(--bg-pill)]"
                   }`}
                 >
                   <BookOpen className="h-3.5 w-3.5" />
                   {t("writer.craftGuideToggle")}
                 </button>
-                <button
-                  type="button"
-                  onClick={exportFountain}
-                  className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2.5 py-1"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  .fountain
-                </button>
-                <a
-                  href={api.exportFdxUrl(version.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2.5 py-1 hover:border-[var(--accent-sky)]"
-                >
-                  <Download className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
-                  .fdx
-                </a>
-                <input
-                  value={pdfWatermark}
-                  onChange={(e) => setPdfWatermark(e.target.value)}
-                  placeholder="PDF Watermark"
-                  aria-label="PDF Watermark"
-                  className="w-28 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px]"
-                />
-                <a
-                  href={api.exportPdfUrl(version.id, pdfWatermark)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2.5 py-1 hover:border-[var(--accent-amber)]"
-                >
-                  <FileDown className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
-                  PDF
-                </a>
               </div>
             </div>
 
@@ -1028,28 +1040,138 @@ export function WriterAndBeatStudio({
               </div>
             )}
 
-            {/* Paper Screenplay Editor */}
-            <textarea
-              ref={editorRef}
-              rows={24}
-              disabled={onSetLock}
-              value={scriptText}
-              onChange={(e) => setScriptText(transliterateLastWord(e.target.value, scriptLang))}
-              onKeyDown={handleEditorKeyDown}
-              placeholder="1 INT. MONSOON TEA STALL - NIGHT..."
-              style={{ fontSize: `${Math.round(14 * (zoomPct / 100))}px` }}
-              className="font-screenplay w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-script)] p-8 leading-relaxed text-[var(--text-primary)] shadow-inner outline-none focus:border-[var(--accent-amber)]"
-            />
-            <div className="flex justify-center">
+            {/* Tactile 3D Stacked Paper Screenplay Sheet + Viewfinder Brackets + Left ECG Tension Pulse */}
+            <div className="relative pt-1 pr-3 pb-3">
+              {/* 2 Subtle Offset Stacked Revision Sheets */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 translate-x-2.5 translate-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-script-stack)] opacity-70 shadow-lg"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-script-stack)] opacity-90 shadow-md"
+              />
+
+              {/* Active Screenplay Sheet */}
+              <div className="relative overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-script-sheet)] shadow-2xl">
+                {/* 4 Champagne Gold Viewfinder Corner Brackets */}
+                <span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-4 w-4 border-l-2 border-t-2 border-[var(--accent-gold)]" />
+                <span aria-hidden="true" className="pointer-events-none absolute right-3 top-3 h-4 w-4 border-r-2 border-t-2 border-[var(--accent-gold)]" />
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 border-b-2 border-l-2 border-[var(--accent-gold)]" />
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 border-b-2 border-r-2 border-[var(--accent-gold)]" />
+
+                {/* Left-Margin Coral ECG Tension Pulse SVG */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 240"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute left-2 top-8 bottom-8 h-[calc(100%-4rem)] w-5 opacity-80"
+                >
+                  <polyline
+                    fill="none"
+                    stroke="var(--accent-coral)"
+                    strokeWidth="1.6"
+                    points="12,0 12,48 6,54 18,62 4,70 16,78 12,84 12,135 5,142 19,150 3,158 16,166 12,172 12,240"
+                  />
+                </svg>
+
+                <textarea
+                  ref={editorRef}
+                  rows={22}
+                  disabled={onSetLock}
+                  value={scriptText}
+                  onChange={(e) => setScriptText(transliterateLastWord(e.target.value, scriptLang))}
+                  onKeyDown={handleEditorKeyDown}
+                  placeholder="1 INT. MONSOON TEA STALL - NIGHT..."
+                  style={{ fontSize: `${Math.round(14 * (zoomPct / 100))}px` }}
+                  className="font-screenplay w-full resize-y bg-transparent py-8 pl-10 pr-8 leading-relaxed text-[var(--text-primary)] outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Compact Element Insert Pill Bar Below Script Card */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {ELEMENT_SNIPPETS.map((el) => (
+                  <button
+                    key={el.id}
+                    type="button"
+                    disabled={onSetLock}
+                    onClick={() => insertAtCursor(el.insert)}
+                    className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-gold)] disabled:opacity-40"
+                  >
+                    + {el.label}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 disabled={onSetLock}
                 onClick={() => insertAtCursor("\n===\n")}
-                className="rounded-lg border border-dashed border-[var(--border-strong)] px-4 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--accent-amber)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                className="rounded-md border border-dashed border-[var(--border-hairline)] bg-[var(--bg-pill)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-gold)] hover:text-[var(--text-primary)] disabled:opacity-40"
               >
                 + Add a new page
               </button>
             </div>
+
+            {/* Perforated 35mm Filmstrip Scene Scrubber */}
+            {(() => {
+              const detectedHeadings = scriptText
+                .split("\n")
+                .map((l) => l.trim())
+                .filter((l) => /^(?:\d+[A-Za-z]?\s+)?(?:INT\.?\/EXT\.?|I\/E\.?|INT\.?|EXT\.?)\b/i.test(l));
+              const filmFrames =
+                detectedHeadings.length > 0
+                  ? detectedHeadings
+                  : scenes.map((s) => `${s.scene_number}. ${s.heading}`);
+              if (filmFrames.length === 0) return null;
+              return (
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2">
+                  {/* Top sprocket holes */}
+                  <div className="mb-1.5 flex justify-between gap-2 px-1">
+                    {Array.from({ length: 18 }).map((_, i) => (
+                      <span key={i} className="h-1.5 w-2.5 rounded-[2px] bg-[var(--bg-canvas)] ring-1 ring-[var(--border-hairline)]" />
+                    ))}
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {filmFrames.map((heading, idx) => {
+                      const isActive = idx === activeFilmSceneIdx;
+                      return (
+                        <button
+                          key={`${idx}-${heading}`}
+                          type="button"
+                          onClick={() => {
+                            setActiveFilmSceneIdx(idx);
+                            const pos = scriptText.indexOf(heading);
+                            if (pos >= 0 && editorRef.current) {
+                              editorRef.current.focus();
+                              editorRef.current.setSelectionRange(pos, pos + heading.length);
+                            }
+                          }}
+                          style={{
+                            borderColor: isActive ? "var(--accent-gold)" : "var(--accent-amber-muted)",
+                          }}
+                          className={`min-w-[140px] max-w-[190px] shrink-0 rounded-md border-2 px-2.5 py-1.5 text-left text-[10px] transition ${
+                            isActive
+                              ? "bg-[var(--bg-pill)] text-[var(--accent-gold)] shadow"
+                              : "bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-amber-mid)]"
+                          }`}
+                        >
+                          <div className="font-bold uppercase tracking-wider">Frame {idx + 1}</div>
+                          <div className="font-screenplay truncate">{heading}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {/* Bottom sprocket holes */}
+                  <div className="mt-1.5 flex justify-between gap-2 px-1">
+                    {Array.from({ length: 18 }).map((_, i) => (
+                      <span key={i} className="h-1.5 w-2.5 rounded-[2px] bg-[var(--bg-canvas)] ring-1 ring-[var(--border-hairline)]" />
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {!focusMode && (
