@@ -19,7 +19,9 @@ import {
   useAnimations,
   useGLTF,
 } from "@react-three/drei";
-import { Check, Eye, EyeOff, Flame, Move, Rotate3d, Sparkles, X } from "lucide-react";
+import { Check, Eye, EyeOff, Flame, Rotate3d, Sparkles, X } from "lucide-react";
+import { ProceduralPet3D, type PetViewAngle } from "./ProceduralPets3D";
+import { useDraggableEdgeSnap } from "../hooks/useDraggableEdgeSnap";
 
 // ---------------------------------------------------------------------------
 // 1. Pet Registry & Types
@@ -171,7 +173,7 @@ export function usePetReaction(): PetContextValue {
 }
 
 // ---------------------------------------------------------------------------
-// 3. GLB Availability Check + Error Boundary (Safe for Vite SPA fallback)
+// 3. GLB Availability Check + Error Boundary
 // ---------------------------------------------------------------------------
 
 function useModelExists(url: string): boolean | null {
@@ -183,7 +185,6 @@ function useModelExists(url: string): boolean | null {
       .then((res) => {
         if (!active) return;
         const ct = res.headers.get("content-type") || "";
-        // Vite returns 200 text/html for missing public assets in dev mode
         setExists(res.ok && !ct.includes("text/html"));
       })
       .catch(() => {
@@ -211,27 +212,43 @@ class CanvasErrorBoundary extends Component<
 }
 
 // ---------------------------------------------------------------------------
-// 4. 3D Pet Mesh with Breathing + Cursor-Follow Tilt + Reactions
+// 4. GLB Mesh Wrapper (Used automatically when .glb models are placed)
 // ---------------------------------------------------------------------------
+
+function viewAngleToRad(viewAngle?: PetViewAngle): number | null {
+  switch (viewAngle) {
+    case "front":
+      return 0;
+    case "left":
+      return -Math.PI / 2;
+    case "right":
+      return Math.PI / 2;
+    case "back":
+      return Math.PI;
+    default:
+      return null;
+  }
+}
 
 interface PetMeshProps {
   modelUrl: string;
   reaction: PetReaction;
   interactiveOrbit?: boolean;
+  viewAngle?: PetViewAngle;
   mouseTargetRef: React.MutableRefObject<{ x: number; y: number }>;
 }
 
-const PetMesh3D: React.FC<PetMeshProps> = ({
+const PetMeshGLB: React.FC<PetMeshProps> = ({
   modelUrl,
   reaction,
   interactiveOrbit = false,
+  viewAngle = "free",
   mouseTargetRef,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
   const { scene, animations } = useGLTF(modelUrl);
   const { actions } = useAnimations(animations, groupRef);
 
-  // Play embedded GLB idle animation if the rigged model includes one
   useEffect(() => {
     const firstAction = Object.values(actions)[0];
     if (firstAction) {
@@ -247,19 +264,22 @@ const PetMesh3D: React.FC<PetMeshProps> = ({
     if (!group) return;
 
     const t = state.clock.elapsedTime;
-
-    // 1. Breathing & gentle levitation
     const breath = Math.sin(t * 2.3);
     let targetY = breath * 0.065;
     let targetScale = 1 + breath * 0.018;
     let targetZ = 0;
 
-    // 2. Cursor-follow tilt (disabled when OrbitControls is active in modal)
-    const targetRotX = interactiveOrbit ? 0 : -mouseTargetRef.current.y * 0.32;
-    const targetRotY = interactiveOrbit ? 0 : mouseTargetRef.current.x * 0.55;
+    const snappedRad = viewAngleToRad(viewAngle);
+    const targetRotX =
+      interactiveOrbit || snappedRad !== null ? 0 : -mouseTargetRef.current.y * 0.32;
+    const targetRotY =
+      snappedRad !== null
+        ? snappedRad
+        : interactiveOrbit
+          ? 0
+          : mouseTargetRef.current.x * 0.55;
     let targetRotZ = 0;
 
-    // 3. Reaction overrides
     if (reaction === "celebrate") {
       targetY = Math.abs(Math.sin(t * 9.5)) * 0.24;
       targetScale = 1.06;
@@ -278,7 +298,7 @@ const PetMesh3D: React.FC<PetMeshProps> = ({
     const nextScale = THREE.MathUtils.lerp(group.scale.x, targetScale, smooth);
     group.scale.setScalar(nextScale);
 
-    if (reaction !== "celebrate" && !interactiveOrbit) {
+    if (reaction !== "celebrate" && (!interactiveOrbit || snappedRad !== null)) {
       group.rotation.x = THREE.MathUtils.lerp(
         group.rotation.x,
         reaction === "thinking" ? -0.08 : targetRotX,
@@ -299,13 +319,14 @@ const PetMesh3D: React.FC<PetMeshProps> = ({
 };
 
 // ---------------------------------------------------------------------------
-// 5. Studio 3D Stage (Offline Lightformers matching Obsidian + Gold + Teal)
+// 5. Studio 3D Stage (Always 3D WebGL — ProceduralPet3D or GLB, Zero 2D Box)
 // ---------------------------------------------------------------------------
 
 interface PetStageProps {
   pet: PetConfig;
   reaction: PetReaction;
   interactiveOrbit?: boolean;
+  viewAngle?: PetViewAngle;
   mouseTargetRef: React.MutableRefObject<{ x: number; y: number }>;
 }
 
@@ -313,72 +334,36 @@ const Pet3DStage: React.FC<PetStageProps> = ({
   pet,
   reaction,
   interactiveOrbit = false,
+  viewAngle = "free",
   mouseTargetRef,
 }) => {
   const modelExists = useModelExists(pet.modelUrl);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
-  // Smooth CSS 3D tilt fallback while .glb models are not yet exported
-  useEffect(() => {
-    if (modelExists !== false) return;
-    let rafId: number;
-    const loop = () => {
-      setTilt({
-        rx: -mouseTargetRef.current.y * 14,
-        ry: mouseTargetRef.current.x * 18,
-      });
-      rafId = requestAnimationFrame(loop);
-    };
-    rafId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafId);
-  }, [modelExists, mouseTargetRef]);
-
-  const fallback2D = (
-    <div className="relative flex h-full w-full items-center justify-center overflow-hidden">
-      <img
-        src={pet.fallbackImg}
-        alt={pet.name}
-        draggable={false}
-        style={{
-          transform: `perspective(600px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) ${
-            reaction === "celebrate"
-              ? "translateY(-8px) scale(1.06)"
-              : reaction === "focus"
-                ? "scale(1.05)"
-                : reaction === "thinking"
-                  ? "rotateZ(-4deg)"
-                  : ""
-          }`,
-          transition: reaction !== "idle" ? "transform 180ms ease-out" : "transform 90ms linear",
-        }}
-        className="h-[88%] w-[88%] select-none rounded-xl object-contain drop-shadow-[0_10px_18px_rgba(229,169,59,0.18)]"
-      />
+  const safeFallback = (
+    <div className="flex h-full w-full items-center justify-center">
+      <div className="h-12 w-12 rounded-full border border-[var(--accent-gold)]/50 bg-[var(--accent-gold)]/10" />
     </div>
   );
 
-  if (modelExists === false) {
-    return fallback2D;
-  }
-
   return (
-    <CanvasErrorBoundary fallback={fallback2D}>
+    <CanvasErrorBoundary fallback={safeFallback}>
       <Canvas
         dpr={[1, 1.5]}
         frameloop="always"
-        camera={{ position: [0, 0.15, 3.1], fov: 36 }}
+        camera={{ position: [0, 0.12, 3.1], fov: 36 }}
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
         className="h-full w-full"
       >
-        <ambientLight intensity={0.65} />
+        <ambientLight intensity={0.7} />
         <spotLight
           position={[3, 4, 4]}
           angle={0.45}
           penumbra={1}
-          intensity={1.6}
+          intensity={1.65}
           color="#F2EFE9"
         />
-        <directionalLight position={[-3, 2, -2]} intensity={1.8} color="#E5A93B" />
-        <directionalLight position={[3, -1, -1.5]} intensity={1.1} color="#38B2AC" />
+        <directionalLight position={[-3, 2, -2]} intensity={1.85} color="#E5A93B" />
+        <directionalLight position={[3, -1, -1.5]} intensity={1.15} color="#38B2AC" />
 
         <Environment resolution={128}>
           <Lightformer
@@ -407,32 +392,51 @@ const Pet3DStage: React.FC<PetStageProps> = ({
           />
         </Environment>
 
-        <Suspense fallback={null}>
-          {modelExists && (
-            <PetMesh3D
+        {modelExists === true ? (
+          <Suspense
+            fallback={
+              <ProceduralPet3D
+                petId={pet.id}
+                reaction={reaction}
+                mouseTargetRef={mouseTargetRef}
+                interactiveOrbit={interactiveOrbit}
+                viewAngle={viewAngle}
+              />
+            }
+          >
+            <PetMeshGLB
               modelUrl={pet.modelUrl}
               reaction={reaction}
               interactiveOrbit={interactiveOrbit}
+              viewAngle={viewAngle}
               mouseTargetRef={mouseTargetRef}
             />
-          )}
-        </Suspense>
+          </Suspense>
+        ) : (
+          <ProceduralPet3D
+            petId={pet.id}
+            reaction={reaction}
+            mouseTargetRef={mouseTargetRef}
+            interactiveOrbit={interactiveOrbit}
+            viewAngle={viewAngle}
+          />
+        )}
 
         <ContactShadows
           position={[0, -0.95, 0]}
-          opacity={0.45}
-          scale={3.5}
+          opacity={0.4}
+          scale={3.4}
           blur={2.4}
           far={2}
           color="#000000"
         />
 
-        {interactiveOrbit && (
+        {interactiveOrbit && viewAngle === "free" && (
           <OrbitControls
             enablePan={false}
             enableZoom={false}
             autoRotate
-            autoRotateSpeed={2.2}
+            autoRotateSpeed={2.0}
             minPolarAngle={Math.PI / 3}
             maxPolarAngle={Math.PI / 1.8}
           />
@@ -443,7 +447,7 @@ const Pet3DStage: React.FC<PetStageProps> = ({
 };
 
 // ---------------------------------------------------------------------------
-// 6. Pet Switcher Modal (360° Interactive Preview + 4 Selectable Cards)
+// 6. Pet Switcher Modal (360° Turnaround Inspector + 4 Selectable Cards)
 // ---------------------------------------------------------------------------
 
 interface PetSwitcherModalProps {
@@ -451,13 +455,25 @@ interface PetSwitcherModalProps {
   onClose: () => void;
 }
 
+const TURNAROUND_ANGLES: Array<{ id: PetViewAngle; label: string }> = [
+  { id: "free", label: "360° Free" },
+  { id: "front", label: "Front" },
+  { id: "left", label: "Left" },
+  { id: "right", label: "Right" },
+  { id: "back", label: "Back" },
+];
+
 const PetSwitcherModal: React.FC<PetSwitcherModalProps> = ({ open, onClose }) => {
   const { selectedPet, setSelectedPetId, triggerReaction } = usePetReaction();
   const [previewId, setPreviewId] = useState<PetId>(selectedPet.id);
+  const [viewAngle, setViewAngle] = useState<PetViewAngle>("free");
   const dummyMouseRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
-    if (open) setPreviewId(selectedPet.id);
+    if (open) {
+      setPreviewId(selectedPet.id);
+      setViewAngle("free");
+    }
   }, [open, selectedPet.id]);
 
   if (!open) return null;
@@ -504,17 +520,38 @@ const PetSwitcherModal: React.FC<PetSwitcherModalProps> = ({ open, onClose }) =>
             <div className="flex w-full items-center justify-between text-[11px] text-[var(--text-secondary)]">
               <span className="font-medium text-[var(--text-primary)]">{previewPet.name}</span>
               <span className="inline-flex items-center gap-1 text-[var(--accent-teal)]">
-                <Rotate3d className="h-3.5 w-3.5" /> Drag 360°
+                <Rotate3d className="h-3.5 w-3.5" />
+                {viewAngle === "free" ? "Drag 360°" : `${viewAngle} view`}
               </span>
             </div>
 
             <div className="my-2 h-48 w-full">
               <Pet3DStage
+                key={`${previewPet.id}-${viewAngle}`}
                 pet={previewPet}
                 reaction="idle"
                 interactiveOrbit
+                viewAngle={viewAngle}
                 mouseTargetRef={dummyMouseRef}
               />
+            </div>
+
+            {/* 360° Turnaround Angle Snap Pills */}
+            <div className="mb-2 flex flex-wrap justify-center gap-1">
+              {TURNAROUND_ANGLES.map((ang) => (
+                <button
+                  key={ang.id}
+                  type="button"
+                  onClick={() => setViewAngle(ang.id)}
+                  className={`rounded-md border px-2 py-0.5 text-[10px] font-medium transition ${
+                    viewAngle === ang.id
+                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {ang.label}
+                </button>
+              ))}
             </div>
 
             <p className="text-center text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -591,23 +628,19 @@ const PetSwitcherModal: React.FC<PetSwitcherModalProps> = ({ open, onClose }) =>
 };
 
 // ---------------------------------------------------------------------------
-// 7. Main Docked Sidebar Component: <DrScreenplayPetDock />
+// 7. Transparent Floating 3D Pet Dock with Magnetic Edge-Snapping
 // ---------------------------------------------------------------------------
 
 export interface DrScreenplayPetDockProps {
   streakDays?: number;
   dailyProgressPercent?: number;
-  compact?: boolean;
   floating?: boolean;
   onOpenKinoTab?: () => void;
 }
 
-const FLOAT_POS_KEY = "dr_screenplay_pet_float_pos_v1";
-
 export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
   streakDays = 12,
   dailyProgressPercent = 82,
-  compact = false,
   floating = true,
   onOpenKinoTab,
 }) => {
@@ -615,45 +648,19 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [pos, setPos] = useState<{ x: number; y: number }>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const raw = window.localStorage.getItem(FLOAT_POS_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as { x: number; y: number };
-          if (typeof parsed.x === "number" && typeof parsed.y === "number") {
-            return parsed;
-          }
-        }
-      } catch {
-        // ignore
-      }
-      return {
-        x: Math.max(20, window.innerWidth - 184),
-        y: Math.max(80, window.innerHeight - 220),
-      };
-    }
-    return { x: 1080, y: 520 };
-  });
-  const dragOffset = useRef<{ dx: number; dy: number; moved: boolean }>({
-    dx: 0,
-    dy: 0,
-    moved: false,
-  });
   const mouseTargetRef = useRef({ x: 0, y: 0 });
   const dockRef = useRef<HTMLDivElement>(null);
 
+  const { position, snappedEdge, isDragging, wasDragged, dragHandlers } =
+    useDraggableEdgeSnap({
+      edgePadding: 16,
+      elementSize: { width: 152, height: 164 },
+      safeBottomOffset: 92,
+      initialEdge: "bottom-right",
+    });
+
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
-      if (dragging) {
-        dragOffset.current.moved = true;
-        const maxX = Math.max(20, window.innerWidth - 170);
-        const maxY = Math.max(20, window.innerHeight - 190);
-        const nextX = Math.min(maxX, Math.max(12, e.clientX - dragOffset.current.dx));
-        const nextY = Math.min(maxY, Math.max(12, e.clientY - dragOffset.current.dy));
-        setPos({ x: nextX, y: nextY });
-      }
       if (!dockRef.current) return;
       const rect = dockRef.current.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
@@ -663,29 +670,12 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
       mouseTargetRef.current = { x: nx, y: ny };
     };
 
-    const handlePointerUp = () => {
-      if (!dragging) return;
-      setDragging(false);
-      try {
-        window.localStorage.setItem(FLOAT_POS_KEY, JSON.stringify(pos));
-      } catch {
-        // ignore
-      }
-    };
-
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    window.addEventListener("pointerup", handlePointerUp);
-    return () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-    };
-  }, [dragging, pos]);
+    return () => window.removeEventListener("pointermove", handlePointerMove);
+  }, []);
 
   const handlePetClick = () => {
-    if (dragOffset.current.moved) {
-      dragOffset.current.moved = false;
-      return;
-    }
+    if (wasDragged()) return;
     triggerReaction("celebrate", undefined, 1400);
     setPopoverOpen((prev) => !prev);
   };
@@ -698,7 +688,7 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
         <button
           type="button"
           onClick={() => setHidden(false)}
-          className="fixed right-4 bottom-4 z-50 inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-2xl transition hover:border-[var(--accent-gold)]"
+          className="fixed right-4 bottom-4 z-50 inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-panel)]/95 px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-2xl backdrop-blur transition hover:border-[var(--accent-gold)]"
         >
           <Eye className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
           <span>{selectedPet.name}</span>
@@ -708,28 +698,8 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
     );
   }
 
-  if (compact && !floating) {
-    return (
-      <>
-        <div ref={dockRef} className="relative flex justify-center py-1.5">
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            title={`${selectedPet.name} — Click to switch 3D companion`}
-            className="relative h-9 w-9 overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] transition hover:border-[var(--accent-gold)]"
-          >
-            <img
-              src={selectedPet.fallbackImg}
-              alt={selectedPet.name}
-              className="h-full w-full object-cover"
-            />
-            <span className="absolute right-0.5 bottom-0.5 h-1.5 w-1.5 rounded-full bg-[var(--accent-teal)]" />
-          </button>
-        </div>
-        <PetSwitcherModal open={modalOpen} onClose={() => setModalOpen(false)} />
-      </>
-    );
-  }
+  const isTopAnchored = snappedEdge.startsWith("top");
+  const isLeftAnchored = snappedEdge.endsWith("left");
 
   return (
     <>
@@ -737,34 +707,47 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
         ref={dockRef}
         style={
           floating
-            ? { left: `${pos.x}px`, top: `${pos.y}px` }
+            ? { left: `${position.x}px`, top: `${position.y}px` }
             : undefined
         }
         className={
           floating
-            ? "fixed z-50 w-[160px] select-none"
+            ? "fixed z-50 w-[152px] select-none"
             : "relative w-full px-1 pb-1.5 pt-1"
         }
       >
         {popoverOpen && (
           <div
-            className={`z-30 mb-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3 text-[var(--text-primary)] shadow-[0_-12px_32px_rgba(0,0,0,0.65)] ${
-              floating
-                ? "absolute right-0 bottom-full w-64"
-                : "absolute bottom-[calc(100%-2px)] left-1 right-1"
-            }`}
+            className={`z-30 w-64 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)]/95 p-3 text-[var(--text-primary)] shadow-2xl backdrop-blur-md ${
+              isTopAnchored ? "mt-2 top-full" : "mb-2 bottom-full"
+            } ${isLeftAnchored ? "left-0" : "right-0"} absolute`}
           >
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-gold)]">
                 <Sparkles className="h-3 w-3" /> {selectedPet.name} • CraftMind
               </span>
-              <button
-                type="button"
-                onClick={() => setPopoverOpen(false)}
-                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                {floating && (
+                  <button
+                    type="button"
+                    title="Minimize pet"
+                    onClick={() => {
+                      setPopoverOpen(false);
+                      setHidden(true);
+                    }}
+                    className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <EyeOff className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPopoverOpen(false)}
+                  className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
 
             <p className="mt-2 text-xs leading-relaxed text-[var(--text-primary)]/90">
@@ -795,7 +778,7 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
                 }}
                 className="w-full rounded-lg border border-[var(--accent-teal)]/50 bg-[var(--bg-pill)] py-1.5 text-xs font-medium text-[var(--accent-teal)] transition hover:border-[var(--accent-teal)] hover:bg-[var(--accent-teal)]/10"
               >
-                Switch Pet
+                Switch Pet (360° View)
               </button>
               {onOpenKinoTab && (
                 <button
@@ -813,53 +796,18 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
           </div>
         )}
 
+        {/* Transparent Floating 3D Character (No Opaque Box!) */}
         <div
           role="button"
           tabIndex={0}
-          onPointerDown={(e) => {
-            if (!floating) return;
-            dragOffset.current = {
-              dx: e.clientX - pos.x,
-              dy: e.clientY - pos.y,
-              moved: false,
-            };
-            setDragging(true);
-          }}
+          {...(floating ? dragHandlers : {})}
           onClick={handlePetClick}
           onKeyDown={(e) => e.key === "Enter" && handlePetClick()}
-          className={`group relative flex flex-col items-center overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 p-2 shadow-2xl backdrop-blur-md transition hover:border-[var(--accent-gold)]/70 ${
-            floating ? (dragging ? "cursor-grabbing" : "cursor-grab") : ""
+          className={`group flex flex-col items-center touch-none ${
+            floating ? (isDragging ? "cursor-grabbing" : "cursor-grab") : ""
           }`}
         >
-          <div className="flex w-full items-center justify-between px-1">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wide text-[var(--text-primary)]">
-              {floating && <Move className="h-2.5 w-2.5 text-[var(--text-secondary)]" />}
-              {selectedPet.name}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[10px] text-[var(--accent-teal)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-teal)] animate-pulse" />
-                {reaction === "idle" ? "Live" : reaction}
-              </span>
-              {floating && (
-                <button
-                  type="button"
-                  title="Minimize pet"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPopoverOpen(false);
-                    setHidden(true);
-                  }}
-                  className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                >
-                  <EyeOff className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="h-[132px] w-[140px] cursor-pointer">
+          <div className="h-[136px] w-[144px]">
             <Pet3DStage
               pet={selectedPet}
               reaction={reaction}
@@ -867,12 +815,13 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
             />
           </div>
 
-          <div className="flex w-full items-center justify-between border-t border-[var(--border-hairline)]/80 pt-1.5 text-[10px] text-[var(--text-secondary)]">
-            <span className="inline-flex items-center gap-1 text-[var(--accent-gold)]">
-              <Flame className="h-3 w-3" /> {streakDays}d
-            </span>
-            <span className="transition group-hover:text-[var(--text-primary)]">
-              Click for tip ▴
+          {/* Compact Floating Name + Streak Pill */}
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-panel)]/90 px-2.5 py-0.5 text-[10px] font-medium text-[var(--text-primary)] shadow-lg backdrop-blur-md transition group-hover:border-[var(--accent-gold)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-teal)] animate-pulse" />
+            <span>{selectedPet.name}</span>
+            <span className="text-[var(--text-secondary)]">•</span>
+            <span className="inline-flex items-center gap-0.5 text-[var(--accent-gold)]">
+              {streakDays}d <Flame className="h-2.5 w-2.5" />
             </span>
           </div>
         </div>
