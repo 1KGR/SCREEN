@@ -47,6 +47,8 @@ export function ProjectHub({
   const [title, setTitle] = useState("");
   const [director, setDirector] = useState("");
   const [logline, setLogline] = useState("");
+  const [projectStyle, setProjectStyle] = useState("General Cinema");
+  const [projectLang, setProjectLang] = useState("en");
   const [initialScript, setInitialScript] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -73,13 +75,16 @@ export function ProjectHub({
         title,
         director,
         logline,
-        language: "en",
+        language: projectLang,
+        cinema_style: projectStyle,
         initial_screenplay: initialScript,
       });
       setShowCreate(false);
       setTitle("");
       setDirector("");
       setLogline("");
+      setProjectStyle("General Cinema");
+      setProjectLang("en");
       setInitialScript("");
       await onRefresh();
       onOpenProject(created.id);
@@ -489,6 +494,38 @@ export function ProjectHub({
                   className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
                 />
               </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">Cinema Style</span>
+                  <select
+                    aria-label="Cinema Style"
+                    value={projectStyle}
+                    onChange={(e) => setProjectStyle(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+                  >
+                    <option value="General Cinema">General Cinema</option>
+                    <option value="Tamil / South Indian Commercial">Tamil / South Indian Commercial</option>
+                    <option value="Tamil / Indian Indie & Neo-Noir">Tamil / Indian Indie &amp; Neo-Noir</option>
+                    <option value="Hollywood Thriller / Drama">Hollywood Thriller / Drama</option>
+                    <option value="Pan-Indian Mass / Action">Pan-Indian Mass / Action</option>
+                    <option value="OTT Crime / Mystery Series">OTT Crime / Mystery Series</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">Language Mix</span>
+                  <select
+                    aria-label="Language Mix"
+                    value={projectLang}
+                    onChange={(e) => setProjectLang(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
+                  >
+                    <option value="en">English Only</option>
+                    <option value="ta">Tamil Unicode (தமிழ்)</option>
+                    <option value="tanglish">Tanglish + English</option>
+                    <option value="mix">Bilingual Mix (EN + TA)</option>
+                  </select>
+                </label>
+              </div>
               <label className="block">
                 <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.initialScript")}</span>
                 <textarea

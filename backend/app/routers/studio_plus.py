@@ -192,8 +192,13 @@ def get_ai_engine_status(x_gemini_key: str | None = Header(default=None)) -> dic
     ollama_models = check_ollama_available()
     env_gemini = bool((x_gemini_key or os.environ.get("GEMINI_API_KEY", "")).strip())
     vllm_url = os.environ.get("LLM_BASE_URL", "").strip()
+    preferred_ollama = (
+        "dr-screenplay:latest"
+        if "dr-screenplay:latest" in ollama_models
+        else (ollama_models[0] if ollama_models else "")
+    )
     active = (
-        f"Ollama ({ollama_models[0]})"
+        f"Ollama ({preferred_ollama})"
         if ollama_models
         else ("Gemini 2.5 Flash" if env_gemini else ("Custom OpenAI/vLLM" if vllm_url else "Dr.Screenplay Local Cinema Engine"))
     )
@@ -762,3 +767,39 @@ def estimate_shoot_budget(version_id: int, tier: str = "mid") -> dict:
         ],
         "tips": tips,
     }
+
+
+class CinemaVaultIn(BaseModel):
+    title: str
+    style_tag: str = "General Cinema"
+    notes: str
+
+
+@router.get("/api/cinema-vault")
+def list_cinema_vault(user: dict | None = Depends(get_optional_user)) -> list[dict]:
+    user_id = int(user["id"]) if user else 0
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT * FROM cinema_vault WHERE user_id = ? OR user_id = 0 ORDER BY id DESC",
+            (user_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+@router.post("/api/cinema-vault", status_code=201)
+def add_cinema_vault(payload: CinemaVaultIn, user: dict | None = Depends(get_optional_user)) -> dict:
+    user_id = int(user["id"]) if user else 0
+    with get_connection() as conn:
+        cur = conn.execute(
+            "INSERT INTO cinema_vault (user_id, title, style_tag, notes) VALUES (?, ?, ?, ?)",
+            (user_id, payload.title.strip(), payload.style_tag.strip() or "General Cinema", payload.notes.strip()),
+        )
+        row = conn.execute("SELECT * FROM cinema_vault WHERE id = ?", (int(cur.lastrowid),)).fetchone()
+        return dict(row)
+
+
+@router.delete("/api/cinema-vault/{item_id}")
+def delete_cinema_vault(item_id: int) -> dict:
+    with get_connection() as conn:
+        conn.execute("DELETE FROM cinema_vault WHERE id = ?", (item_id,))
+        return {"deleted": True, "id": item_id}

@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS projects (
     director TEXT NOT NULL DEFAULT '',
     logline TEXT NOT NULL DEFAULT '',
     language TEXT NOT NULL DEFAULT 'en',
+    cinema_style TEXT NOT NULL DEFAULT 'General Cinema',
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -265,6 +266,15 @@ CREATE TABLE IF NOT EXISTS writer_memory (
     custom_rules TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS cinema_vault (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL DEFAULT 0,
+    title TEXT NOT NULL,
+    style_tag TEXT NOT NULL DEFAULT 'General Cinema',
+    notes TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 
@@ -285,3 +295,5 @@ def init_db() -> None:
         proj_cols = [r["name"] for r in conn.execute("PRAGMA table_info(projects)").fetchall()]
         if "user_id" not in proj_cols:
             conn.execute("ALTER TABLE projects ADD COLUMN user_id INTEGER")
+        if "cinema_style" not in proj_cols:
+            conn.execute("ALTER TABLE projects ADD COLUMN cinema_style TEXT NOT NULL DEFAULT 'General Cinema'")

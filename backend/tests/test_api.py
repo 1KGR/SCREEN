@@ -729,6 +729,23 @@ def test_writing_streak_story_bible_engine_status_and_production_binder():
                 synced = ws2.receive_json()
                 assert synced["type"] == "sync" and "HARBOR" in synced["text"]
 
+        # 7. Cinema Style project + Personal Cinema Vault
+        vault = client.post(
+            "/api/cinema-vault",
+            json={"title": "Interval Block", "style_tag": "Tamil / South Indian Commercial", "notes": "End Act II-A on a moral reversal."},
+        )
+        assert vault.status_code == 201
+        styled = client.post(
+            "/api/projects",
+            json={
+                "title": "Kaveri Noir",
+                "director": "G. R.",
+                "language": "mix",
+                "cinema_style": "Tamil / Indian Indie & Neo-Noir",
+            },
+        )
+        assert styled.status_code == 201 and styled.json()["cinema_style"] == "Tamil / Indian Indie & Neo-Noir"
+
 
 
 

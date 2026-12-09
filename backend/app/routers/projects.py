@@ -43,8 +43,8 @@ def create_project(payload: ProjectCreate, user: dict | None = Depends(get_optio
     with get_connection() as conn:
         cur = conn.execute(
             """
-            INSERT INTO projects (user_id, title, director, logline, language)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO projects (user_id, title, director, logline, language, cinema_style)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
                 user["sub"] if user else None,
@@ -52,6 +52,7 @@ def create_project(payload: ProjectCreate, user: dict | None = Depends(get_optio
                 payload.director.strip(),
                 payload.logline.strip(),
                 payload.language,
+                payload.cinema_style.strip() or "General Cinema",
             ),
         )
         project_id = int(cur.lastrowid)

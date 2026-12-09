@@ -56,6 +56,7 @@ export const api = {
     director: string;
     logline: string;
     language: string;
+    cinema_style?: string;
     initial_screenplay: string;
   }) => req<ProjectSummary>("/api/projects", { method: "POST", body: JSON.stringify(payload) }),
   deleteProject: (id: number, confirmTitle: string) =>
@@ -558,6 +559,20 @@ export const api = {
       line_items: Array<{ category: string; amount_inr: number; notes: string }>;
       tips: string[];
     }>(`/api/versions/${versionId}/budget-estimate?tier=${encodeURIComponent(tier)}`),
+
+  listCinemaVault: () =>
+    req<Array<{ id: number; user_id: number; title: string; style_tag: string; notes: string; created_at: string }>>(
+      "/api/cinema-vault",
+    ),
+
+  addCinemaVault: (payload: { title: string; style_tag: string; notes: string }) =>
+    req<{ id: number; user_id: number; title: string; style_tag: string; notes: string; created_at: string }>(
+      "/api/cinema-vault",
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
+
+  deleteCinemaVault: (itemId: number) =>
+    req<{ deleted: boolean; id: number }>(`/api/cinema-vault/${itemId}`, { method: "DELETE" }),
 };
 
 export interface DualReportBundle {

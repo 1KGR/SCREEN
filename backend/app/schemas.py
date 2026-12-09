@@ -10,6 +10,7 @@ class ProjectCreate(BaseModel):
     director: str = ""
     logline: str = ""
     language: str = "en"
+    cinema_style: str = "General Cinema"
     initial_screenplay: str = ""
 
 

@@ -4,6 +4,7 @@ export interface ProjectSummary {
   director: string;
   logline: string;
   language: string;
+  cinema_style?: string;
   created_at: string;
   updated_at: string;
   version_count: number;

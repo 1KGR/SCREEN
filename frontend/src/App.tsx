@@ -66,6 +66,10 @@ export function App() {
   const [memTone, setMemTone] = useState("Subtext-rich, crisp, zero exposition dumps");
   const [memRules, setMemRules] = useState("");
   const [memSavedMsg, setMemSavedMsg] = useState("");
+  const [vaultItems, setVaultItems] = useState<Array<{ id: number; title: string; style_tag: string; notes: string }>>([]);
+  const [vaultTitle, setVaultTitle] = useState("");
+  const [vaultTag, setVaultTag] = useState("General Cinema");
+  const [vaultNotes, setVaultNotes] = useState("");
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [aiDpPreset, setAiDpPreset] = useState<AiDpPreset | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -113,6 +117,7 @@ export function App() {
       setMemTone(m.dialogue_tone ?? "");
       setMemRules(m.custom_rules ?? "");
     }).catch(() => {});
+    api.listCinemaVault().then(setVaultItems).catch(() => {});
   }, [aiKeyModal]);
 
   useEffect(() => {
@@ -747,6 +752,69 @@ export function App() {
               >
                 Save Writer Memory
               </button>
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs">
+              <span className="font-bold uppercase tracking-wider text-[var(--accent-sky)]">
+                Personal Cinema Vault (Private RAG Rules)
+              </span>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  value={vaultTitle}
+                  onChange={(e) => setVaultTitle(e.target.value)}
+                  placeholder="Rule / reference title (e.g. Interval Twist)"
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+                />
+                <select
+                  value={vaultTag}
+                  onChange={(e) => setVaultTag(e.target.value)}
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+                >
+                  <option value="General Cinema">General Cinema</option>
+                  <option value="Tamil / South Indian Commercial">Tamil / South Indian Commercial</option>
+                  <option value="Tamil / Indian Indie & Neo-Noir">Tamil / Indian Indie &amp; Neo-Noir</option>
+                  <option value="Hollywood Thriller / Drama">Hollywood Thriller / Drama</option>
+                </select>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  value={vaultNotes}
+                  onChange={(e) => setVaultNotes(e.target.value)}
+                  placeholder="Craft note injected into every AI call..."
+                  className="min-w-0 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!vaultTitle.trim() || !vaultNotes.trim()) return;
+                    const created = await api.addCinemaVault({ title: vaultTitle, style_tag: vaultTag, notes: vaultNotes });
+                    setVaultItems((prev) => [created, ...prev]);
+                    setVaultTitle("");
+                    setVaultNotes("");
+                  }}
+                  className="rounded-lg border border-[var(--border-strong)] px-3 py-1 font-semibold hover:border-[var(--accent-sky)]"
+                >
+                  + Add Vault Note
+                </button>
+              </div>
+              {vaultItems.length > 0 && (
+                <div className="max-h-28 space-y-1 overflow-y-auto pt-1">
+                  {vaultItems.map((v) => (
+                    <div key={v.id} className="flex items-center justify-between gap-2 rounded bg-[var(--bg-surface)] px-2.5 py-1">
+                      <span className="truncate">
+                        <strong className="text-[var(--accent-amber)]">[{v.style_tag}]</strong> {v.title}: {v.notes}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => api.deleteCinemaVault(v.id).then(() => setVaultItems((prev) => prev.filter((x) => x.id !== v.id)))}
+                        className="text-[var(--text-muted)] hover:text-red-400"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-between pt-1">

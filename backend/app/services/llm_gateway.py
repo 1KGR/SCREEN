@@ -18,8 +18,8 @@ CINEMA_SYSTEM_PROMPT = (
 
 
 def build_project_rag_context(conn: sqlite3.Connection, project_id: int) -> tuple[str, dict]:
-    """Assemble compact WorldBook + StoryCanvas + Scene continuity context for LLM grounding."""
-    proj = conn.execute("SELECT title, director, logline FROM projects WHERE id = ?", (project_id,)).fetchone()
+    """Assemble compact WorldBook + StoryCanvas + Cinema Style + Personal Vault context for LLM grounding."""
+    proj = conn.execute("SELECT title, director, logline, language, cinema_style FROM projects WHERE id = ?", (project_id,)).fetchone()
     if not proj:
         return "", {"characters": 0, "locations": 0, "beats": 0}
 
@@ -35,10 +35,18 @@ def build_project_rag_context(conn: sqlite3.Connection, project_id: int) -> tupl
         "SELECT act_label, beat_type, title FROM beat_cards WHERE project_id = ? ORDER BY sort_order LIMIT 15",
         (project_id,),
     ).fetchall()
+    vault = conn.execute(
+        "SELECT title, style_tag, notes FROM cinema_vault ORDER BY id DESC LIMIT 5",
+    ).fetchall()
 
-    parts = [f"PROJECT: {proj['title']}"]
+    style = (proj["cinema_style"] if "cinema_style" in proj.keys() else "") or "General Cinema"
+    lang = (proj["language"] if "language" in proj.keys() else "") or "en"
+    parts = [f"PROJECT: {proj['title']}\nCINEMA STYLE: {style}\nLANGUAGE MODE: {lang}"]
     if proj["logline"]:
         parts.append(f"LOGLINE: {proj['logline']}")
+    if vault:
+        vault_lines = [f"- [{v['style_tag']}] {v['title']}: {v['notes'][:140]}" for v in vault]
+        parts.append("PERSONAL CINEMA VAULT:\n" + "\n".join(vault_lines))
     if chars:
         char_lines = [f"- {c['name']}: {c['arc_summary'] or c['description'] or 'Active role'}" for c in chars]
         parts.append("CHARACTERS:\n" + "\n".join(char_lines))
@@ -161,7 +169,7 @@ def generate_with_llm(
     prov = (provider or "auto").strip().lower()
     gem_key = (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
     ollama_url = (endpoint or os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")).strip()
-    ollama_model = (model or os.environ.get("OLLAMA_MODEL", "qwen2.5:1.5b")).strip()
+    ollama_model = (model or os.environ.get("OLLAMA_MODEL", "dr-screenplay:latest")).strip()
 
     if prov == "ollama":
         out = _call_ollama(full_prompt, ollama_url, ollama_model)
@@ -186,7 +194,11 @@ def generate_with_llm(
             chosen = (
                 ollama_model
                 if ollama_model in installed
-                else ("qwen2.5:1.5b" if "qwen2.5:1.5b" in installed else installed[0])
+                else (
+                    "dr-screenplay:latest"
+                    if "dr-screenplay:latest" in installed
+                    else ("qwen2.5:1.5b" if "qwen2.5:1.5b" in installed else installed[0])
+                )
             )
             out = _call_ollama(full_prompt, ollama_url, chosen)
             if out:
