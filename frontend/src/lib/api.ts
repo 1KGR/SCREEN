@@ -573,6 +573,52 @@ export const api = {
 
   deleteCinemaVault: (itemId: number) =>
     req<{ deleted: boolean; id: number }>(`/api/cinema-vault/${itemId}`, { method: "DELETE" }),
+
+  getPetSettings: () =>
+    req<{ user_id: number; persona: string; custom_prompt: string; hidden: boolean }>("/api/pet/settings"),
+
+  savePetSettings: (payload: { persona: string; custom_prompt: string; hidden: boolean }) =>
+    req<{ user_id: number; persona: string; custom_prompt: string; hidden: boolean }>("/api/pet/settings", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  auditLiveCraft: (payload: { stage: string; scene_text: string; project_id?: number | null }) =>
+    req<{
+      issues: Array<{
+        id: string;
+        title: string;
+        line_preview: string;
+        why_it_matters: string;
+        film_fact: string;
+        prompt_question: string;
+      }>;
+      stage_tip: string;
+      stage_fact: string;
+    }>("/api/pet/audit-live", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  petCoach: (
+    payload: {
+      stage: string;
+      persona: string;
+      custom_prompt: string;
+      project_id?: number | null;
+      scene_text: string;
+      user_question?: string;
+      user_thought?: string;
+      mistake_title?: string;
+      mistake_rule?: string;
+    },
+    geminiKey?: string,
+  ) =>
+    req<{ reply: string; suggested_fix: string; engine: string }>("/api/pet/coach", {
+      method: "POST",
+      headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
+      body: JSON.stringify(payload),
+    }),
 };
 
 export interface DualReportBundle {

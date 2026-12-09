@@ -50,6 +50,7 @@ export function ProjectHub({
   const [projectStyle, setProjectStyle] = useState("General Cinema");
   const [projectLang, setProjectLang] = useState("en");
   const [initialScript, setInitialScript] = useState("");
+  const [fieldCoach, setFieldCoach] = useState("Start with your movie's working title — don't worry if it changes later!");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -468,12 +469,17 @@ export function ProjectHub({
             className="w-full max-w-xl rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl"
           >
             <h2 className="text-[var(--text-xl)] font-bold">{t("hub.newProject")}</h2>
+            <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+              <strong className="uppercase tracking-wider text-[var(--accent-amber)]">Kino Step Guide: </strong>
+              {fieldCoach}
+            </div>
             <div className="mt-4 space-y-3">
               <label className="block">
                 <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.projectTitle")}</span>
                 <input
                   required
                   value={title}
+                  onFocus={() => setFieldCoach("Title: Give your script a crisp working title so it stays organized in your hub.")}
                   onChange={(e) => setTitle(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
                 />
@@ -482,6 +488,7 @@ export function ProjectHub({
                 <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.director")}</span>
                 <input
                   value={director}
+                  onFocus={() => setFieldCoach("Director / Writer: Appears on your Title Page, Watermarked PDFs, and SHA-256 Draft Seal.")}
                   onChange={(e) => setDirector(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
                 />
@@ -490,6 +497,7 @@ export function ProjectHub({
                 <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.logline")}</span>
                 <input
                   value={logline}
+                  onFocus={() => setFieldCoach("Logline: 1 sentence = Protagonist + Goal + Obstacle + Ticking Clock (e.g. 'An ex-cop has 4 hours...').")}
                   onChange={(e) => setLogline(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
                 />
@@ -500,6 +508,7 @@ export function ProjectHub({
                   <select
                     aria-label="Cinema Style"
                     value={projectStyle}
+                    onFocus={() => setFieldCoach("Cinema Style: Tunes Kino, StoryCanvas & StoryPulse to Tamil Commercial, Indie Noir, Hollywood, or Pan-Indian pacing.")}
                     onChange={(e) => setProjectStyle(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
                   >

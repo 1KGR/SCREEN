@@ -7,6 +7,7 @@ import hashlib
 import io
 import math
 import os
+import re
 import secrets
 import time
 import zipfile
@@ -803,3 +804,228 @@ def delete_cinema_vault(item_id: int) -> dict:
     with get_connection() as conn:
         conn.execute("DELETE FROM cinema_vault WHERE id = ?", (item_id,))
         return {"deleted": True, "id": item_id}
+
+
+class PetSettingsIn(BaseModel):
+    persona: str = "nerd_mentor"
+    custom_prompt: str = ""
+    hidden: bool = False
+
+
+class PetAuditIn(BaseModel):
+    stage: str = "hub"
+    scene_text: str = ""
+    project_id: int | None = None
+
+
+class PetCoachIn(BaseModel):
+    stage: str = "hub"
+    persona: str = "nerd_mentor"
+    custom_prompt: str = ""
+    project_id: int | None = None
+    scene_text: str = ""
+    user_question: str = ""
+    user_thought: str = ""
+    mistake_title: str = ""
+    mistake_rule: str = ""
+
+
+_PET_PERSONAS = {
+    "strict_prof": "You are a strict, no-nonsense Film Institute Screenwriting Professor. Point out every structural flaw bluntly, cite classic cinema craft, and demand visual precision.",
+    "nerd_mentor": "You are Kino, an excited, hyper-observant Cinephile Nerd Mentor. You love citing exact film examples (Kaithi, Vikram, Chinatown, Parasite), camera lenses, and beat-sheet math while teasing weak lines playfully.",
+    "hype_director": "You are an encouraging, high-energy Co-Director who celebrates bold instincts, builds confidence for first-time writers, and turns rough ideas into cinematic set-pieces.",
+    "zen_doctor": "You are a calm, minimalist Script Doctor focused on subtext, silence, visual economy, and cutting unnecessary words.",
+}
+
+_STAGE_FACTS = {
+    "hub": (
+        "Start by clicking '+ New Project' or 'AI From Story' — pick your Cinema Style & Language Mix first so every beat matches your film's DNA.",
+        "Film Fact: In 'Kaithi' (2019), Lokesh Kanagaraj locked the entire thriller into a single 4-hour night timeline before writing scene 1.",
+    ),
+    "scriptation": (
+        "Use Folio's highlighter, sticky notes, and Facing Pages to mark camera blocking & performance beats before locking scenes.",
+        "Film Fact: Directors like David Fincher color-code script revisions (White -> Blue -> Pink) so every department knows what changed on set.",
+    ),
+    "writer": (
+        "Write in present-tense visual action: what the camera sees and mic hears. Avoid telling us what a character 'felt' inside.",
+        "Film Fact: In 'Parasite', Bong Joon-ho uses physical props (the scholar's rock, peach fuzz, stairs) to express emotion without exposition.",
+    ),
+    "proofscript": (
+        "Run StoryPulse to check your Act II pacing, Dialogue vs Action split, and Character Co-Occurrence Matrix.",
+        "Film Fact: Most studio thrillers keep Action between 50-65% and hit their Midpoint reversal right around page 55.",
+    ),
+    "reports": (
+        "Compare your Creator Critic Report (fix weak spots with CraftMind) and Producer Pitch Report Card (ready to share via ?share link).",
+        "Film Fact: A great 1-page producer pitch answers: Who is the hero, what is the ticking clock, and why does it sell in theaters/OTT?",
+    ),
+    "optics3d": (
+        "Test focal lengths on the 3D Optical Bench: 24mm widens space & isolation; 85mm compresses emotion with shallow depth of field.",
+        "Film Fact: 'Vikram' & 'Sicario' use wider 28mm-35mm lenses for geography and tight 75mm-100mm lenses for moral confrontation.",
+    ),
+}
+
+
+@router.get("/api/pet/settings")
+def get_pet_settings(user: dict | None = Depends(get_optional_user)) -> dict:
+    user_id = int(user["id"]) if user else 0
+    with get_connection() as conn:
+        row = conn.execute("SELECT * FROM pet_settings WHERE user_id = ?", (user_id,)).fetchone()
+        if row:
+            d = dict(row)
+            d["hidden"] = bool(d["hidden"])
+            return d
+    return {"user_id": user_id, "persona": "nerd_mentor", "custom_prompt": "", "hidden": False}
+
+
+@router.put("/api/pet/settings")
+def save_pet_settings(payload: PetSettingsIn, user: dict | None = Depends(get_optional_user)) -> dict:
+    user_id = int(user["id"]) if user else 0
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO pet_settings (user_id, persona, custom_prompt, hidden, updated_at)
+            VALUES (?, ?, ?, ?, datetime('now'))
+            ON CONFLICT(user_id)
+            DO UPDATE SET
+                persona = excluded.persona,
+                custom_prompt = excluded.custom_prompt,
+                hidden = excluded.hidden,
+                updated_at = datetime('now')
+            """,
+            (user_id, payload.persona.strip() or "nerd_mentor", payload.custom_prompt.strip(), 1 if payload.hidden else 0),
+        )
+    return {"user_id": user_id, "persona": payload.persona, "custom_prompt": payload.custom_prompt, "hidden": payload.hidden}
+
+
+@router.post("/api/pet/audit-live")
+def audit_live_craft(payload: PetAuditIn) -> dict:
+    raw = (payload.scene_text or "").strip()
+    issues: list[dict] = []
+
+    if raw:
+        lines = [ln.rstrip() for ln in raw.splitlines()]
+        has_heading = any(
+            re.match(r"^(?:\d+[A-Za-z]?\s+)?(?:INT\.?/EXT\.?|I/E\.?|INT\.?|EXT\.?)\b", ln.strip(), re.I)
+            for ln in lines
+        )
+        if not has_heading:
+            issues.append({
+                "id": "missing_slugline",
+                "title": "Missing Scene Heading (INT./EXT.)",
+                "line_preview": lines[0][:80] if lines else "",
+                "why_it_matters": "Every screenplay scene must start with INT. or EXT. + LOCATION - DAY/NIGHT so the AD & DP know where to shoot.",
+                "film_fact": "In production breakdowns, missing sluglines break call sheets and shoot stripboards.",
+                "prompt_question": "Where and what time of day is this scene happening (e.g., INT. HARBOR OFFICE - NIGHT)?",
+            })
+
+        telling_match = re.search(r"^.*\b(felt|feels|realized|realizes|was angry|was nervous|was scared|thought to (?:himself|herself))\b.*$", raw, re.I | re.M)
+        if telling_match:
+            issues.append({
+                "id": "telling_prose",
+                "title": "Telling Emotion Instead of Showing",
+                "line_preview": telling_match.group(0).strip()[:90],
+                "why_it_matters": "Cameras cannot photograph internal thoughts like 'felt nervous'. Show a physical action, prop, or silence instead.",
+                "film_fact": "In 'Chinatown', tension shows through cigarette ash, sweat, and broken taillights — never 'he felt anxious'.",
+                "prompt_question": "What physical action or prop can show this emotion on camera (e.g. trembling cup, tapping fingers, checking the door)?",
+            })
+
+        # Check dense prose (>5 consecutive non-empty non-cue lines without break)
+        consec = 0
+        dense_sample = ""
+        for ln in lines:
+            s = ln.strip()
+            if s and not s.isupper():
+                consec += 1
+                if consec == 5 and not dense_sample:
+                    dense_sample = s[:80]
+            else:
+                consec = 0
+        if dense_sample:
+            issues.append({
+                "id": "dense_block",
+                "title": "Long Prose / Wall of Text (>4 lines)",
+                "line_preview": dense_sample,
+                "why_it_matters": "Screenplays breathe in 2-3 line visual beats. Long paragraphs slow down the reader's eye.",
+                "film_fact": "Walter Hill & Shane Black keep action blocks to 2-3 punchy lines so 1 page = 1 minute of screen pace.",
+                "prompt_question": "Which single camera-ready beat matters most here so we can trim the rest?",
+            })
+
+    stage_tip, stage_fact = _STAGE_FACTS.get(payload.stage, _STAGE_FACTS["hub"])
+    return {
+        "issues": issues,
+        "stage_tip": stage_tip,
+        "stage_fact": stage_fact,
+    }
+
+
+@router.post("/api/pet/coach")
+def pet_coach(
+    payload: PetCoachIn,
+    user: dict | None = Depends(get_optional_user),
+    x_gemini_key: str | None = Header(default=None),
+) -> dict:
+    user_id = int(user["id"]) if user else 0
+    persona_desc = (
+        payload.custom_prompt.strip()
+        if payload.persona == "custom" and payload.custom_prompt.strip()
+        else _PET_PERSONAS.get(payload.persona, _PET_PERSONAS["nerd_mentor"])
+    )
+
+    with get_connection() as conn:
+        mem = _load_writer_memory(conn, user_id)
+        rag = ""
+        if payload.project_id:
+            rag, _ = build_project_rag_context(conn, payload.project_id)
+
+    is_fix_request = bool(payload.mistake_title.strip())
+    if is_fix_request:
+        prompt = (
+            f"PERSONA: {persona_desc}\n"
+            f"WRITER MEMORY: genres={mem['preferred_genres']}, visual={mem['visual_style']}, tone={mem['dialogue_tone']}\n"
+            f"MISTAKE DETECTED: {payload.mistake_title} ({payload.mistake_rule})\n"
+            f"USER'S OWN IDEA/THOUGHT: {payload.user_thought or 'Suggest a sharp visual cinema fix'}\n"
+            f"SCENE EXCERPT:\n{payload.scene_text[:1000]}\n\n"
+            "First explain in 2 short sentences WHY this matters with 1 cinema film fact, ask 1 thought-provoking follow-up question, "
+            "and then write a clean Fountain fix under 'FIX:'."
+        )
+    else:
+        prompt = (
+            f"PERSONA: {persona_desc}\n"
+            f"STAGE: {payload.stage}\n"
+            f"WRITER MEMORY: genres={mem['preferred_genres']}, visual={mem['visual_style']}, tone={mem['dialogue_tone']}\n"
+            f"USER QUESTION: {payload.user_question or 'Coach me on what to do next at this stage.'}\n"
+            f"SCENE CONTEXT:\n{payload.scene_text[:800]}\n\n"
+            "Respond concisely like a film-institute mentor: give 1 concrete cinema tip, 1 real film example/fact, and 1 question to pull the writer's own idea out."
+        )
+
+    out, engine = generate_with_llm(prompt, api_key=x_gemini_key or "", rag_context=rag)
+    suggested_fix = ""
+    reply_text = out or ""
+    if out and "FIX:" in out:
+        parts = out.split("FIX:", 1)
+        reply_text = parts[0].strip()
+        suggested_fix = parts[1].strip()
+    elif not out:
+        if is_fix_request:
+            idea = payload.user_thought.strip() or "a trembling brass key on the wet table"
+            reply_text = (
+                f"Great cinema replaces telling with camera behavior. In 'Kaithi' and 'Chinatown', props carry the tension. "
+                f"Using your instinct ({idea}), let's make the audience *see* the stakes instead of reading an adjective."
+            )
+            suggested_fix = (
+                "INT. HARBOR TEA STALL - NIGHT\n"
+                f"Rain hammers the tin roof. ARJUN sets {idea} down without blinking.\n\n"
+                "ARJUN\n"
+                "(low, steady)\n"
+                "Five minutes. Not a second more."
+            )
+        else:
+            tip, fact = _STAGE_FACTS.get(payload.stage, _STAGE_FACTS["hub"])
+            reply_text = f"{tip} {fact} What is the one emotional turn you want the audience to feel right here?"
+        engine = "kino-local-mentor"
+
+    return {
+        "reply": reply_text,
+        "suggested_fix": suggested_fix,
+        "engine": engine,
+    }

@@ -45,6 +45,7 @@ import { VisualBibleView } from "./components/VisualBibleView";
 import { AiStudioDrawer } from "./components/AiStudioDrawer";
 import { AuthModal } from "./components/AuthModal";
 import { ReportsView } from "./components/ReportsView";
+import { KinoTeachingPet } from "./components/KinoTeachingPet";
 
 type TabId = "scriptation" | "writer" | "proofscript" | "reports" | "bible" | "versions" | "optics3d" | "shotlist";
 
@@ -75,6 +76,8 @@ export function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [hubTool, setHubTool] = useState<HubToolTab>(null);
   const [workOnWeakSpot, setWorkOnWeakSpot] = useState<{ area: string; finding: string; fix: string } | null>(null);
+  const [liveDraftText, setLiveDraftText] = useState("");
+  const [pendingPetFix, setPendingPetFix] = useState<string | null>(null);
   const [shareToken, setShareToken] = useState<string | null>(() => new URLSearchParams(window.location.search).get("share"));
   const [sharedPitch, setSharedPitch] = useState<Awaited<ReturnType<typeof api.getSharedPitch>> | null>(null);
   const [shareError, setShareError] = useState("");
@@ -543,6 +546,9 @@ export function App() {
                 geminiKey={geminiKey}
                 weakSpotTask={workOnWeakSpot}
                 onClearWeakSpot={() => setWorkOnWeakSpot(null)}
+                onLiveTextChange={setLiveDraftText}
+                externalFixText={pendingPetFix}
+                onConsumeExternalFix={() => setPendingPetFix(null)}
                 onRefresh={(vid?: number) => loadProjectWorkspace(activeProjectId, vid ?? activeVersionId)}
                 onSetLock={onSetLock}
               />
@@ -847,6 +853,21 @@ export function App() {
         onAuthenticated={(u) => {
           setCurrentUser(u);
           refreshHub();
+        }}
+      />
+
+      <KinoTeachingPet
+        projectId={activeProjectId}
+        stage={activeProjectId ? activeTab : "hub"}
+        sceneText={liveDraftText || versionDetail?.version.raw_text || ""}
+        geminiKey={geminiKey}
+        onOpenMemoryModal={() => setAiKeyModal(true)}
+        onJumpStage={(tab) => {
+          if (activeProjectId) setActiveTab(tab);
+        }}
+        onApplyFix={(fixedText) => {
+          setPendingPetFix(fixedText);
+          if (activeProjectId) setActiveTab("writer");
         }}
       />
     </div>

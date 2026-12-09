@@ -275,6 +275,14 @@ CREATE TABLE IF NOT EXISTS cinema_vault (
     notes TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS pet_settings (
+    user_id INTEGER PRIMARY KEY,
+    persona TEXT NOT NULL DEFAULT 'nerd_mentor',
+    custom_prompt TEXT NOT NULL DEFAULT '',
+    hidden INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 

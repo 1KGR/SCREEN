@@ -746,6 +746,33 @@ def test_writing_streak_story_bible_engine_status_and_production_binder():
         )
         assert styled.status_code == 201 and styled.json()["cinema_style"] == "Tamil / Indian Indie & Neo-Noir"
 
+        # 8. Kino AI Teaching Pet settings + live craft watchdog + interactive coach
+        pet_s = client.put(
+            "/api/pet/settings",
+            json={"persona": "custom", "custom_prompt": "Blunt co-director who challenges weak scenes", "hidden": False},
+        )
+        assert pet_s.status_code == 200 and pet_s.json()["persona"] == "custom"
+
+        audit = client.post(
+            "/api/pet/audit-live",
+            json={"stage": "writer", "scene_text": "Arjun felt nervous inside the room."},
+        )
+        assert audit.status_code == 200 and len(audit.json()["issues"]) >= 2
+
+        coach = client.post(
+            "/api/pet/coach",
+            json={
+                "stage": "writer",
+                "persona": "nerd_mentor",
+                "project_id": pid,
+                "scene_text": "Arjun felt nervous inside the room.",
+                "mistake_title": "Telling Emotion Instead of Showing",
+                "mistake_rule": "Show a physical action or prop instead.",
+                "user_thought": "he keeps clicking an empty lighter",
+            },
+        )
+        assert coach.status_code == 200 and coach.json()["reply"]
+
 
 
 

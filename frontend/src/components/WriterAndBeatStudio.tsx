@@ -37,6 +37,9 @@ interface Props {
   geminiKey: string;
   weakSpotTask?: { area: string; finding: string; fix: string } | null;
   onClearWeakSpot?: () => void;
+  onLiveTextChange?: (text: string) => void;
+  externalFixText?: string | null;
+  onConsumeExternalFix?: () => void;
   onRefresh: (newVersionId?: number) => Promise<void>;
   onSetLock: boolean;
 }
@@ -64,7 +67,20 @@ const BREAKDOWN_CATEGORIES: Array<{ name: string; color: string }> = [
   { name: "Stunts / Action", color: "#ef4444" },
 ];
 
-export function WriterAndBeatStudio({ projectId, version, scenes, characters, geminiKey, weakSpotTask, onClearWeakSpot, onRefresh, onSetLock }: Props) {
+export function WriterAndBeatStudio({
+  projectId,
+  version,
+  scenes,
+  characters,
+  geminiKey,
+  weakSpotTask,
+  onClearWeakSpot,
+  onLiveTextChange,
+  externalFixText,
+  onConsumeExternalFix,
+  onRefresh,
+  onSetLock,
+}: Props) {
   const { t } = useTranslation();
   const [subTab, setSubTab] = useState<"writer" | "beats" | "bible" | "breakdown" | "schedule" | "budget">("writer");
   const [budgetTier, setBudgetTier] = useState<"indie" | "mid" | "studio">("mid");
@@ -144,6 +160,17 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
       setRecoverableDraft(null);
     }
   }, [version.id, version.raw_text, draftStorageKey]);
+
+  useEffect(() => {
+    onLiveTextChange?.(scriptText);
+  }, [scriptText, onLiveTextChange]);
+
+  useEffect(() => {
+    if (!externalFixText) return;
+    setScriptText((prev) => `${prev.trimEnd()}\n\n${externalFixText.trim()}\n`);
+    setStatusMsg("Applied Kino Teaching Pet fix into DraftRoom.");
+    onConsumeExternalFix?.();
+  }, [externalFixText, onConsumeExternalFix]);
 
   useEffect(() => {
     if (!scriptText || scriptText === version.raw_text) return;
