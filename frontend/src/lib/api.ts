@@ -407,6 +407,76 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  getWritingStats: () =>
+    req<{
+      today_words: number;
+      daily_goal: number;
+      current_streak: number;
+      week_words: number;
+      all_time_words: number;
+      heatmap: Array<{ date: string; words: number }>;
+    }>("/api/writing/stats"),
+
+  logWritingWords: (payload: { words_delta?: number; words_total?: number }) =>
+    req<{
+      today_words: number;
+      daily_goal: number;
+      current_streak: number;
+      week_words: number;
+      all_time_words: number;
+      heatmap: Array<{ date: string; words: number }>;
+    }>("/api/writing/log", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getStoryBible: (projectId: number) =>
+    req<{
+      project_id: number;
+      title: string;
+      logline: string;
+      synopsis: string;
+      writers_notes: string;
+      updated_at: string;
+      characters: Array<{ id: number; name: string; description: string; arc_summary: string; color_hex: string }>;
+      locations: Array<{ id: number; name: string; int_ext: string; lighting_notes: string; palette_hex: string }>;
+    }>(`/api/projects/${projectId}/bible`),
+
+  saveStoryBible: (projectId: number, payload: { logline: string; synopsis: string; writers_notes: string }) =>
+    req<{
+      project_id: number;
+      title: string;
+      logline: string;
+      synopsis: string;
+      writers_notes: string;
+      updated_at: string;
+      characters: Array<{ id: number; name: string; description: string; arc_summary: string; color_hex: string }>;
+      locations: Array<{ id: number; name: string; int_ext: string; lighting_notes: string; palette_hex: string }>;
+    }>(`/api/projects/${projectId}/bible`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  getAiEngineStatus: () =>
+    req<{
+      active_engine: string;
+      ollama_available: boolean;
+      ollama_models: string[];
+      gemini_configured: boolean;
+      vllm_configured: boolean;
+      setup_command: string;
+      training_script: string;
+    }>("/api/ai/engine-status"),
+
+  testAiEngine: (payload: { prompt?: string; provider?: string; endpoint?: string; model?: string }) =>
+    req<{ engine: string; latency_ms: number; sample_output: string }>("/api/ai/engine-test", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  callSheetPdfUrl: (projectId: number) => `/api/projects/${projectId}/call-sheet-pdf`,
+  productionBinderZipUrl: (projectId: number) => `/api/projects/${projectId}/production-binder.zip`,
 };
 
 export interface DualReportBundle {

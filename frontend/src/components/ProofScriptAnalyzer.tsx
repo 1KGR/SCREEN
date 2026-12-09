@@ -17,6 +17,7 @@ export function ProofScriptAnalyzer({ projectId, version, onWorkOnWeakSpot }: Pr
   const [report, setReport] = useState<ProofScriptAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
+  const [pulseTab, setPulseTab] = useState<"overview" | "characters" | "locations" | "matrix">("overview");
   const [pitch, setPitch] = useState<{
     title: string;
     director: string;
@@ -180,6 +181,130 @@ export function ProofScriptAnalyzer({ projectId, version, onWorkOnWeakSpot }: Pr
               </div>
             ))}
           </div>
+
+          {/* StoryPulse Sub-Tabs */}
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["overview", "Overview"],
+                ["characters", "Characters"],
+                ["locations", "Locations"],
+                ["matrix", "Character Matrix"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPulseTab(id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  pulseTab === id
+                    ? "pc-btn-primary"
+                    : "border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-amber)]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {pulseTab === "locations" && (() => {
+            const raw = version.raw_text || "";
+            const headingLines = raw
+              .split("\n")
+              .map((l) => l.trim())
+              .filter((l) => /^(?:\d+[A-Za-z]?\s+)?(?:INT\.?|EXT\.?|INT\/EXT\.?)\b/i.test(l));
+            const locMap = new Map<string, number>();
+            for (const h of headingLines) {
+              const clean = h.replace(/^\d+[A-Za-z]?\s+/, "").replace(/\s+-\s+(DAY|NIGHT|MORNING|EVENING|DAWN|DUSK).*$/i, "").trim();
+              locMap.set(clean, (locMap.get(clean) ?? 0) + 1);
+            }
+            const locRows = Array.from(locMap.entries()).sort((a, b) => b[1] - a[1]);
+            return (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Unique Locations ({locRows.length})
+                </h3>
+                {locRows.length === 0 ? (
+                  <p className="text-[var(--text-muted)]">No scene headings detected in this draft yet.</p>
+                ) : (
+                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {locRows.map(([loc, count]) => (
+                      <div key={loc} className="flex items-center justify-between rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5">
+                        <span className="font-screenplay font-semibold">{loc}</span>
+                        <span className="rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] tabular-nums text-[var(--accent-amber)]">
+                          {count} sc
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {pulseTab === "matrix" && (() => {
+            const raw = version.raw_text || "";
+            const chunks = raw.split(/\n(?=(?:\d+\s+)?(?:INT\.|EXT\.|INT\/EXT\.))/i).filter((c) => c.trim());
+            const names = report.characters.slice(0, 8).map((c) => c.name.toUpperCase());
+            const matrix: Record<string, Record<string, number>> = {};
+            for (const a of names) {
+              matrix[a] = {};
+              for (const b of names) matrix[a][b] = 0;
+            }
+            for (const ch of chunks) {
+              const upper = ch.toUpperCase();
+              const present = names.filter((n) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(upper));
+              for (const a of present) {
+                for (const b of present) {
+                  matrix[a][b] += 1;
+                }
+              }
+            }
+            return (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Character Co-Occurrence Matrix (Shared Scenes)
+                </h3>
+                {names.length === 0 ? (
+                  <p className="text-[var(--text-muted)]">No characters detected yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left tabular-nums">
+                      <thead>
+                        <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                          <th className="py-2 pr-3">Character</th>
+                          {names.map((n) => (
+                            <th key={n} className="px-2 py-2 text-center font-medium">{n}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
+                        {names.map((row) => (
+                          <tr key={row}>
+                            <td className="py-2 pr-3 font-semibold">{row}</td>
+                            {names.map((col) => (
+                              <td
+                                key={col}
+                                className={`px-2 py-2 text-center ${
+                                  row === col
+                                    ? "bg-[var(--bg-elevated)] font-bold text-[var(--accent-amber)]"
+                                    : matrix[row][col] > 0
+                                      ? "text-emerald-300"
+                                      : "text-[var(--text-muted)]"
+                                }`}
+                              >
+                                {matrix[row][col]}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {roastMode && report.roast_notes.length > 0 && (
             <div className="rounded-lg border border-red-900/50 bg-red-950/20 p-4">

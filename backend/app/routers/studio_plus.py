@@ -1,0 +1,410 @@
+"""Writing Streak, Story Bible, Cinema LLM Engine Status, Call Sheet PDF, and Production Binder Zip."""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import os
+import time
+import zipfile
+from datetime import date, datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.responses import Response
+from fpdf import FPDF
+from pydantic import BaseModel
+
+from app.db import get_connection
+from app.routers.auth import get_optional_user
+from app.routers.writer_ai import _load_project_bundle
+from app.services.deep_report import generate_dual_report_pdf
+from app.services.llm_gateway import check_ollama_available, generate_with_llm
+from app.services.pdf_export import _safe_latin1, generate_screenplay_pdf_bytes
+from app.services.proofscript_ai import generate_seal_certificate_pdf
+
+router = APIRouter(tags=["studio-plus"])
+
+DAILY_WORD_GOAL = 500
+
+
+class WritingLogIn(BaseModel):
+    words_delta: int = 0
+    words_total: int | None = None
+
+
+class StoryBibleIn(BaseModel):
+    logline: str = ""
+    synopsis: str = ""
+    writers_notes: str = ""
+
+
+class EngineTestIn(BaseModel):
+    prompt: str = "Write a tense 2-line INT. METRO PLATFORM - NIGHT scene opening."
+    provider: str = "auto"
+    endpoint: str = ""
+    model: str = ""
+
+
+def _compute_writing_stats(conn, user_id: int) -> dict:
+    today = date.today()
+    rows = conn.execute(
+        "SELECT log_date, words_written FROM writing_logs WHERE user_id = ? ORDER BY log_date ASC",
+        (user_id,),
+    ).fetchall()
+    by_date = {r["log_date"]: int(r["words_written"]) for r in rows}
+
+    today_key = today.isoformat()
+    today_words = by_date.get(today_key, 0)
+    all_time_words = sum(by_date.values())
+
+    week_start = today - timedelta(days=6)
+    week_words = sum(
+        words
+        for d_str, words in by_date.items()
+        if d_str >= week_start.isoformat() and d_str <= today_key
+    )
+
+    streak = 0
+    cursor = today if today_words > 0 else today - timedelta(days=1)
+    while by_date.get(cursor.isoformat(), 0) > 0:
+        streak += 1
+        cursor -= timedelta(days=1)
+
+    heatmap = []
+    for offset in range(83, -1, -1):
+        d = today - timedelta(days=offset)
+        d_iso = d.isoformat()
+        heatmap.append({"date": d_iso, "words": by_date.get(d_iso, 0)})
+
+    return {
+        "today_words": today_words,
+        "daily_goal": DAILY_WORD_GOAL,
+        "current_streak": streak,
+        "week_words": week_words,
+        "all_time_words": all_time_words,
+        "heatmap": heatmap,
+    }
+
+
+@router.get("/api/writing/stats")
+def get_writing_stats(user: dict | None = Depends(get_optional_user)) -> dict:
+    user_id = int(user["id"]) if user else 0
+    with get_connection() as conn:
+        return _compute_writing_stats(conn, user_id)
+
+
+@router.post("/api/writing/log")
+def log_writing_words(payload: WritingLogIn, user: dict | None = Depends(get_optional_user)) -> dict:
+    user_id = int(user["id"]) if user else 0
+    today_iso = date.today().isoformat()
+    with get_connection() as conn:
+        existing = conn.execute(
+            "SELECT words_written FROM writing_logs WHERE user_id = ? AND log_date = ?",
+            (user_id, today_iso),
+        ).fetchone()
+        prev = int(existing["words_written"]) if existing else 0
+        if payload.words_total is not None:
+            new_total = max(prev, max(0, payload.words_total))
+        else:
+            new_total = max(0, prev + max(0, payload.words_delta))
+
+        conn.execute(
+            """
+            INSERT INTO writing_logs (user_id, log_date, words_written, updated_at)
+            VALUES (?, ?, ?, datetime('now'))
+            ON CONFLICT(user_id, log_date)
+            DO UPDATE SET words_written = excluded.words_written, updated_at = datetime('now')
+            """,
+            (user_id, today_iso, new_total),
+        )
+        return _compute_writing_stats(conn, user_id)
+
+
+@router.get("/api/projects/{project_id}/bible")
+def get_story_bible(project_id: int) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute(
+            "SELECT id, title, director, logline FROM projects WHERE id = ?",
+            (project_id,),
+        ).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+
+        bible = conn.execute(
+            "SELECT logline, synopsis, writers_notes, updated_at FROM story_bibles WHERE project_id = ?",
+            (project_id,),
+        ).fetchone()
+
+        chars = conn.execute(
+            "SELECT id, name, description, arc_summary, color_hex FROM characters WHERE project_id = ? ORDER BY name",
+            (project_id,),
+        ).fetchall()
+        locs = conn.execute(
+            "SELECT id, name, int_ext, lighting_notes, palette_hex FROM locations WHERE project_id = ? ORDER BY name",
+            (project_id,),
+        ).fetchall()
+
+        return {
+            "project_id": project_id,
+            "title": proj["title"],
+            "logline": (bible["logline"] if bible and bible["logline"] else proj["logline"]) or "",
+            "synopsis": bible["synopsis"] if bible else "",
+            "writers_notes": bible["writers_notes"] if bible else "",
+            "updated_at": bible["updated_at"] if bible else "",
+            "characters": [dict(c) for c in chars],
+            "locations": [dict(l) for l in locs],
+        }
+
+
+@router.put("/api/projects/{project_id}/bible")
+def save_story_bible(project_id: int, payload: StoryBibleIn) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        conn.execute(
+            """
+            INSERT INTO story_bibles (project_id, logline, synopsis, writers_notes, updated_at)
+            VALUES (?, ?, ?, ?, datetime('now'))
+            ON CONFLICT(project_id)
+            DO UPDATE SET
+                logline = excluded.logline,
+                synopsis = excluded.synopsis,
+                writers_notes = excluded.writers_notes,
+                updated_at = datetime('now')
+            """,
+            (project_id, payload.logline.strip(), payload.synopsis.strip(), payload.writers_notes.strip()),
+        )
+        if payload.logline.strip():
+            conn.execute(
+                "UPDATE projects SET logline = ?, updated_at = datetime('now') WHERE id = ?",
+                (payload.logline.strip(), project_id),
+            )
+    return get_story_bible(project_id)
+
+
+@router.get("/api/ai/engine-status")
+def get_ai_engine_status(x_gemini_key: str | None = Header(default=None)) -> dict:
+    ollama_models = check_ollama_available()
+    env_gemini = bool((x_gemini_key or os.environ.get("GEMINI_API_KEY", "")).strip())
+    vllm_url = os.environ.get("LLM_BASE_URL", "").strip()
+    active = (
+        f"Ollama ({ollama_models[0]})"
+        if ollama_models
+        else ("Gemini 2.5 Flash" if env_gemini else ("Custom OpenAI/vLLM" if vllm_url else "Dr.Screenplay Local Cinema Engine"))
+    )
+    return {
+        "active_engine": active,
+        "ollama_available": len(ollama_models) > 0,
+        "ollama_models": ollama_models,
+        "gemini_configured": env_gemini,
+        "vllm_configured": bool(vllm_url),
+        "setup_command": "ollama pull qwen2.5:7b",
+        "training_script": "backend/training/finetune_lora.py",
+    }
+
+
+@router.post("/api/ai/engine-test")
+def test_ai_engine(
+    payload: EngineTestIn,
+    x_gemini_key: str | None = Header(default=None),
+) -> dict:
+    started = time.perf_counter()
+    text, engine = generate_with_llm(
+        payload.prompt,
+        provider=payload.provider,
+        endpoint=payload.endpoint,
+        model=payload.model,
+        api_key=x_gemini_key or "",
+    )
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
+    if not text:
+        text = (
+            "INT. METRO PLATFORM - NIGHT\n"
+            "Fluorescent tubes flicker over wet concrete. ARJUN pockets a burner phone as the last train roars in."
+        )
+        engine = "dr-screenplay-local-cinema-engine"
+    return {
+        "engine": engine,
+        "latency_ms": elapsed_ms,
+        "sample_output": text,
+    }
+
+
+def _generate_call_sheet_pdf_bytes(title: str, director: str, version_number: int, scenes: list[dict], chars: list[dict]) -> bytes:
+    pdf = FPDF(orientation="P", unit="in", format="Letter")
+    pdf.set_margins(0.7, 0.7, 0.7)
+    pdf.set_auto_page_break(auto=True, margin=0.7)
+    pdf.add_page()
+
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.cell(0, 0.35, _safe_latin1(f"PRODUCTION CALL SHEET - {title.upper()}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 10)
+    pdf.set_text_color(90, 90, 90)
+    pdf.cell(
+        0,
+        0.22,
+        _safe_latin1(f"Director: {director or 'TBD'} | Draft v{version_number} | Dr.Screenplay Shoot Stripboard"),
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+    pdf.ln(0.15)
+
+    pdf.set_text_color(20, 20, 20)
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.cell(0, 0.25, _safe_latin1(f"CAST LIST ({len(chars)} principal roles)"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 9)
+    cast_line = ", ".join(c["name"] for c in chars[:16]) or "No characters tagged yet"
+    pdf.set_x(0.7)
+    pdf.multi_cell(7.1, 0.2, _safe_latin1(cast_line), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(0.15)
+
+    pdf.set_x(0.7)
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.cell(7.1, 0.25, _safe_latin1(f"SCENE SHOOT SCHEDULE ({len(scenes)} scenes)"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Courier", "", 9)
+    for idx, sc in enumerate(scenes, start=1):
+        day_num = 1 + ((idx - 1) // 4)
+        row = f"Day {day_num} | Sc {sc['scene_number']} | {sc['int_ext']} | {sc['time_of_day']} | {sc['heading']}"
+        pdf.set_x(0.7)
+        pdf.multi_cell(7.1, 0.2, _safe_latin1(row), new_x="LMARGIN", new_y="NEXT")
+
+    return bytes(pdf.output())
+
+
+@router.get("/api/projects/{project_id}/call-sheet-pdf")
+def download_call_sheet_pdf(project_id: int) -> Response:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id, title, director FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        ver = conn.execute(
+            "SELECT id, version_number FROM screenplay_versions WHERE project_id = ? ORDER BY is_current DESC, version_number DESC LIMIT 1",
+            (project_id,),
+        ).fetchone()
+        if not ver:
+            raise HTTPException(status_code=404, detail="No version found")
+        scenes = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT scene_number, heading, int_ext, location, time_of_day FROM scenes WHERE version_id = ? ORDER BY scene_index",
+                (ver["id"],),
+            ).fetchall()
+        ]
+        chars = [
+            dict(r)
+            for r in conn.execute("SELECT name FROM characters WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()
+        ]
+
+    pdf_bytes = _generate_call_sheet_pdf_bytes(proj["title"], proj["director"], ver["version_number"], scenes, chars)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="dr-screenplay-call-sheet-{project_id}.pdf"'},
+    )
+
+
+@router.get("/api/projects/{project_id}/production-binder.zip")
+def download_production_binder_zip(
+    project_id: int,
+    x_gemini_key: str | None = Header(default=None),
+    x_ai_provider: str = Header(default="auto"),
+    x_ai_endpoint: str = Header(default=""),
+    x_ai_model: str = Header(default=""),
+) -> Response:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id, title, director FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        ver = conn.execute(
+            "SELECT id, version_number, revision_color, raw_text FROM screenplay_versions WHERE project_id = ? ORDER BY is_current DESC, version_number DESC LIMIT 1",
+            (project_id,),
+        ).fetchone()
+        if not ver:
+            raise HTTPException(status_code=404, detail="No version found")
+        scenes = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT scene_number, heading, int_ext, location, time_of_day FROM scenes WHERE version_id = ? ORDER BY scene_index",
+                (ver["id"],),
+            ).fetchall()
+        ]
+        chars = [
+            dict(r)
+            for r in conn.execute("SELECT name FROM characters WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()
+        ]
+        shots = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT sc.scene_number, sh.shot_number, sh.shot_size, sh.angle, sh.movement,
+                       sh.camera_body, sh.focal_length_mm, sh.aperture_f, sh.description
+                FROM shot_cards sh
+                JOIN scenes sc ON sc.id = sh.scene_id
+                WHERE sh.version_id = ?
+                ORDER BY sc.scene_index, sh.sort_order, sh.id
+                """,
+                (ver["id"],),
+            ).fetchall()
+        ]
+        bundle = _load_project_bundle(
+            conn,
+            project_id,
+            provider=x_ai_provider,
+            endpoint=x_ai_endpoint,
+            model=x_ai_model,
+            api_key=x_gemini_key or "",
+        )
+
+    script_pdf = generate_screenplay_pdf_bytes(
+        proj["title"],
+        proj["director"],
+        ver["version_number"],
+        ver["revision_color"],
+        ver["raw_text"],
+        watermark="PRODUCTION BINDER",
+    )
+    creator_pdf = generate_dual_report_pdf("creator", bundle)
+    pitch_pdf = generate_dual_report_pdf("pitch", bundle)
+    call_sheet_pdf = _generate_call_sheet_pdf_bytes(proj["title"], proj["director"], ver["version_number"], scenes, chars)
+    sha256_hash = hashlib.sha256(ver["raw_text"].encode("utf-8")).hexdigest()
+    seal_pdf = generate_seal_certificate_pdf(
+        proj["title"],
+        proj["director"],
+        ver["version_number"],
+        ver["revision_color"],
+        sha256_hash,
+        datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+    )
+
+    csv_buf = io.StringIO()
+    writer = csv.writer(csv_buf)
+    writer.writerow(["Scene", "Shot", "Size", "Angle", "Movement", "Camera", "Focal_mm", "Aperture_f", "Description"])
+    for s in shots:
+        writer.writerow([
+            s["scene_number"],
+            s["shot_number"],
+            s["shot_size"],
+            s["angle"],
+            s["movement"],
+            s["camera_body"],
+            s["focal_length_mm"],
+            s["aperture_f"],
+            s["description"],
+        ])
+
+    zip_buf = io.BytesIO()
+    with zipfile.ZipFile(zip_buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("01_Screenplay.pdf", script_pdf)
+        zf.writestr("02_Creator_Critic_Report.pdf", creator_pdf)
+        zf.writestr("03_Producer_Pitch_Report.pdf", pitch_pdf)
+        zf.writestr("04_Call_Sheet.pdf", call_sheet_pdf)
+        zf.writestr("05_Draft_Seal_Certificate.pdf", seal_pdf)
+        zf.writestr("06_Shot_List.csv", csv_buf.getvalue().encode("utf-8"))
+
+    return Response(
+        content=zip_buf.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="dr-screenplay-binder-{project_id}.zip"'},
+    )

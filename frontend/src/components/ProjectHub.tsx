@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Clapperboard, Film, FlaskConical, Lock, Plus, ShieldCheck, Trash2, Wand2 } from "lucide-react";
+import { BookOpen, Clapperboard, Cpu, Film, Flame, FlaskConical, Lock, Plus, ShieldCheck, Trash2, Wand2 } from "lucide-react";
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { ProjectSummary } from "../lib/types";
@@ -51,6 +51,15 @@ export function ProjectHub({
 
   const [deleteTarget, setDeleteTarget] = useState<ProjectSummary | null>(null);
   const [confirmName, setConfirmName] = useState("");
+  const [writingStats, setWritingStats] = useState<Awaited<ReturnType<typeof api.getWritingStats>> | null>(null);
+  const [engineStatus, setEngineStatus] = useState<Awaited<ReturnType<typeof api.getAiEngineStatus>> | null>(null);
+  const [engineSample, setEngineSample] = useState<string>("");
+  const [testingEngine, setTestingEngine] = useState(false);
+
+  useEffect(() => {
+    api.getWritingStats().then(setWritingStats).catch(() => {});
+    api.getAiEngineStatus().then(setEngineStatus).catch(() => {});
+  }, [projects.length]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -266,27 +275,105 @@ export function ProjectHub({
         </div>
       )}
 
-      {projects.length > 0 && (
-        <div className="mb-5 grid gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:grid-cols-3">
+      <div className="mb-5 space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <Flame className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+            Your Writing · {projects.length} Productions · {projects.reduce((acc, p) => acc + (p.scene_count ?? 0), 0)} Scenes
+          </span>
+          {engineStatus && (
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[var(--text-secondary)]">
+                <Cpu className="h-3 w-3 text-[var(--accent-sky)]" />
+                AI Engine: <strong className="text-[var(--text-primary)]">{engineStatus.active_engine}</strong>
+              </span>
+              <button
+                type="button"
+                disabled={testingEngine}
+                onClick={async () => {
+                  setTestingEngine(true);
+                  try {
+                    const res = await api.testAiEngine({});
+                    setEngineSample(`${res.engine} (${res.latency_ms}ms): ${res.sample_output}`);
+                  } finally {
+                    setTestingEngine(false);
+                  }
+                }}
+                className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 font-semibold hover:border-[var(--accent-amber)]"
+              >
+                {testingEngine ? "Testing..." : "Test AI Engine"}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-4">
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Your Writing · Daily Goal</span>
-            <p className="mt-1 font-display text-lg font-bold text-[var(--accent-amber)]">500 words / day</p>
-            <p className="text-[11px] text-[var(--text-muted)]">Open DraftRoom to track today's session</p>
-          </div>
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Total Productions</span>
-            <p className="mt-1 font-display text-lg font-bold text-[var(--text-primary)]">{projects.length}</p>
-            <p className="text-[11px] text-[var(--text-muted)]">Active screenplays in your studio</p>
-          </div>
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Total Scenes</span>
-            <p className="mt-1 font-display text-lg font-bold text-[var(--accent-teal)]">
-              {projects.reduce((acc, p) => acc + (p.scene_count ?? 0), 0)}
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Current Streak</span>
+            <p className="mt-1 font-display text-lg font-bold text-[var(--accent-amber)]">
+              {writingStats ? `${writingStats.current_streak}d` : "0d"}
             </p>
-            <p className="text-[11px] text-[var(--text-muted)]">Indexed across all active drafts</p>
+            <p className="text-[11px] text-[var(--text-muted)]">Consecutive writing days</p>
+          </div>
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Today</span>
+            <p className="mt-1 font-display text-lg font-bold text-[var(--text-primary)]">
+              {writingStats ? `${writingStats.today_words} / ${writingStats.daily_goal}` : "0 / 500"}
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)]">Daily word target</p>
+          </div>
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">This Week</span>
+            <p className="mt-1 font-display text-lg font-bold text-[var(--accent-teal)]">
+              {writingStats ? `${writingStats.week_words} words` : "0 words"}
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)]">Last 7 days</p>
+          </div>
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">All-Time Words</span>
+            <p className="mt-1 font-display text-lg font-bold text-[var(--accent-sky)]">
+              {writingStats ? writingStats.all_time_words : 0}
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)]">Tracked across studio</p>
           </div>
         </div>
-      )}
+
+        {writingStats && writingStats.heatmap.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2">
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">Your writing activity (12 weeks)</span>
+            <div className="flex flex-wrap gap-1" aria-label="Writing activity heatmap">
+              {writingStats.heatmap.map((cell) => {
+                const bg =
+                  cell.words >= 500
+                    ? "bg-emerald-400"
+                    : cell.words >= 200
+                      ? "bg-emerald-600/80"
+                      : cell.words > 0
+                        ? "bg-emerald-900"
+                        : "bg-[var(--bg-elevated)]";
+                return (
+                  <span
+                    key={cell.date}
+                    title={`${cell.date}: ${cell.words} words`}
+                    className={`h-2.5 w-2.5 rounded-[2px] ${bg}`}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {engineSample && (
+          <div className="rounded-lg border border-[var(--accent-sky)]/30 bg-[var(--bg-canvas)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+            <strong className="text-[var(--accent-sky)]">Engine Check:</strong> {engineSample}
+            {engineStatus && !engineStatus.ollama_available && (
+              <span className="ml-2 text-[var(--text-muted)]">
+                (Tip: Install Ollama and run <code className="rounded bg-[var(--bg-elevated)] px-1">{engineStatus.setup_command}</code> for offline local LLM)
+              </span>
+            )}
+          </div>
+        )}
+      </div>
 
       {projects.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-12 text-center">

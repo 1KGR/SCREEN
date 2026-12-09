@@ -621,6 +621,59 @@ def test_auth_pdf_export_schedule_pitch_and_tanglish():
         assert len(co_opts["examples"]) >= 3 and len(co_opts["options"]) == 4
 
 
+def test_writing_streak_story_bible_engine_status_and_production_binder():
+    with TestClient(app) as client:
+        # 1. Writing streak & heatmap
+        logged = client.post("/api/writing/log", json={"words_total": 320})
+        assert logged.status_code == 200
+        stats = logged.json()
+        assert stats["today_words"] >= 320
+        assert stats["current_streak"] >= 1
+        assert len(stats["heatmap"]) == 84
+
+        # 2. Engine status + test
+        st = client.get("/api/ai/engine-status")
+        assert st.status_code == 200
+        assert "active_engine" in st.json()
+        tested = client.post("/api/ai/engine-test", json={})
+        assert tested.status_code == 200
+        assert tested.json()["sample_output"]
+
+        # 3. Story Bible + Call Sheet PDF + Production Binder ZIP + Hero_12 / Seven-Point Beats
+        seeded = client.post("/api/demo-seed").json()
+        pid = seeded["id"]
+
+        saved_bible = client.put(
+            f"/api/projects/{pid}/bible",
+            json={
+                "logline": "A harbor inspector races a cyclone ferry to stop a rigged manifest.",
+                "synopsis": "Act I setup, Act II storm escalation, Act III dockside showdown.",
+                "writers_notes": "Shoot on anamorphic 40mm in monsoon rain.",
+            },
+        )
+        assert saved_bible.status_code == 200
+        assert "cyclone ferry" in saved_bible.json()["logline"]
+
+        hero_beats = client.post(
+            f"/api/projects/{pid}/beats/generate",
+            json={"logline": "Harbor chase", "genre": "Thriller", "framework": "hero_12", "replace_existing": True},
+        )
+        assert hero_beats.status_code == 201 and len(hero_beats.json()) == 12
+
+        seven_beats = client.post(
+            f"/api/projects/{pid}/beats/generate",
+            json={"logline": "Harbor chase", "genre": "Thriller", "framework": "seven_point", "replace_existing": True},
+        )
+        assert seven_beats.status_code == 201 and len(seven_beats.json()) == 7
+
+        call_sheet = client.get(f"/api/projects/{pid}/call-sheet-pdf")
+        assert call_sheet.status_code == 200 and call_sheet.content[:4] == b"%PDF"
+
+        binder = client.get(f"/api/projects/{pid}/production-binder.zip")
+        assert binder.status_code == 200 and binder.content[:2] == b"PK"
+
+
+
 
 
 

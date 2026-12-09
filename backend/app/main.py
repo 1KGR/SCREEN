@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db import get_connection, init_db
-from app.routers import auth, projects, versions, workspace, writer_ai
+from app.routers import auth, projects, studio_plus, versions, workspace, writer_ai
 from app.services.version_migration import create_version_with_migration
 
 
@@ -33,6 +33,7 @@ app.include_router(projects.router)
 app.include_router(versions.router)
 app.include_router(workspace.router)
 app.include_router(writer_ai.router)
+app.include_router(studio_plus.router)
 
 
 @app.get("/api/health")
