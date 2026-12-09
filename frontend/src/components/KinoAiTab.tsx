@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Cpu, GraduationCap, MessageSquare, Send, Sparkles, Wrench } from "lucide-react";
 import { api } from "../lib/api";
-import { Kino3DMascot } from "./Kino3DMascot";
+import { DR_SCREENPLAY_PETS, Pet3DStage, usePetReaction } from "./DrScreenplayPetDock";
 
 export interface KinoIssue {
   id: string;
@@ -63,6 +63,8 @@ export function KinoAiTab({
   onOpenMemoryModal,
   onJumpStage,
 }: Props) {
+  const { selectedPet, setSelectedPetId, reaction, triggerReaction } = usePetReaction();
+  const petMouseRef = useRef({ x: 0, y: 0 });
   const [localCustom, setLocalCustom] = useState(customPrompt);
   const [engineLabel, setEngineLabel] = useState("Ollama (dr-screenplay:latest)");
   const [messages, setMessages] = useState<Array<{ role: "user" | "kino"; text: string; engine?: string }>>([
@@ -96,6 +98,7 @@ export function KinoAiTab({
     setMessages((prev) => [...prev, { role: "user", text: q }]);
     setInput("");
     setBusy(true);
+    triggerReaction("thinking", `${selectedPet.name} is thinking through your scene...`, 3500);
     try {
       const res = await api.petCoach(
         {
@@ -109,6 +112,7 @@ export function KinoAiTab({
         geminiKey,
       );
       setMessages((prev) => [...prev, { role: "kino", text: res.reply, engine: res.engine }]);
+      triggerReaction("idle", res.reply.slice(0, 110), 2800);
     } finally {
       setBusy(false);
     }
@@ -116,6 +120,7 @@ export function KinoAiTab({
 
   async function handleCoWriteFix(iss: KinoIssue) {
     setBusy(true);
+    triggerReaction("thinking", `${selectedPet.name} is crafting a fix...`, 3500);
     try {
       const res = await api.petCoach(
         {
@@ -131,6 +136,7 @@ export function KinoAiTab({
         geminiKey,
       );
       setFixResult(res);
+      triggerReaction("celebrate", "Fix ready to preview!", 2200);
     } finally {
       setBusy(false);
     }
@@ -140,12 +146,44 @@ export function KinoAiTab({
     <div className="grid gap-5 lg:grid-cols-12">
       {/* LEFT PANEL: 3D Kino + Personality + Guided Journey */}
       <aside className="space-y-4 lg:col-span-4">
-        <div className="flex flex-col items-center rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-center shadow-lg">
-          <Kino3DMascot accentHex={activePersona.accent} alertCount={issues.length} size={140} />
-          <h2 className="font-display mt-2 text-lg font-bold text-[var(--text-primary)]">Kino · AI Film-School Mentor</h2>
+        <div className="flex flex-col items-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-5 text-center shadow-lg">
+          <div className="h-44 w-full">
+            <Pet3DStage
+              pet={selectedPet}
+              reaction={reaction}
+              interactiveOrbit
+              mouseTargetRef={petMouseRef}
+            />
+          </div>
+          <h2 className="font-display mt-1 text-lg font-bold text-[var(--text-primary)]">
+            {selectedPet.name} · {selectedPet.title}
+          </h2>
           <span className="mt-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: `${activePersona.accent}22`, color: activePersona.accent }}>
             {activePersona.label} · {activePersona.badge}
           </span>
+          {/* 4 Cinema Pet Switcher Pills */}
+          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+            {DR_SCREENPLAY_PETS.map((pet) => {
+              const active = pet.id === selectedPet.id;
+              return (
+                <button
+                  key={pet.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedPetId(pet.id);
+                    triggerReaction("celebrate", `${pet.name} joined your Kino AI room!`, 2400);
+                  }}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    active
+                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {pet.name}
+                </button>
+              );
+            })}
+          </div>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {onOpenMemoryModal && (
               <button

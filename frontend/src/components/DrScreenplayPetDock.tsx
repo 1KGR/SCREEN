@@ -330,7 +330,7 @@ interface PetStageProps {
   mouseTargetRef: React.MutableRefObject<{ x: number; y: number }>;
 }
 
-const Pet3DStage: React.FC<PetStageProps> = ({
+export const Pet3DStage: React.FC<PetStageProps> = ({
   pet,
   reaction,
   interactiveOrbit = false,
