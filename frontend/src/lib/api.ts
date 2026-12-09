@@ -345,7 +345,48 @@ export const api = {
     req<Array<{ slug: string; title: string; subtitle: string; tier: string; craft_score: number; market_score: number; logline: string; report: StoryMentorReport }>>(
       "/api/sample-reports",
     ),
+
+  getReportBundle: (projectId: number) =>
+    req<DualReportBundle>(`/api/projects/${projectId}/report-bundle`),
+
+  reportPdfUrl: (projectId: number, kind: "creator" | "producer") =>
+    `/api/projects/${projectId}/report-pdf?kind=${kind}`,
 };
+
+export interface DualReportBundle {
+  creator_report: {
+    title: string;
+    version_label: string;
+    craft_score: number;
+    structure_match: { framework: string; match_pct: number; why: string; how_to_elevate: string[] };
+    critic_verdict: { headline: string; verdict_stars: string; review_body: string };
+    strengths: Array<{ area: string; detail: string }>;
+    weak_spots_and_fixes: Array<{ area: string; finding: string; how_to_fix: string }>;
+    add_on_suggestions: string[];
+  };
+  producer_pitch: {
+    movie_name: string;
+    director_writer: string;
+    version_label: string;
+    logline: string;
+    synopsis: string;
+    story_flow: string[];
+    basic_treatment: string;
+    market_viability: {
+      market_score: number;
+      tier: string;
+      box_office_tier: string;
+      ott_platforms: string[];
+      comparables: Array<{ title: string; why: string }>;
+    };
+    ai_endorsement: {
+      what_is_strong: string[];
+      what_feels_fresh: string;
+      audience_reach: string;
+      readiness_pct: number;
+    };
+  };
+}
 
 export interface StoryMentorReport {
   structure_match: {

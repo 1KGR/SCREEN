@@ -584,6 +584,17 @@ def test_auth_pdf_export_schedule_pitch_and_tanglish():
         assert len(samples) >= 1 and len(samples[0]["report"]["radar_9"]) == 9
         assert len(samples[0]["report"]["beat_sheet_15"]) == 15
 
+        # Dual Report File (Creator Critic + Producer Pitch) JSON & PDF downloads
+        bundle = client.get(f"/api/projects/{pid}/report-bundle").json()
+        assert "creator_report" in bundle and "producer_pitch" in bundle
+        assert bundle["producer_pitch"]["movie_name"] == "Harbor Night"
+
+        creator_pdf = client.get(f"/api/projects/{pid}/report-pdf?kind=creator")
+        assert creator_pdf.status_code == 200 and creator_pdf.content[:4] == b"%PDF"
+
+        producer_pdf = client.get(f"/api/projects/{pid}/report-pdf?kind=producer")
+        assert producer_pdf.status_code == 200 and producer_pdf.content[:4] == b"%PDF"
+
 
 
 

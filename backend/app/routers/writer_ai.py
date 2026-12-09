@@ -7,7 +7,13 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.db import get_connection
-from app.services.deep_report import enrich_20_section_report, get_sample_showcase_reports, run_story_lab_tool
+from app.services.deep_report import (
+    build_dual_report_bundle,
+    enrich_20_section_report,
+    generate_dual_report_pdf,
+    get_sample_showcase_reports,
+    run_story_lab_tool,
+)
 from app.services.llm_gateway import build_project_rag_context, check_ollama_available, generate_with_llm
 from app.services.proofscript_ai import (
     analyze_screenplay,
@@ -830,3 +836,72 @@ def run_story_lab(
 @router.get("/api/sample-reports")
 def list_sample_reports() -> list[dict]:
     return get_sample_showcase_reports()
+
+
+def _load_project_bundle(
+    conn,
+    project_id: int,
+    provider: str = "auto",
+    endpoint: str = "",
+    model: str = "",
+    api_key: str = "",
+) -> dict:
+    proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+    ver = conn.execute(
+        "SELECT * FROM screenplay_versions WHERE project_id = ? AND is_current = 1 LIMIT 1",
+        (project_id,),
+    ).fetchone()
+    ver_dict = dict(ver) if ver else {"id": 0, "version_number": 1, "revision_color": "White", "raw_text": ""}
+    scenes = (
+        [dict(r) for r in conn.execute("SELECT * FROM scenes WHERE version_id = ? ORDER BY scene_index", (ver_dict["id"],)).fetchall()]
+        if ver
+        else []
+    )
+    chars = [dict(r) for r in conn.execute("SELECT * FROM characters WHERE project_id = ? ORDER BY name", (project_id,)).fetchall()]
+    rag_ctx, _ = build_project_rag_context(conn, project_id)
+    return build_dual_report_bundle(
+        dict(proj),
+        ver_dict,
+        scenes,
+        chars,
+        provider=provider,
+        endpoint=endpoint,
+        model=model,
+        api_key=api_key,
+        rag_context=rag_ctx,
+    )
+
+
+@router.get("/api/projects/{project_id}/report-bundle")
+def get_dual_report_bundle(
+    project_id: int,
+    x_gemini_key: str | None = Header(default=None),
+    x_ai_provider: str = Header(default="auto"),
+    x_ai_endpoint: str = Header(default=""),
+    x_ai_model: str = Header(default=""),
+) -> dict:
+    with get_connection() as conn:
+        return _load_project_bundle(
+            conn,
+            project_id,
+            provider=x_ai_provider,
+            endpoint=x_ai_endpoint,
+            model=x_ai_model,
+            api_key=x_gemini_key or "",
+        )
+
+
+@router.get("/api/projects/{project_id}/report-pdf")
+def download_dual_report_pdf(project_id: int, kind: str = "creator") -> Response:
+    clean_kind = "producer" if kind.strip().lower() == "producer" else "creator"
+    with get_connection() as conn:
+        bundle = _load_project_bundle(conn, project_id)
+        pdf_bytes = generate_dual_report_pdf(clean_kind, bundle)
+        fname = f"dr_screenplay_{clean_kind}_report_p{project_id}.pdf"
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        )

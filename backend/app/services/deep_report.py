@@ -366,3 +366,192 @@ def get_sample_showcase_reports() -> list[dict]:
             "report": full,
         }
     ]
+
+
+def build_dual_report_bundle(
+    project: dict,
+    version: dict,
+    scenes: list[dict],
+    characters: list[dict],
+    *,
+    provider: str = "auto",
+    endpoint: str = "",
+    model: str = "",
+    api_key: str = "",
+    rag_context: str = "",
+) -> dict:
+    """Build both Creator Critic Report and Producer Pitch Report Card JSON payloads."""
+    from app.services.proofscript_ai import (
+        build_shooting_schedule,
+        generate_pitch_deck,
+        generate_story_mentor_report,
+    )
+
+    raw_text = version.get("raw_text", "")
+    base = generate_story_mentor_report(
+        raw_text,
+        scenes,
+        characters,
+        project,
+        provider=provider,
+        endpoint=endpoint,
+        model=model,
+        api_key=api_key,
+        rag_context=rag_context,
+    )
+    full = enrich_20_section_report(base, raw_text, scenes, characters, project)
+    lab = {
+        "box_office_tier": "Mid-Budget Breakout (3x-5x ROI potential)" if len(scenes) >= 3 else "Short / Festival Proof-of-Concept",
+        "ott_platforms": ["Prime Video", "Netflix India", "Theatrical Multiplex"],
+    }
+    pitch = generate_pitch_deck(project, scenes, characters, override_key=api_key or None)
+    schedule = build_shooting_schedule(scenes)
+
+    creator_report = {
+        "title": project.get("title", "Untitled"),
+        "version_label": f"v{version.get('version_number', 1)} ({version.get('revision_color', 'White')})",
+        "craft_score": full["craft_tier"]["craft_score"],
+        "structure_match": full["structure_match"],
+        "critic_verdict": full["critic_report"],
+        "strengths": full["strengths"],
+        "weak_spots_and_fixes": full["needs_work"],
+        "beat_coaching": full["beat_coaching"],
+        "scene_audit": full.get("scene_audit", []),
+        "add_on_suggestions": [
+            "Run CraftMind 'Scene Turn Audit' on scenes flagged 'needs_work' to sharpen the exit power shift.",
+            "Replace internal-state verbs ('feels', 'thinks') using CraftMind 'Visual Verbs'.",
+            "Check Character Presence Heatmap to ensure your foil/antagonist applies pressure in Act II.",
+        ],
+    }
+
+    producer_pitch = {
+        "movie_name": project.get("title", "Untitled"),
+        "director_writer": project.get("director") or "Registered Creator",
+        "version_label": f"v{version.get('version_number', 1)} ({version.get('revision_color', 'White')})",
+        "logline": pitch["logline"],
+        "synopsis": pitch["synopsis"],
+        "story_flow": [f"{a['act']} ({a['range']}): {a['summary']}" for a in full.get("act_structure", [])],
+        "basic_treatment": (
+            f"Visual & Directing Treatment: {pitch['visual_tone']} "
+            f"Grounded across {len(scenes)} scenes (~{schedule.get('total_days', 1)} estimated shoot day(s), {schedule.get('total_pages_label', '1 pg')})."
+        ),
+        "market_viability": {
+            "market_score": full["craft_tier"]["market_score"],
+            "tier": full["craft_tier"]["badge"],
+            "box_office_tier": lab["box_office_tier"],
+            "ott_platforms": lab["ott_platforms"],
+            "comparables": full.get("comparables", []),
+            "cinema_dna": full.get("cinema_dna", []),
+        },
+        "ai_endorsement": {
+            "what_is_strong": [s["area"] + " - " + s["detail"] for s in full["strengths"][:3]],
+            "what_feels_fresh": full["conflict_ecosystem"]["ticking_clock"],
+            "audience_reach": full["critic_report"]["audience_hook"],
+            "readiness_pct": full.get("investment", {}).get("readiness", 84),
+        },
+    }
+
+    return {"creator_report": creator_report, "producer_pitch": producer_pitch}
+
+
+def generate_dual_report_pdf(kind: str, bundle: dict) -> bytes:
+    """Generate downloadable PDF for either 'creator' (Critic Report) or 'producer' (Pitch Report Card)."""
+    from fpdf import FPDF
+
+    def _lat(s: str) -> str:
+        return (
+            str(s)
+            .replace("\u2014", "-")
+            .replace("\u2013", "-")
+            .replace("\u2018", "'")
+            .replace("\u2019", "'")
+            .replace("\u201c", '"')
+            .replace("\u201d", '"')
+            .encode("latin-1", errors="replace")
+            .decode("latin-1")
+        )
+
+    pdf = FPDF(orientation="P", unit="in", format="Letter")
+    pdf.set_margins(0.75, 0.75, 0.75)
+    pdf.set_auto_page_break(auto=True, margin=0.75)
+    pdf.add_page()
+
+    def _heading(text: str) -> None:
+        pdf.ln(0.12)
+        pdf.set_font("Helvetica", "B", 12)
+        pdf.set_text_color(180, 120, 20)
+        pdf.cell(0, 0.28, _lat(text), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_text_color(30, 30, 30)
+        pdf.set_font("Helvetica", "", 10)
+
+    def _para(text: str) -> None:
+        pdf.multi_cell(0, 0.2, _lat(text))
+        pdf.ln(0.06)
+
+    if kind == "producer":
+        p = bundle["producer_pitch"]
+        pdf.set_font("Helvetica", "B", 18)
+        pdf.set_text_color(20, 20, 20)
+        pdf.cell(0, 0.35, _lat(f"PRODUCER PITCH REPORT CARD: {p['movie_name']}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 10)
+        pdf.set_text_color(90, 90, 90)
+        pdf.cell(0, 0.22, _lat(f"Creator: {p['director_writer']} | Draft: {p['version_label']} | Dr.Screenplay"), new_x="LMARGIN", new_y="NEXT")
+
+        _heading("1. LOGLINE")
+        _para(p["logline"])
+
+        _heading("2. SYNOPSIS")
+        _para(p["synopsis"])
+
+        _heading("3. STORY FLOW (ACT STRUCTURE)")
+        for item in p["story_flow"]:
+            _para(f"- {item}")
+
+        _heading("4. BASIC VISUAL & PRODUCTION TREATMENT")
+        _para(p["basic_treatment"])
+
+        _heading("5. MARKET & AUDIENCE VIABILITY")
+        mv = p["market_viability"]
+        _para(f"Market Score: {mv['market_score']}/100 ({mv['tier']}) | ROI Tier: {mv['box_office_tier']}")
+        _para(f"Target Platforms: {', '.join(mv['ott_platforms'])}")
+        _para("Comparables: " + ", ".join(c["title"] for c in mv["comparables"]))
+
+        _heading("6. AI PRODUCER REPORT CARD (STRENGTHS, FRESHNESS & AUDIENCE PULL)")
+        ai = p["ai_endorsement"]
+        _para(f"Packaging Readiness: {ai['readiness_pct']}%")
+        for st in ai["what_is_strong"]:
+            _para(f"+ Strong: {st}")
+        _para(f"+ Fresh Hook: {ai['what_feels_fresh']}")
+        _para(f"+ Audience Pull: {ai['audience_reach']}")
+    else:
+        c = bundle["creator_report"]
+        pdf.set_font("Helvetica", "B", 18)
+        pdf.set_text_color(20, 20, 20)
+        pdf.cell(0, 0.35, _lat(f"CREATOR CRITIC REPORT: {c['title']}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 10)
+        pdf.set_text_color(90, 90, 90)
+        pdf.cell(0, 0.22, _lat(f"Draft: {c['version_label']} | Craft Score: {c['craft_score']}/100 | Dr.Screenplay"), new_x="LMARGIN", new_y="NEXT")
+
+        _heading("1. CINE CRITIC VERDICT")
+        _para(f"{c['critic_verdict']['headline']} ({c['critic_verdict']['verdict_stars']})")
+        _para(c["critic_verdict"]["review_body"])
+
+        _heading("2. STRUCTURE MATCH & ELEVATION")
+        _para(f"Closest Match: {c['structure_match']['framework']} ({c['structure_match']['match_pct']}%)")
+        _para(c["structure_match"]["why"])
+        for tip in c["structure_match"]["how_to_elevate"]:
+            _para(f"- {tip}")
+
+        _heading("3. WHAT IS WORKING (STRENGTHS)")
+        for st in c["strengths"]:
+            _para(f"+ {st['area']}: {st['detail']}")
+
+        _heading("4. WEAK SPOTS & HOW TO FIX THEM")
+        for nw in c["weak_spots_and_fixes"]:
+            _para(f"! {nw['area']}: {nw['finding']} -> Fix: {nw['how_to_fix']}")
+
+        _heading("5. ADD-ON WRITER SUGGESTIONS")
+        for sug in c["add_on_suggestions"]:
+            _para(f"* {sug}")
+
+    return bytes(pdf.output())

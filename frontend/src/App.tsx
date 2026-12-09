@@ -44,8 +44,9 @@ import { ProofScriptAnalyzer } from "./components/ProofScriptAnalyzer";
 import { VisualBibleView } from "./components/VisualBibleView";
 import { AiStudioDrawer } from "./components/AiStudioDrawer";
 import { AuthModal } from "./components/AuthModal";
+import { ReportsView } from "./components/ReportsView";
 
-type TabId = "scriptation" | "writer" | "proofscript" | "bible" | "versions" | "optics3d" | "shotlist";
+type TabId = "scriptation" | "writer" | "proofscript" | "reports" | "bible" | "versions" | "optics3d" | "shotlist";
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -154,6 +155,7 @@ export function App() {
     { id: "scriptation", label: t("tabs.scriptation"), Icon: FileText },
     { id: "writer", label: t("tabs.writer"), Icon: PenLine },
     { id: "proofscript", label: t("tabs.proofscript"), Icon: Sparkles },
+    { id: "reports", label: t("tabs.reports"), Icon: ListChecks },
     { id: "bible", label: t("tabs.bible"), Icon: BookMarked },
     { id: "optics3d", label: t("tabs.optics3d"), Icon: Aperture },
     { id: "versions", label: t("tabs.versions"), Icon: GitBranch },
@@ -439,6 +441,8 @@ export function App() {
             {activeTab === "proofscript" && (
               <ProofScriptAnalyzer projectId={activeProjectId} version={versionDetail.version} />
             )}
+
+            {activeTab === "reports" && <ReportsView projectId={activeProjectId} />}
 
             {activeTab === "bible" && (
               <VisualBibleView projectId={activeProjectId} scenes={versionDetail.scenes} onSetLock={onSetLock} />
