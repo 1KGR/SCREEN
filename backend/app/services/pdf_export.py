@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from fpdf import FPDF
+
+_TAMIL_FONT_PATH = Path(__file__).resolve().parents[1] / "fonts" / "NotoSansTamil-Regular.ttf"
 
 
 def _safe_latin1(text: str) -> str:
@@ -11,10 +14,29 @@ def _safe_latin1(text: str) -> str:
     return text.encode("latin-1", errors="replace").decode("latin-1")
 
 
+def _safe_script_text(text: str, tamil_enabled: bool) -> str:
+    """Preserve Latin-1 + Tamil Unicode when NotoSansTamil is loaded; strip unsupported glyphs."""
+    if not tamil_enabled:
+        return _safe_latin1(text)
+    out = []
+    for ch in text:
+        code = ord(ch)
+        if code <= 0xFF or (0x0B80 <= code <= 0x0BFF):
+            out.append(ch)
+        else:
+            out.append(" ")
+    return "".join(out)
+
+
 class _ScreenplayPDF(FPDF):
     def __init__(self, watermark: str = "") -> None:
         super().__init__(orientation="P", unit="in", format="Letter")
         self.watermark_text = watermark.strip()
+        self.tamil_enabled = False
+        if _TAMIL_FONT_PATH.exists():
+            self.add_font("NotoTamil", "", str(_TAMIL_FONT_PATH))
+            self.set_fallback_fonts(["NotoTamil"])
+            self.tamil_enabled = True
         self.set_margins(1.5, 1.0, 1.0)
         self.set_auto_page_break(auto=True, margin=1.0)
 
@@ -76,7 +98,10 @@ def generate_screenplay_pdf_bytes(
             pdf.ln(0.18)
             continue
 
-        safe = _safe_latin1(line)
+        safe = _safe_script_text(line, pdf.tamil_enabled)
+        has_tamil = pdf.tamil_enabled and any(0x0B80 <= ord(ch) <= 0x0BFF for ch in safe)
+        if has_tamil:
+            pdf.set_font("NotoTamil", "", 12)
         is_heading = bool(re.match(r"^(?:[0-9]+[A-Za-z]?\s+)?(?:INT\.?/EXT\.?|I/E\.?|INT\.?|EXT\.?)\b", line, re.IGNORECASE))
         is_transition = line.isupper() and line.endswith("TO:")
         is_char = (
@@ -91,7 +116,8 @@ def generate_screenplay_pdf_bytes(
         if is_heading:
             in_dialogue = False
             pdf.ln(0.1)
-            pdf.set_font("Courier", "B", 12)
+            if not has_tamil:
+                pdf.set_font("Courier", "B", 12)
             pdf.set_x(1.5)
             pdf.multi_cell(6.0, 0.2, safe.upper())
             pdf.set_font("Courier", "", 12)
@@ -114,5 +140,8 @@ def generate_screenplay_pdf_bytes(
             in_dialogue = False
             pdf.set_x(1.5)
             pdf.multi_cell(6.0, 0.2, safe)
+
+        if has_tamil:
+            pdf.set_font("Courier", "", 12)
 
     return bytes(pdf.output())

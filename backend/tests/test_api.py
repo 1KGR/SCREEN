@@ -704,6 +704,31 @@ def test_writing_streak_story_bible_engine_status_and_production_binder():
         assert arena.status_code == 200
         assert arena.json()["take_a"]["text"] and arena.json()["take_b"]["text"]
 
+        # 6. Tamil Unicode PDF + Shoot Budget + WebSocket Co-Writing Room
+        tamil_ver = client.post(
+            f"/api/projects/{pid}/versions",
+            json={
+                "raw_text": "1 INT. TEA STALL - NIGHT\n\nARJUN\nமழை பெய்யுது!\n",
+                "label": "Tamil Unicode Draft",
+            },
+        )
+        assert tamil_ver.status_code == 201
+        tvid = tamil_ver.json()["version"]["id"]
+        tamil_pdf = client.get(f"/api/versions/{tvid}/export-pdf")
+        assert tamil_pdf.status_code == 200 and tamil_pdf.content[:4] == b"%PDF"
+
+        budget = client.get(f"/api/versions/{tvid}/budget-estimate?tier=indie")
+        assert budget.status_code == 200 and budget.json()["total_inr"] > 0 and len(budget.json()["line_items"]) == 6
+
+        with client.websocket_connect(f"/ws/cowrite/{pid}") as ws1:
+            msg1 = ws1.receive_json()
+            assert msg1["type"] == "peers" and msg1["peers"] == 1
+            with client.websocket_connect(f"/ws/cowrite/{pid}") as ws2:
+                _ = ws2.receive_json()
+                ws1.send_json({"type": "edit", "sender": "A", "text": "INT. HARBOR - NIGHT"})
+                synced = ws2.receive_json()
+                assert synced["type"] == "sync" and "HARBOR" in synced["text"]
+
 
 
 

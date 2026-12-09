@@ -542,6 +542,22 @@ export const api = {
       headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
       body: JSON.stringify(payload),
     }),
+
+  getShootBudget: (versionId: number, tier: "indie" | "mid" | "studio" = "mid") =>
+    req<{
+      version_id: number;
+      tier: string;
+      tier_label: string;
+      shoot_days: number;
+      scene_count: number;
+      night_scenes: number;
+      ext_scenes: number;
+      unique_locations: number;
+      total_inr: number;
+      total_usd: number;
+      line_items: Array<{ category: string; amount_inr: number; notes: string }>;
+      tips: string[];
+    }>(`/api/versions/${versionId}/budget-estimate?tier=${encodeURIComponent(tier)}`),
 };
 
 export interface DualReportBundle {

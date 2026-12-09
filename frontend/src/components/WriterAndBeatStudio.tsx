@@ -19,6 +19,8 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  Users,
+  Wallet,
   Wand2,
   X,
 } from "lucide-react";
@@ -64,7 +66,13 @@ const BREAKDOWN_CATEGORIES: Array<{ name: string; color: string }> = [
 
 export function WriterAndBeatStudio({ projectId, version, scenes, characters, geminiKey, weakSpotTask, onClearWeakSpot, onRefresh, onSetLock }: Props) {
   const { t } = useTranslation();
-  const [subTab, setSubTab] = useState<"writer" | "beats" | "bible" | "breakdown" | "schedule">("writer");
+  const [subTab, setSubTab] = useState<"writer" | "beats" | "bible" | "breakdown" | "schedule" | "budget">("writer");
+  const [budgetTier, setBudgetTier] = useState<"indie" | "mid" | "studio">("mid");
+  const [budgetData, setBudgetData] = useState<Awaited<ReturnType<typeof api.getShootBudget>> | null>(null);
+  const [cowriteLive, setCowriteLive] = useState(false);
+  const [cowritePeers, setCowritePeers] = useState(1);
+  const cowriteWsRef = useRef<WebSocket | null>(null);
+  const cowriteSuppressRef = useRef(false);
   const [bibleLogline, setBibleLogline] = useState("");
   const [bibleSynopsis, setBibleSynopsis] = useState("");
   const [bibleNotes, setBibleNotes] = useState("");
@@ -148,6 +156,48 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
     }, 500);
     return () => window.clearTimeout(id);
   }, [scriptText, version.raw_text, draftStorageKey]);
+
+  useEffect(() => {
+    if (!cowriteLive) {
+      cowriteWsRef.current?.close();
+      cowriteWsRef.current = null;
+      setCowritePeers(1);
+      return;
+    }
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${proto}//${window.location.host}/ws/cowrite/${projectId}`);
+    cowriteWsRef.current = ws;
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (typeof msg.peers === "number") setCowritePeers(msg.peers);
+        if (msg.type === "sync" && typeof msg.text === "string") {
+          cowriteSuppressRef.current = true;
+          setScriptText(msg.text);
+        }
+      } catch {
+        // ignore malformed frames
+      }
+    };
+    return () => {
+      ws.close();
+      cowriteWsRef.current = null;
+    };
+  }, [cowriteLive, projectId]);
+
+  useEffect(() => {
+    if (!cowriteLive || !cowriteWsRef.current || cowriteWsRef.current.readyState !== WebSocket.OPEN) return;
+    if (cowriteSuppressRef.current) {
+      cowriteSuppressRef.current = false;
+      return;
+    }
+    const id = window.setTimeout(() => {
+      if (cowriteWsRef.current?.readyState === WebSocket.OPEN) {
+        cowriteWsRef.current.send(JSON.stringify({ type: "edit", sender: "Studio Writer", text: scriptText }));
+      }
+    }, 180);
+    return () => window.clearTimeout(id);
+  }, [scriptText, cowriteLive]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -395,6 +445,7 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               ["bible", "Story Bible", BookOpen],
               ["breakdown", t("writer.tabBreakdown"), Tag],
               ["schedule", t("writer.tabSchedule"), CalendarDays],
+              ["budget", "Shoot Budget", Wallet],
             ] as const
           ).map(([id, label, Icon]) => (
             <button
@@ -402,6 +453,9 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               type="button"
               onClick={() => {
                 setSubTab(id);
+                if (id === "budget") {
+                  api.getShootBudget(version.id, budgetTier).then(setBudgetData).catch(() => {});
+                }
                 if (id === "bible") {
                   api.getStoryBible(projectId).then((b) => {
                     setBibleLogline(b.logline ?? "");
@@ -497,6 +551,19 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               >
                 {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                 {focusMode ? "Exit Focus" : "Focus Mode"}
+              </button>
+              <button
+                type="button"
+                aria-label="Co-Write Live"
+                onClick={() => setCowriteLive((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold ${
+                  cowriteLive
+                    ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
+                    : "border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                {cowriteLive ? `Live Room (${cowritePeers})` : "Co-Write Live"}
               </button>
               <button
                 type="button"
@@ -1501,6 +1568,104 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* 6. SHOOT BUDGET & COST ESTIMATOR */}
+      {subTab === "budget" && (
+        <div className="space-y-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+            <div>
+              <h3 className="text-base font-bold">Shoot Budget &amp; Cost Estimator</h3>
+              <p className="text-[var(--text-muted)]">
+                Auto-calculated from {scenes.length} scene(s), day/night split, unique locations, and Breakdown tags.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  ["indie", "Indie Micro"],
+                  ["mid", "Mid-Budget"],
+                  ["studio", "Studio / Pan-Indian"],
+                ] as const
+              ).map(([tierId, tierLabel]) => (
+                <button
+                  key={tierId}
+                  type="button"
+                  onClick={() => {
+                    setBudgetTier(tierId);
+                    api.getShootBudget(version.id, tierId).then(setBudgetData).catch(() => {});
+                  }}
+                  className={`rounded-lg px-3 py-1.5 font-semibold ${
+                    budgetTier === tierId
+                      ? "pc-btn-primary"
+                      : "border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {tierLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {budgetData && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Estimated Total (INR)</span>
+                  <p className="mt-1 font-display text-xl font-bold text-[var(--accent-amber)]">
+                    ₹{budgetData.total_inr.toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Estimated Total (USD)</span>
+                  <p className="mt-1 font-display text-xl font-bold text-[var(--accent-sky)]">
+                    ${budgetData.total_usd.toLocaleString("en-US")}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Shoot Days</span>
+                  <p className="mt-1 font-display text-xl font-bold text-[var(--text-primary)]">
+                    {budgetData.shoot_days} day(s)
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Night / Locations</span>
+                  <p className="mt-1 font-display text-xl font-bold text-[var(--accent-teal)]">
+                    {budgetData.night_scenes}N · {budgetData.unique_locations} Locs
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                <h4 className="mb-3 font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Department Line Items — {budgetData.tier_label}
+                </h4>
+                <div className="divide-y divide-[var(--border-subtle)]">
+                  {budgetData.line_items.map((item) => (
+                    <div key={item.category} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                      <div>
+                        <p className="font-semibold text-[var(--text-primary)]">{item.category}</p>
+                        <p className="text-[11px] text-[var(--text-muted)]">{item.notes}</p>
+                      </div>
+                      <span className="font-mono text-sm font-bold text-[var(--accent-amber)]">
+                        ₹{item.amount_inr.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                <h4 className="mb-2 font-bold uppercase tracking-wider text-[var(--text-muted)]">Producer Cost-Optimization Tips</h4>
+                <ul className="space-y-1 text-[var(--text-secondary)]">
+                  {budgetData.tips.map((tip, i) => (
+                    <li key={i}>• {tip}</li>
+                  ))}
+                </ul>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

@@ -5,13 +5,15 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import math
 import os
 import secrets
 import time
 import zipfile
+from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import Response
 from fpdf import FPDF
 from pydantic import BaseModel
@@ -636,4 +638,127 @@ def run_model_arena(
         "memory_applied": mem,
         "take_a": {"label": "Take A (Local-First)", "engine": ollama_eng, "latency_ms": lat_a, "text": ollama_out},
         "take_b": {"label": "Take B (Subtext / Cloud)", "engine": gem_eng, "latency_ms": lat_b, "text": gem_out},
+    }
+
+
+_COWRITE_ROOMS: dict[int, set[WebSocket]] = defaultdict(set)
+
+
+@router.websocket("/ws/cowrite/{project_id}")
+async def cowrite_room(websocket: WebSocket, project_id: int) -> None:
+    await websocket.accept()
+    room = _COWRITE_ROOMS[project_id]
+    room.add(websocket)
+
+    async def _broadcast(payload: dict, skip: WebSocket | None = None) -> None:
+        dead: list[WebSocket] = []
+        for ws in list(room):
+            if ws is skip:
+                continue
+            try:
+                await ws.send_json(payload)
+            except Exception:
+                dead.append(ws)
+        for ws in dead:
+            room.discard(ws)
+
+    await _broadcast({"type": "peers", "peers": len(room)})
+    try:
+        while True:
+            data = await websocket.receive_json()
+            if isinstance(data, dict) and data.get("type") == "edit":
+                await _broadcast(
+                    {
+                        "type": "sync",
+                        "sender": str(data.get("sender", "Co-Writer")),
+                        "text": str(data.get("text", "")),
+                        "peers": len(room),
+                    },
+                    skip=websocket,
+                )
+    except WebSocketDisconnect:
+        room.discard(websocket)
+        await _broadcast({"type": "peers", "peers": len(room)})
+
+
+@router.get("/api/versions/{version_id}/budget-estimate")
+def estimate_shoot_budget(version_id: int, tier: str = "mid") -> dict:
+    with get_connection() as conn:
+        ver = conn.execute(
+            "SELECT id, project_id, version_number FROM screenplay_versions WHERE id = ?",
+            (version_id,),
+        ).fetchone()
+        if not ver:
+            raise HTTPException(status_code=404, detail="Version not found")
+        scenes = conn.execute(
+            "SELECT int_ext, location, time_of_day FROM scenes WHERE version_id = ?",
+            (version_id,),
+        ).fetchall()
+        elems = conn.execute(
+            "SELECT category FROM breakdown_elements WHERE version_id = ?",
+            (version_id,),
+        ).fetchall()
+
+    scene_count = max(1, len(scenes))
+    shoot_days = max(1, math.ceil(scene_count / 4))
+    night_scenes = sum(1 for s in scenes if "NIGHT" in (s["time_of_day"] or "").upper())
+    ext_scenes = sum(1 for s in scenes if "EXT" in (s["int_ext"] or "").upper())
+    unique_locs = len({(s["location"] or "").strip().upper() for s in scenes if (s["location"] or "").strip()}) or 1
+
+    cat_counts = defaultdict(int)
+    for e in elems:
+        cat_counts[e["category"]] += 1
+
+    vfx_count = cat_counts.get("VFX / Rain / Weather", 0)
+    stunt_count = cat_counts.get("Stunts / Action", 0)
+    vehicle_count = cat_counts.get("Vehicles", 0)
+
+    tier_norm = tier.strip().lower()
+    if tier_norm == "indie":
+        day_rate_inr, label = 180000, "Indie Micro-Budget"
+    elif tier_norm == "studio":
+        day_rate_inr, label = 1400000, "Studio / Pan-Indian Scale"
+    else:
+        day_rate_inr, label = 550000, "Mid-Budget Theatrical"
+
+    cast_crew = shoot_days * int(day_rate_inr * 0.45)
+    camera_grip = shoot_days * int(day_rate_inr * 0.22) + (night_scenes * 35000)
+    locations_art = (unique_locs * int(day_rate_inr * 0.14)) + (ext_scenes * 25000)
+    vfx_stunts = (vfx_count * 45000) + (stunt_count * 60000) + (vehicle_count * 25000)
+    post_sound = max(150000, int((cast_crew + camera_grip) * 0.18))
+    subtotal = cast_crew + camera_grip + locations_art + vfx_stunts + post_sound
+    contingency = int(subtotal * 0.10)
+    total_inr = subtotal + contingency
+    total_usd = round(total_inr / 84.0)
+
+    tips = []
+    if night_scenes > scene_count * 0.4:
+        tips.append("High night-shoot ratio (>40%): batch night exteriors to save lighting generator & overtime costs.")
+    if unique_locs > 6:
+        tips.append(f"{unique_locs} unique locations detected: look-alike interiors at 1 hub can cut company moves.")
+    if vfx_count + stunt_count == 0:
+        tips.append("Tag VFX/Stunts/Vehicles in Breakdown Stripboard for sharper line-item accuracy.")
+    if not tips:
+        tips.append("Balanced location & day/night spread for efficient multi-scene shoot blocks.")
+
+    return {
+        "version_id": version_id,
+        "tier": tier_norm,
+        "tier_label": label,
+        "shoot_days": shoot_days,
+        "scene_count": scene_count,
+        "night_scenes": night_scenes,
+        "ext_scenes": ext_scenes,
+        "unique_locations": unique_locs,
+        "total_inr": total_inr,
+        "total_usd": total_usd,
+        "line_items": [
+            {"category": "Cast & Principal Crew", "amount_inr": cast_crew, "notes": f"{shoot_days} shoot day(s)"},
+            {"category": "Camera, Optics & Night Lighting", "amount_inr": camera_grip, "notes": f"{night_scenes} night scene(s)"},
+            {"category": "Locations, Permits & Art Dept", "amount_inr": locations_art, "notes": f"{unique_locs} unique location(s)"},
+            {"category": "VFX, Stunts & Picture Vehicles", "amount_inr": vfx_stunts, "notes": f"{vfx_count} VFX · {stunt_count} Stunts · {vehicle_count} Vehicles"},
+            {"category": "Editorial, DI & Sound Mix", "amount_inr": post_sound, "notes": "Post-production & deliverables"},
+            {"category": "Contingency (10%)", "amount_inr": contingency, "notes": "Weather / schedule buffer"},
+        ],
+        "tips": tips,
     }
