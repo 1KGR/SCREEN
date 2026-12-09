@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Bookmark, Lock, StickyNote, X } from "lucide-react";
 import { REVISION_COLOR_HEX } from "../../lib/optics";
 import type { AnnotationItem, SceneItem, ScreenplayVersion } from "../../lib/types";
@@ -84,8 +84,17 @@ export function ScriptPaperCanvas({
   onRemoveObjectAt,
 }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const canvasRootRef = useRef<HTMLDivElement | null>(null);
   const [drawingObj, setDrawingObj] = useState<PageAnnotationObject | null>(null);
   const [openStickyId, setOpenStickyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (rehearsalLineIdx === null || !canvasRootRef.current) return;
+    const activeEl = canvasRootRef.current.querySelector('[data-rehearsal-active="true"]');
+    if (activeEl && typeof activeEl.scrollIntoView === "function") {
+      activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [rehearsalLineIdx]);
 
   const paper = PAPER_STYLES[appearance];
   const revHex = REVISION_COLOR_HEX[version.revision_color] ?? "#f8fafc";
@@ -342,7 +351,7 @@ export function ScriptPaperCanvas({
         </h2>
 
         {/* Formatted Screenplay Lines */}
-        <div className="font-screenplay space-y-1 text-[13.5px] leading-[1.55]">
+        <div ref={canvasRootRef} className="font-screenplay space-y-1 text-[13.5px] leading-[1.55]">
           {lines.map(({ raw, trimmed, idx, isCue, isParen, isTrans, isDialogue, isCharMatch }) => {
             const matchedNote = textAnnotations.find(
               (a) => a.anchor_text && trimmed && trimmed.toLowerCase().includes(a.anchor_text.trim().toLowerCase()),
@@ -352,6 +361,7 @@ export function ScriptPaperCanvas({
             return (
               <div
                 key={idx}
+                data-rehearsal-active={isSpeaking ? "true" : undefined}
                 onClick={() => trimmed && activeTool === "select" && onSelectLineAnchor(trimmed, idx)}
                 className={`relative rounded px-1 transition ${
                   isCue

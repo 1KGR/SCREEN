@@ -672,6 +672,19 @@ def test_writing_streak_story_bible_engine_status_and_production_binder():
         binder = client.get(f"/api/projects/{pid}/production-binder.zip")
         assert binder.status_code == 200 and binder.content[:2] == b"PK"
 
+        # 4. Beat reorder + Beats-to-Script + Shareable Pitch Link
+        beat_ids = [b["id"] for b in seven_beats.json()]
+        reordered = client.post(f"/api/projects/{pid}/beats/reorder", json={"beat_ids": list(reversed(beat_ids))})
+        assert reordered.status_code == 200 and reordered.json()[0]["id"] == beat_ids[-1]
+
+        converted = client.post(f"/api/projects/{pid}/beats/to-script")
+        assert converted.status_code == 200 and converted.json()["scenes_count"] == 7
+
+        share = client.post(f"/api/projects/{pid}/share-link")
+        assert share.status_code == 200 and share.json()["token"]
+        shared_view = client.get(f"/api/share/{share.json()['token']}")
+        assert shared_view.status_code == 200 and shared_view.json()["project"]["id"] == pid
+
 
 
 

@@ -66,6 +66,9 @@ export function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [hubTool, setHubTool] = useState<HubToolTab>(null);
   const [workOnWeakSpot, setWorkOnWeakSpot] = useState<{ area: string; finding: string; fix: string } | null>(null);
+  const [shareToken, setShareToken] = useState<string | null>(() => new URLSearchParams(window.location.search).get("share"));
+  const [sharedPitch, setSharedPitch] = useState<Awaited<ReturnType<typeof api.getSharedPitch>> | null>(null);
+  const [shareError, setShareError] = useState("");
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
     try {
       const raw = localStorage.getItem("drscreenplay_user");
@@ -96,6 +99,14 @@ export function App() {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("papercraft_theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (!shareToken) return;
+    api
+      .getSharedPitch(shareToken)
+      .then(setSharedPitch)
+      .catch(() => setShareError("Shared pitch link not found or expired."));
+  }, [shareToken]);
 
   const refreshHub = useCallback(async () => {
     const list = await api.listProjects();
@@ -151,6 +162,81 @@ export function App() {
   }
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
+
+  if (shareToken) {
+    return (
+      <div className="min-h-screen bg-[var(--bg-canvas)] px-4 py-8 text-[var(--text-primary)]">
+        <div className="mx-auto max-w-4xl space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-amber)]">
+                DR.SCREENPLAY · READ-ONLY PRODUCER PITCH REVIEW
+              </span>
+              <h1 className="font-cinema mt-1 text-3xl font-bold">
+                {sharedPitch ? sharedPitch.project.title : "Loading Pitch..."}
+              </h1>
+              {sharedPitch && (
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  Director / Writer: {sharedPitch.project.director || "Studio Draft"} · v{sharedPitch.version.version_number} ({sharedPitch.version.revision_color})
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                window.history.replaceState({}, "", window.location.pathname);
+                setShareToken(null);
+              }}
+              className="pc-btn-primary rounded-full px-4 py-2 text-xs font-semibold"
+            >
+              Open Dr.Screenplay Studio
+            </button>
+          </div>
+
+          {shareError && (
+            <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-xs text-red-300">{shareError}</div>
+          )}
+
+          {sharedPitch && (
+            <>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Craft Score</span>
+                  <p className="mt-1 font-display text-2xl font-bold text-[var(--accent-amber)]">{sharedPitch.creator_score}/100</p>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:col-span-2">
+                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Logline</span>
+                  <p className="mt-1 text-sm text-[var(--text-primary)]">{sharedPitch.producer_pitch.logline || sharedPitch.project.logline}</p>
+                </div>
+              </div>
+
+              {sharedPitch.synopsis && (
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+                  <h2 className="mb-1.5 font-bold uppercase tracking-wider text-[var(--text-muted)]">Synopsis</h2>
+                  <p className="leading-relaxed text-[var(--text-secondary)]">{sharedPitch.synopsis}</p>
+                </div>
+              )}
+
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+                <h2 className="mb-2 font-bold uppercase tracking-wider text-[var(--text-muted)]">Producer Pitch Highlights</h2>
+                <p className="text-[var(--text-secondary)]">{sharedPitch.producer_pitch.basic_treatment}</p>
+                <p className="mt-2 text-[var(--accent-sky)]">
+                  Market Tier: {sharedPitch.producer_pitch.market_viability.tier} · {sharedPitch.producer_pitch.market_viability.box_office_tier}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-script)] p-5">
+                <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Script Preview</h2>
+                <pre className="font-screenplay whitespace-pre-wrap text-xs leading-relaxed text-[var(--text-primary)]">
+                  {sharedPitch.script_preview}
+                </pre>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const studioNav: Array<{ id: TabId; label: string; Icon: typeof FileText }> = [
     { id: "scriptation", label: t("tabs.scriptation"), Icon: FileText },

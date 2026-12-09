@@ -6,6 +6,7 @@ import csv
 import hashlib
 import io
 import os
+import secrets
 import time
 import zipfile
 from datetime import date, datetime, timedelta, timezone
@@ -408,3 +409,115 @@ def download_production_binder_zip(
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="dr-screenplay-binder-{project_id}.zip"'},
     )
+
+
+class BeatsReorderIn(BaseModel):
+    beat_ids: list[int]
+
+
+@router.post("/api/projects/{project_id}/beats/reorder")
+def reorder_beats(project_id: int, payload: BeatsReorderIn) -> list[dict]:
+    with get_connection() as conn:
+        for idx, bid in enumerate(payload.beat_ids, start=1):
+            conn.execute(
+                "UPDATE beat_cards SET sort_order = ? WHERE id = ? AND project_id = ?",
+                (idx, bid, project_id),
+            )
+        rows = conn.execute(
+            "SELECT * FROM beat_cards WHERE project_id = ? ORDER BY sort_order, id",
+            (project_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+@router.post("/api/projects/{project_id}/beats/to-script")
+def convert_beats_to_script(project_id: int) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id, title FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        beats = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM beat_cards WHERE project_id = ? ORDER BY sort_order, id",
+                (project_id,),
+            ).fetchall()
+        ]
+        if not beats:
+            raise HTTPException(status_code=400, detail="Generate or add beat cards first")
+
+        chars = [
+            r["name"]
+            for r in conn.execute("SELECT name FROM characters WHERE project_id = ? ORDER BY name LIMIT 4", (project_id,)).fetchall()
+        ]
+        lead = chars[0] if chars else "PROTAGONIST"
+        foil = chars[1] if len(chars) > 1 else "ALLY"
+
+        blocks = [f"Title: {proj['title'].upper()}\nCredit: Written with StoryCanvas\n"]
+        for idx, b in enumerate(beats, start=1):
+            tod = "NIGHT" if idx % 2 == 0 else "DAY"
+            loc = b["title"].upper().replace(":", "").strip()[:36] or f"BEAT {idx} ARENA"
+            speaker = lead if idx % 2 == 1 else foil
+            blocks.append(
+                f"{idx} INT. {loc} - {tod}\n"
+                f"[{b['act_label']} · {b['beat_type']}] {b['summary']}\n\n"
+                f"{speaker}\n"
+                f"(measured)\n"
+                f"Everything hinges on what happens next.\n"
+            )
+        raw_text = "\n".join(blocks).strip() + "\n"
+        return {"raw_text": raw_text, "scenes_count": len(beats)}
+
+
+@router.post("/api/projects/{project_id}/share-link")
+def create_pitch_share_link(project_id: int) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        existing = conn.execute(
+            "SELECT token FROM pitch_shares WHERE project_id = ? ORDER BY created_at DESC LIMIT 1",
+            (project_id,),
+        ).fetchone()
+        token = existing["token"] if existing else secrets.token_urlsafe(10)
+        if not existing:
+            conn.execute(
+                "INSERT INTO pitch_shares (token, project_id) VALUES (?, ?)",
+                (token, project_id),
+            )
+        return {"token": token, "share_path": f"?share={token}"}
+
+
+@router.get("/api/share/{token}")
+def get_shared_pitch(token: str) -> dict:
+    with get_connection() as conn:
+        row = conn.execute("SELECT project_id, created_at FROM pitch_shares WHERE token = ?", (token,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Share link not found or expired")
+        pid = int(row["project_id"])
+        proj = conn.execute("SELECT id, title, director, logline, language FROM projects WHERE id = ?", (pid,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        ver = conn.execute(
+            "SELECT id, version_number, revision_color, raw_text FROM screenplay_versions WHERE project_id = ? ORDER BY is_current DESC, version_number DESC LIMIT 1",
+            (pid,),
+        ).fetchone()
+        bible = conn.execute(
+            "SELECT logline, synopsis, writers_notes FROM story_bibles WHERE project_id = ?",
+            (pid,),
+        ).fetchone()
+        bundle = _load_project_bundle(conn, pid)
+        preview_lines = (ver["raw_text"] if ver else "").splitlines()[:40]
+        return {
+            "token": token,
+            "shared_at": row["created_at"],
+            "project": dict(proj),
+            "version": {
+                "version_number": ver["version_number"] if ver else 1,
+                "revision_color": ver["revision_color"] if ver else "White",
+            },
+            "synopsis": bible["synopsis"] if bible else "",
+            "producer_pitch": bundle["producer_pitch"],
+            "creator_score": bundle["creator_report"]["craft_score"],
+            "script_preview": "\n".join(preview_lines),
+        }

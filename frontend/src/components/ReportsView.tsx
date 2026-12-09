@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, Briefcase, CheckCircle2, FileDown, Sparkles, Wrench } from "lucide-react";
+import { Award, Briefcase, Check, CheckCircle2, FileDown, Share2, Sparkles, Wrench } from "lucide-react";
 import { api, type DualReportBundle } from "../lib/api";
 
 interface Props {
@@ -11,6 +11,8 @@ export function ReportsView({ projectId, onWorkOnWeakSpot }: Props) {
   const [kind, setKind] = useState<"creator" | "producer">("creator");
   const [bundle, setBundle] = useState<DualReportBundle | null>(null);
   const [busy, setBusy] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
+  const [shareCopied, setShareCopied] = useState(false);
 
   async function loadBundle() {
     setBusy(true);
@@ -77,8 +79,35 @@ export function ReportsView({ projectId, onWorkOnWeakSpot }: Props) {
             <FileDown className="h-3.5 w-3.5" />
             Download {kind === "creator" ? "Creator" : "Producer"} PDF
           </a>
+
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await api.createPitchShareLink(projectId);
+              const full = `${window.location.origin}/${res.share_path}`;
+              setShareUrl(full);
+              navigator.clipboard?.writeText(full);
+              setShareCopied(true);
+              setTimeout(() => setShareCopied(false), 2500);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold hover:border-[var(--accent-amber)]"
+          >
+            {shareCopied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Share2 className="h-3.5 w-3.5 text-[var(--accent-sky)]" />}
+            {shareCopied ? "Pitch Link Copied!" : "Share Pitch Link"}
+          </button>
         </div>
       </div>
+
+      {shareUrl && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent-sky)]/40 bg-[var(--bg-surface)] px-4 py-2.5 text-xs">
+          <span className="text-[var(--text-secondary)]">
+            Read-Only Producer Pitch Link:{" "}
+            <a href={shareUrl} target="_blank" rel="noreferrer" className="font-mono text-[var(--accent-sky)] underline">
+              {shareUrl}
+            </a>
+          </span>
+        </div>
+      )}
 
       {busy && !bundle && (
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-muted)]">

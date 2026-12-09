@@ -477,6 +477,34 @@ export const api = {
 
   callSheetPdfUrl: (projectId: number) => `/api/projects/${projectId}/call-sheet-pdf`,
   productionBinderZipUrl: (projectId: number) => `/api/projects/${projectId}/production-binder.zip`,
+
+  reorderBeats: (projectId: number, beatIds: number[]) =>
+    req<BeatCard[]>(`/api/projects/${projectId}/beats/reorder`, {
+      method: "POST",
+      body: JSON.stringify({ beat_ids: beatIds }),
+    }),
+
+  convertBeatsToScript: (projectId: number) =>
+    req<{ raw_text: string; scenes_count: number }>(`/api/projects/${projectId}/beats/to-script`, {
+      method: "POST",
+    }),
+
+  createPitchShareLink: (projectId: number) =>
+    req<{ token: string; share_path: string }>(`/api/projects/${projectId}/share-link`, {
+      method: "POST",
+    }),
+
+  getSharedPitch: (token: string) =>
+    req<{
+      token: string;
+      shared_at: string;
+      project: { id: number; title: string; director: string; logline: string; language: string };
+      version: { version_number: number; revision_color: string };
+      synopsis: string;
+      producer_pitch: DualReportBundle["producer_pitch"];
+      creator_score: number;
+      script_preview: string;
+    }>(`/api/share/${encodeURIComponent(token)}`),
 };
 
 export interface DualReportBundle {

@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  ArrowDown,
+  ArrowUp,
   BookOpen,
   CalendarDays,
   Download,
   FileDown,
   FilePlus2,
   FileText,
+  HelpCircle,
   LayoutGrid,
   Maximize2,
   Minimize2,
@@ -105,6 +108,9 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
   const [newBeatTitle, setNewBeatTitle] = useState("");
   const [newBeatSummary, setNewBeatSummary] = useState("");
   const [newBeatAct, setNewBeatAct] = useState("Act I");
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [recoverableDraft, setRecoverableDraft] = useState<string | null>(null);
+  const draftStorageKey = `dr_draft_${projectId}_v${version.id}`;
 
   // Breakdown Stripboard state
   const [elements, setElements] = useState<BreakdownElement[]>([]);
@@ -114,7 +120,42 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
 
   useEffect(() => {
     setScriptText(version.raw_text);
-  }, [version.id, version.raw_text]);
+    try {
+      const saved = localStorage.getItem(draftStorageKey);
+      if (saved && saved.trim() && saved !== version.raw_text) {
+        setRecoverableDraft(saved);
+      } else {
+        setRecoverableDraft(null);
+      }
+    } catch {
+      setRecoverableDraft(null);
+    }
+  }, [version.id, version.raw_text, draftStorageKey]);
+
+  useEffect(() => {
+    if (!scriptText || scriptText === version.raw_text) return;
+    const id = window.setTimeout(() => {
+      try {
+        localStorage.setItem(draftStorageKey, scriptText);
+      } catch {
+        // ignore storage quota errors
+      }
+    }, 500);
+    return () => window.clearTimeout(id);
+  }, [scriptText, version.raw_text, draftStorageKey]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement | null)?.tagName ?? "";
+      if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+      if (e.key === "?") {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     api.listBeats(projectId).then(setBeats).catch(() => {});
@@ -200,6 +241,12 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
         raw_text: scriptText,
         label: draftLabel || "Writer Revision",
       });
+      try {
+        localStorage.removeItem(draftStorageKey);
+      } catch {
+        // ignore
+      }
+      setRecoverableDraft(null);
       await api.logWritingWords({ words_total: metrics.words }).catch(() => {});
       setStatusMsg(`Saved as v${res.version.version_number} (${res.version.revision_color}) · Notes transferred!`);
       await onRefresh(res.version.id);
@@ -391,11 +438,82 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
                 {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                 {focusMode ? "Exit Focus" : "Focus Mode"}
               </button>
+              <button
+                type="button"
+                aria-label="Keyboard Shortcuts"
+                onClick={() => setShortcutsOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 font-semibold text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
+              >
+                <HelpCircle className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
+                ?
+              </button>
             </>
           )}
           {statusMsg && <span className="font-semibold text-emerald-300">{statusMsg}</span>}
         </div>
       </div>
+
+      {recoverableDraft && subTab === "writer" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs">
+          <span className="text-amber-200">
+            Unsaved local draft found for v{version.version_number}. Restore your last auto-saved edits?
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setScriptText(recoverableDraft);
+                setRecoverableDraft(null);
+                setStatusMsg("Restored local auto-saved draft.");
+              }}
+              className="pc-btn-primary rounded-lg px-3 py-1 font-semibold"
+            >
+              Restore Draft
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  localStorage.removeItem(draftStorageKey);
+                } catch {
+                  // ignore
+                }
+                setRecoverableDraft(null);
+              }}
+              className="rounded-lg border border-[var(--border-strong)] px-3 py-1 font-semibold"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+
+      {shortcutsOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md space-y-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-xs shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-base font-bold text-[var(--text-primary)]">DraftRoom Keyboard Shortcuts</h3>
+              <button type="button" onClick={() => setShortcutsOpen(false)} className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {[
+                ["Ctrl + Enter", "Insert new INT. NEW SCENE - NIGHT heading"],
+                ["Ctrl + 1 .. 6", "Insert Scene Heading / Action / Character / Paren / Dialogue / Transition"],
+                ["Tab", "Indent 4 spaces cleanly"],
+                ["Focus Mode", "Hide CraftMind sidebar for full-width writing"],
+                ["?", "Toggle this shortcuts guide (outside text fields)"],
+              ].map(([k, desc]) => (
+                <div key={k} className="flex items-center justify-between gap-3 py-2">
+                  <kbd className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--accent-amber)]">{k}</kbd>
+                  <span className="text-right text-[var(--text-secondary)]">{desc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {titleModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
@@ -764,25 +882,84 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
           </form>
 
           {/* Beat Cards Corkboard */}
+          {beats.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs">
+              <span className="text-[var(--text-secondary)]">
+                {beats.length} Beat Cards · Use ↑ / ↓ to reorder, or convert your entire deck into Fountain scenes.
+              </span>
+              <button
+                type="button"
+                disabled={busy || onSetLock}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const res = await api.convertBeatsToScript(projectId);
+                    setScriptText(res.raw_text);
+                    setSubTab("writer");
+                    setStatusMsg(`Converted ${res.scenes_count} beats into DraftRoom screenplay scenes.`);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="pc-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-semibold disabled:opacity-40"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Convert Beats → Screenplay
+              </button>
+            </div>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {beats.map((b) => (
+            {beats.map((b, idx) => (
               <div
                 key={b.id}
                 className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow"
                 style={{ borderTopWidth: 5, borderTopColor: b.color_hex }}
               >
                 <div>
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between gap-1 text-xs">
                     <span className="font-bold uppercase tracking-wider" style={{ color: b.color_hex }}>
                       {b.act_label} · {b.beat_type}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => api.deleteBeat(b.id).then(() => setBeats((prev) => prev.filter((x) => x.id !== b.id)))}
-                      className="text-[var(--text-muted)] hover:text-red-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="Move beat up"
+                        disabled={idx === 0}
+                        onClick={async () => {
+                          const next = [...beats];
+                          [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                          setBeats(next);
+                          const saved = await api.reorderBeats(projectId, next.map((x) => x.id));
+                          setBeats(saved);
+                        }}
+                        className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Move beat down"
+                        disabled={idx === beats.length - 1}
+                        onClick={async () => {
+                          const next = [...beats];
+                          [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                          setBeats(next);
+                          const saved = await api.reorderBeats(projectId, next.map((x) => x.id));
+                          setBeats(saved);
+                        }}
+                        className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => api.deleteBeat(b.id).then(() => setBeats((prev) => prev.filter((x) => x.id !== b.id)))}
+                        className="rounded p-0.5 text-[var(--text-muted)] hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <h4 className="mt-1.5 text-sm font-bold">{b.title}</h4>
                   <p className="mt-1 text-xs text-[var(--text-secondary)]">{b.summary}</p>

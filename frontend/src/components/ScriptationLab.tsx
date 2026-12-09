@@ -124,6 +124,8 @@ export function ScriptationLab({
   const [pdfMode, setPdfMode] = useState(Boolean(version.pdf_path));
   const [pdfPage, setPdfPage] = useState(1);
   const [pdfTotalPages, setPdfTotalPages] = useState(1);
+  const [voiceRate, setVoiceRate] = useState<0.85 | 1.0 | 1.25>(1.0);
+  const [facingDrawerOpen, setFacingDrawerOpen] = useState(true);
 
   useEffect(() => {
     setPdfMode(Boolean(version.pdf_path));
@@ -308,10 +310,10 @@ export function ScriptationLab({
       if (currentSpeaker) {
         const hash = currentSpeaker.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
         utter.pitch = 0.85 + ((hash % 7) * 0.08);
-        utter.rate = 1.02;
+        utter.rate = voiceRate;
       } else {
         utter.pitch = 0.98;
-        utter.rate = 0.96;
+        utter.rate = Math.max(0.75, voiceRate - 0.04);
       }
       utter.onend = () => {
         idx++;
@@ -744,16 +746,28 @@ export function ScriptationLab({
                   ))}
                 </select>
               </div>
-              <button
-                type="button"
-                onClick={startOrStopRehearsal}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 font-semibold ${
-                  rehearsing ? "pc-btn-danger" : "pc-btn-primary"
-                }`}
-              >
-                {rehearsing ? <Square className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5" />}
-                {rehearsing ? t("scriptation.stopRehearsal") : t("scriptation.startRehearsal")}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Table Read Voice Pacing"
+                  value={voiceRate}
+                  onChange={(e) => setVoiceRate(Number(e.target.value) as 0.85 | 1.0 | 1.25)}
+                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-1"
+                >
+                  <option value={0.85}>Dramatic (0.85x)</option>
+                  <option value={1.0}>Normal (1.0x)</option>
+                  <option value={1.25}>Fast (1.25x)</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={startOrStopRehearsal}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 font-semibold ${
+                    rehearsing ? "pc-btn-danger" : "pc-btn-primary"
+                  }`}
+                >
+                  {rehearsing ? <Square className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5" />}
+                  {rehearsing ? t("scriptation.stopRehearsal") : t("scriptation.startRehearsal")}
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -900,8 +914,18 @@ export function ScriptationLab({
       <div className="mx-auto mt-4 max-w-7xl px-4">
         {activeScene ? (
           pageMode === "spread" ? (
-            <div className="grid items-start gap-5 lg:grid-cols-12">
-              <div className="lg:col-span-7">
+            <div className="space-y-2">
+              <div className="flex justify-end lg:hidden">
+                <button
+                  type="button"
+                  onClick={() => setFacingDrawerOpen((v) => !v)}
+                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold"
+                >
+                  {facingDrawerOpen ? "Hide Facing Page Drawer" : "Show Facing Page Drawer"}
+                </button>
+              </div>
+              <div className="grid items-start gap-5 lg:grid-cols-12">
+                <div className={facingDrawerOpen ? "lg:col-span-7" : "lg:col-span-12"}>
                 <ScriptPaperCanvas
                   scene={activeScene}
                   version={version}
@@ -933,18 +957,21 @@ export function ScriptationLab({
                   onRemoveObjectAt={removeDraftNear}
                 />
               </div>
-              <div className="lg:col-span-5">
-                <FacingPageStudio
-                  versionId={version.id}
-                  sceneId={activeScene.id}
-                  sceneNumber={activeScene.scene_number}
-                  sceneHeading={activeScene.heading}
-                  shots={activeSceneShots}
-                  disabled={isReadOnly || sceneLocked}
-                  onSaveSketchAsShot={handleSaveSketch}
-                  onAddQuickShot={handleAddShotQuick}
-                  onOpenShotInOpticsLab={onOpenShotInOpticsLab}
-                />
+              {facingDrawerOpen && (
+                <div className="lg:col-span-5">
+                  <FacingPageStudio
+                    versionId={version.id}
+                    sceneId={activeScene.id}
+                    sceneNumber={activeScene.scene_number}
+                    sceneHeading={activeScene.heading}
+                    shots={activeSceneShots}
+                    disabled={isReadOnly || sceneLocked}
+                    onSaveSketchAsShot={handleSaveSketch}
+                    onAddQuickShot={handleAddShotQuick}
+                    onOpenShotInOpticsLab={onOpenShotInOpticsLab}
+                  />
+                </div>
+              )}
               </div>
             </div>
           ) : (
