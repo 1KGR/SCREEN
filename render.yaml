@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: dr-screenplay
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: PAPERCRAFT_DB_PATH
+        value: /data/papercraft.db
+    disk:
+      name: dr-screenplay-data
+      mountPath: /data
+      sizeGB: 1
