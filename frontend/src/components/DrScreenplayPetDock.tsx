@@ -19,7 +19,7 @@ import {
   useAnimations,
   useGLTF,
 } from "@react-three/drei";
-import { Check, Flame, Rotate3d, Sparkles, X } from "lucide-react";
+import { Check, Eye, EyeOff, Flame, Move, Rotate3d, Sparkles, X } from "lucide-react";
 
 // ---------------------------------------------------------------------------
 // 1. Pet Registry & Types
@@ -598,23 +598,62 @@ export interface DrScreenplayPetDockProps {
   streakDays?: number;
   dailyProgressPercent?: number;
   compact?: boolean;
+  floating?: boolean;
   onOpenKinoTab?: () => void;
 }
+
+const FLOAT_POS_KEY = "dr_screenplay_pet_float_pos_v1";
 
 export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
   streakDays = 12,
   dailyProgressPercent = 82,
   compact = false,
+  floating = true,
   onOpenKinoTab,
 }) => {
   const { selectedPet, reaction, tipMessage, triggerReaction } = usePetReaction();
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number }>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const raw = window.localStorage.getItem(FLOAT_POS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { x: number; y: number };
+          if (typeof parsed.x === "number" && typeof parsed.y === "number") {
+            return parsed;
+          }
+        }
+      } catch {
+        // ignore
+      }
+      return {
+        x: Math.max(20, window.innerWidth - 184),
+        y: Math.max(80, window.innerHeight - 220),
+      };
+    }
+    return { x: 1080, y: 520 };
+  });
+  const dragOffset = useRef<{ dx: number; dy: number; moved: boolean }>({
+    dx: 0,
+    dy: 0,
+    moved: false,
+  });
   const mouseTargetRef = useRef({ x: 0, y: 0 });
   const dockRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
+      if (dragging) {
+        dragOffset.current.moved = true;
+        const maxX = Math.max(20, window.innerWidth - 170);
+        const maxY = Math.max(20, window.innerHeight - 190);
+        const nextX = Math.min(maxX, Math.max(12, e.clientX - dragOffset.current.dx));
+        const nextY = Math.min(maxY, Math.max(12, e.clientY - dragOffset.current.dy));
+        setPos({ x: nextX, y: nextY });
+      }
       if (!dockRef.current) return;
       const rect = dockRef.current.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
@@ -624,18 +663,52 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
       mouseTargetRef.current = { x: nx, y: ny };
     };
 
+    const handlePointerUp = () => {
+      if (!dragging) return;
+      setDragging(false);
+      try {
+        window.localStorage.setItem(FLOAT_POS_KEY, JSON.stringify(pos));
+      } catch {
+        // ignore
+      }
+    };
+
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    return () => window.removeEventListener("pointermove", handlePointerMove);
-  }, []);
+    window.addEventListener("pointerup", handlePointerUp);
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+    };
+  }, [dragging, pos]);
 
   const handlePetClick = () => {
+    if (dragOffset.current.moved) {
+      dragOffset.current.moved = false;
+      return;
+    }
     triggerReaction("celebrate", undefined, 1400);
     setPopoverOpen((prev) => !prev);
   };
 
   const clampedProgress = Math.max(0, Math.min(100, dailyProgressPercent));
 
-  if (compact) {
+  if (floating && hidden) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setHidden(false)}
+          className="fixed right-4 bottom-4 z-50 inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-2xl transition hover:border-[var(--accent-gold)]"
+        >
+          <Eye className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
+          <span>{selectedPet.name}</span>
+        </button>
+        <PetSwitcherModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      </>
+    );
+  }
+
+  if (compact && !floating) {
     return (
       <>
         <div ref={dockRef} className="relative flex justify-center py-1.5">
@@ -660,9 +733,27 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
 
   return (
     <>
-      <div ref={dockRef} className="relative w-full px-1 pb-1.5 pt-1">
+      <div
+        ref={dockRef}
+        style={
+          floating
+            ? { left: `${pos.x}px`, top: `${pos.y}px` }
+            : undefined
+        }
+        className={
+          floating
+            ? "fixed z-50 w-[160px] select-none"
+            : "relative w-full px-1 pb-1.5 pt-1"
+        }
+      >
         {popoverOpen && (
-          <div className="absolute bottom-[calc(100%-2px)] left-1 right-1 z-30 mb-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3 text-[var(--text-primary)] shadow-[0_-12px_32px_rgba(0,0,0,0.65)]">
+          <div
+            className={`z-30 mb-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3 text-[var(--text-primary)] shadow-[0_-12px_32px_rgba(0,0,0,0.65)] ${
+              floating
+                ? "absolute right-0 bottom-full w-64"
+                : "absolute bottom-[calc(100%-2px)] left-1 right-1"
+            }`}
+          >
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-gold)]">
                 <Sparkles className="h-3 w-3" /> {selectedPet.name} • CraftMind
@@ -725,18 +816,47 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
         <div
           role="button"
           tabIndex={0}
+          onPointerDown={(e) => {
+            if (!floating) return;
+            dragOffset.current = {
+              dx: e.clientX - pos.x,
+              dy: e.clientY - pos.y,
+              moved: false,
+            };
+            setDragging(true);
+          }}
           onClick={handlePetClick}
           onKeyDown={(e) => e.key === "Enter" && handlePetClick()}
-          className="group relative flex flex-col items-center overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2 transition hover:border-[var(--accent-gold)]/60"
+          className={`group relative flex flex-col items-center overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 p-2 shadow-2xl backdrop-blur-md transition hover:border-[var(--accent-gold)]/70 ${
+            floating ? (dragging ? "cursor-grabbing" : "cursor-grab") : ""
+          }`}
         >
           <div className="flex w-full items-center justify-between px-1">
-            <span className="text-[11px] font-semibold tracking-wide text-[var(--text-primary)]">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wide text-[var(--text-primary)]">
+              {floating && <Move className="h-2.5 w-2.5 text-[var(--text-secondary)]" />}
               {selectedPet.name}
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] text-[var(--accent-teal)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-teal)] animate-pulse" />
-              {reaction === "idle" ? "Live" : reaction}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-[10px] text-[var(--accent-teal)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-teal)] animate-pulse" />
+                {reaction === "idle" ? "Live" : reaction}
+              </span>
+              {floating && (
+                <button
+                  type="button"
+                  title="Minimize pet"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPopoverOpen(false);
+                    setHidden(true);
+                  }}
+                  className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  <EyeOff className="h-3 w-3" />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="h-[132px] w-[140px] cursor-pointer">

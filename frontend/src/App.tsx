@@ -420,14 +420,6 @@ export function App() {
             </nav>
           </div>
 
-          {/* Docked 3D Cinema Pet Companion (Non-Overlapping) */}
-          <DrScreenplayPetDock
-            streakDays={12}
-            dailyProgressPercent={82}
-            compact={!railExpanded}
-            onOpenKinoTab={() => setActiveTab("kino")}
-          />
-
           {/* Rail Bottom Controls (Kino AI + CraftMind Docked Cleanly) */}
           <div className="space-y-1 border-t border-[var(--border-hairline)] p-2 text-xs">
             <button
@@ -1048,6 +1040,14 @@ export function App() {
           setCurrentUser(u);
           refreshHub();
         }}
+      />
+
+      {/* Floating Draggable 3D Cinema Pet Companion (Visible in Hub & Studio) */}
+      <DrScreenplayPetDock
+        floating
+        streakDays={12}
+        dailyProgressPercent={82}
+        onOpenKinoTab={activeProjectId ? () => setActiveTab("kino") : undefined}
       />
     </div>
   );
