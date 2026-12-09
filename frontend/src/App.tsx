@@ -46,8 +46,9 @@ import { AiStudioDrawer } from "./components/AiStudioDrawer";
 import { AuthModal } from "./components/AuthModal";
 import { ReportsView } from "./components/ReportsView";
 import { KinoTeachingPet } from "./components/KinoTeachingPet";
+import { KinoAiTab, type KinoIssue } from "./components/KinoAiTab";
 
-type TabId = "scriptation" | "writer" | "proofscript" | "reports" | "bible" | "versions" | "optics3d" | "shotlist";
+type TabId = "scriptation" | "writer" | "proofscript" | "reports" | "kino" | "bible" | "versions" | "optics3d" | "shotlist";
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -78,6 +79,13 @@ export function App() {
   const [workOnWeakSpot, setWorkOnWeakSpot] = useState<{ area: string; finding: string; fix: string } | null>(null);
   const [liveDraftText, setLiveDraftText] = useState("");
   const [pendingPetFix, setPendingPetFix] = useState<string | null>(null);
+  const [hubKinoOpen, setHubKinoOpen] = useState(false);
+  const [petPersona, setPetPersona] = useState("nerd_mentor");
+  const [petCustomPrompt, setPetCustomPrompt] = useState("");
+  const [petHidden, setPetHidden] = useState(false);
+  const [kinoIssues, setKinoIssues] = useState<KinoIssue[]>([]);
+  const [stageTip, setStageTip] = useState("Click '+ New Project' or 'AI From Story' — I'll guide you step by step.");
+  const [stageFact, setStageFact] = useState("Film Fact: Great screenplays show emotion through physical props & behavior.");
   const [shareToken, setShareToken] = useState<string | null>(() => new URLSearchParams(window.location.search).get("share"));
   const [sharedPitch, setSharedPitch] = useState<Awaited<ReturnType<typeof api.getSharedPitch>> | null>(null);
   const [shareError, setShareError] = useState("");
@@ -111,6 +119,34 @@ export function App() {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("papercraft_theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    api.getPetSettings().then((s) => {
+      setPetPersona(s.persona || "nerd_mentor");
+      setPetCustomPrompt(s.custom_prompt || "");
+      setPetHidden(Boolean(s.hidden));
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const currentStage = activeProjectId ? activeTab : "hub";
+    const sceneSample = liveDraftText || versionDetail?.version.raw_text || "";
+    const id = window.setTimeout(() => {
+      api
+        .auditLiveCraft({
+          stage: currentStage,
+          scene_text: currentStage === "writer" || currentStage === "kino" ? sceneSample : "",
+          project_id: activeProjectId,
+        })
+        .then((res) => {
+          setKinoIssues(res.issues);
+          setStageTip(res.stage_tip);
+          setStageFact(res.stage_fact);
+        })
+        .catch(() => {});
+    }, 800);
+    return () => window.clearTimeout(id);
+  }, [activeProjectId, activeTab, liveDraftText, versionDetail?.version.raw_text]);
 
   useEffect(() => {
     if (!aiKeyModal) return;
@@ -266,6 +302,7 @@ export function App() {
     { id: "writer", label: t("tabs.writer"), Icon: PenLine },
     { id: "proofscript", label: t("tabs.proofscript"), Icon: Sparkles },
     { id: "reports", label: t("tabs.reports"), Icon: ListChecks },
+    { id: "kino", label: "Kino AI", Icon: Sparkles },
     { id: "bible", label: t("tabs.bible"), Icon: BookMarked },
     { id: "optics3d", label: t("tabs.optics3d"), Icon: Aperture },
     { id: "versions", label: t("tabs.versions"), Icon: GitBranch },
@@ -444,9 +481,12 @@ export function App() {
                     <button
                       key={id}
                       type="button"
-                      onClick={() => setHubTool(id as HubToolTab)}
+                      onClick={() => {
+                        setHubKinoOpen(false);
+                        setHubTool(id as HubToolTab);
+                      }}
                       className={`rounded-full px-3 py-1 font-medium transition ${
-                        hubTool === id
+                        !hubKinoOpen && hubTool === id
                           ? "pc-btn-primary"
                           : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                       }`}
@@ -454,6 +494,17 @@ export function App() {
                       {label}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    onClick={() => setHubKinoOpen((v) => !v)}
+                    className={`rounded-full px-3 py-1 font-semibold transition ${
+                      hubKinoOpen
+                        ? "pc-btn-primary"
+                        : "text-[var(--accent-amber)] hover:bg-[var(--bg-elevated)]"
+                    }`}
+                  >
+                    Kino AI
+                  </button>
                 </nav>
 
                 <div className="flex items-center gap-2">
@@ -494,15 +545,48 @@ export function App() {
                 </div>
               </div>
             </header>
-            <ProjectHub
-              projects={projects}
-              onOpenProject={openProject}
-              onRefresh={refreshHub}
-              onSetLock={onSetLock}
-              externalHubTool={hubTool}
-              onChangeHubTool={setHubTool}
-              onOpenAiSettings={() => setAiKeyModal(true)}
-            />
+            {hubKinoOpen ? (
+              <div className="mx-auto max-w-7xl px-5 py-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setHubKinoOpen(false)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent-amber)]"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Back to Project Hub
+                  </button>
+                </div>
+                <KinoAiTab
+                  projectId={null}
+                  stage="hub"
+                  sceneText=""
+                  geminiKey={geminiKey}
+                  persona={petPersona}
+                  customPrompt={petCustomPrompt}
+                  issues={kinoIssues}
+                  stageTip={stageTip}
+                  stageFact={stageFact}
+                  onChangePersona={(nextP, nextC) => {
+                    setPetPersona(nextP);
+                    setPetCustomPrompt(nextC);
+                    api.savePetSettings({ persona: nextP, custom_prompt: nextC, hidden: petHidden }).catch(() => {});
+                  }}
+                  onDismissIssue={(id) => setKinoIssues((prev) => prev.filter((x) => x.id !== id))}
+                  onOpenMemoryModal={() => setAiKeyModal(true)}
+                />
+              </div>
+            ) : (
+              <ProjectHub
+                projects={projects}
+                onOpenProject={openProject}
+                onRefresh={refreshHub}
+                onSetLock={onSetLock}
+                externalHubTool={hubTool}
+                onChangeHubTool={setHubTool}
+                onOpenAiSettings={() => setAiKeyModal(true)}
+              />
+            )}
           </>
         ) : (
           <main className={activeTab === "scriptation" ? "min-h-screen" : "mx-auto max-w-7xl px-5 py-5"}>
@@ -540,7 +624,11 @@ export function App() {
             {activeTab === "writer" && (
               <WriterAndBeatStudio
                 projectId={activeProjectId}
-                version={versionDetail.version}
+                version={
+                  liveDraftText && liveDraftText !== versionDetail.version.raw_text
+                    ? { ...versionDetail.version, raw_text: liveDraftText }
+                    : versionDetail.version
+                }
                 scenes={versionDetail.scenes}
                 characters={versionDetail.characters}
                 geminiKey={geminiKey}
@@ -572,6 +660,33 @@ export function App() {
                   setWorkOnWeakSpot({ area, finding, fix });
                   setActiveTab("writer");
                 }}
+              />
+            )}
+
+            {activeTab === "kino" && (
+              <KinoAiTab
+                projectId={activeProjectId}
+                projectTitle={activeProject?.title}
+                stage={activeTab}
+                sceneText={liveDraftText || versionDetail.version.raw_text}
+                geminiKey={geminiKey}
+                persona={petPersona}
+                customPrompt={petCustomPrompt}
+                issues={kinoIssues}
+                stageTip={stageTip}
+                stageFact={stageFact}
+                onChangePersona={(nextP, nextC) => {
+                  setPetPersona(nextP);
+                  setPetCustomPrompt(nextC);
+                  api.savePetSettings({ persona: nextP, custom_prompt: nextC, hidden: petHidden }).catch(() => {});
+                }}
+                onDismissIssue={(id) => setKinoIssues((prev) => prev.filter((x) => x.id !== id))}
+                onApplyFix={(fixedText) => {
+                  setPendingPetFix(fixedText);
+                  setActiveTab("writer");
+                }}
+                onOpenMemoryModal={() => setAiKeyModal(true)}
+                onJumpStage={(tab) => setActiveTab(tab)}
               />
             )}
 
@@ -856,20 +971,22 @@ export function App() {
         }}
       />
 
-      <KinoTeachingPet
-        projectId={activeProjectId}
-        stage={activeProjectId ? activeTab : "hub"}
-        sceneText={liveDraftText || versionDetail?.version.raw_text || ""}
-        geminiKey={geminiKey}
-        onOpenMemoryModal={() => setAiKeyModal(true)}
-        onJumpStage={(tab) => {
-          if (activeProjectId) setActiveTab(tab);
-        }}
-        onApplyFix={(fixedText) => {
-          setPendingPetFix(fixedText);
-          if (activeProjectId) setActiveTab("writer");
-        }}
-      />
+      {!(activeProjectId && activeTab === "kino") && !(!activeProjectId && hubKinoOpen) && (
+        <KinoTeachingPet
+          persona={petPersona}
+          hidden={petHidden}
+          issues={kinoIssues}
+          stageTip={stageTip}
+          onToggleHidden={(nextHidden) => {
+            setPetHidden(nextHidden);
+            api.savePetSettings({ persona: petPersona, custom_prompt: petCustomPrompt, hidden: nextHidden }).catch(() => {});
+          }}
+          onOpenKinoTab={() => {
+            if (activeProjectId) setActiveTab("kino");
+            else setHubKinoOpen(true);
+          }}
+        />
+      )}
     </div>
   );
 }
