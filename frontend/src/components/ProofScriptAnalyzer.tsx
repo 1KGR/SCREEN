@@ -4,6 +4,7 @@ import { Activity, Award, CheckCircle2, Compass, Copy, FileText, Flame, ShieldCh
 import { api, type StoryMentorReport } from "../lib/api";
 import type { ProofScriptAnalysis, ScreenplayVersion } from "../lib/types";
 import { Deep20SectionView } from "./StoryPulseCharts";
+import { usePetReaction } from "./DrScreenplayPetDock";
 
 interface Props {
   projectId: number;
@@ -13,6 +14,7 @@ interface Props {
 
 export function ProofScriptAnalyzer({ projectId, version, onWorkOnWeakSpot }: Props) {
   const { t } = useTranslation();
+  const { triggerReaction } = usePetReaction();
   const [roastMode, setRoastMode] = useState(false);
   const [report, setReport] = useState<ProofScriptAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
@@ -37,9 +39,11 @@ export function ProofScriptAnalyzer({ projectId, version, onWorkOnWeakSpot }: Pr
   async function runAnalysis(roast: boolean) {
     setLoading(true);
     setRoastMode(roast);
+    triggerReaction("thinking", roast ? "Running Roast Mode critique..." : "Auditing StoryPulse coverage...", 3500);
     try {
       const data = await api.analyzeScript(projectId, { version_id: version.id, roast_mode: roast });
       setReport(data);
+      triggerReaction("celebrate", `StoryPulse ready — Structure ${data.scores.structure}/100!`, 2800);
     } finally {
       setLoading(false);
     }

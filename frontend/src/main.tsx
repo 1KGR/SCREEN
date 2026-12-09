@@ -3,9 +3,12 @@ import { createRoot } from "react-dom/client";
 import "./i18n";
 import "./styles/tokens.css";
 import { App } from "./App";
+import { PetReactionProvider } from "./components/DrScreenplayPetDock";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <PetReactionProvider>
+      <App />
+    </PetReactionProvider>
   </StrictMode>,
 );

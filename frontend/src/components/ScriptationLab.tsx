@@ -36,6 +36,7 @@ import type {
 import { FacingPageStudio } from "./FacingPageStudio";
 import { AnnotationDock } from "./scriptation/AnnotationDock";
 import { PageManagerModal, ScriptationSettingsModal } from "./scriptation/ScriptationModals";
+import { usePetReaction } from "./DrScreenplayPetDock";
 import { RadialDial } from "./scriptation/RadialDial";
 import { ScriptPaperCanvas } from "./scriptation/ScriptPaperCanvas";
 import { ScriptationSidebars, type SidebarKind } from "./scriptation/ScriptationSidebars";
@@ -93,6 +94,7 @@ export function ScriptationLab({
   onSetLock,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const { triggerReaction } = usePetReaction();
 
   // Authentic Scriptation UI state
   const [chromeVisible, setChromeVisible] = useState(true);
@@ -687,7 +689,19 @@ export function ScriptationLab({
                   disabled={isReadOnly}
                   title={sceneLocked ? t("scriptation.unlockScene") : t("scriptation.lockScene")}
                   aria-label={sceneLocked ? t("scriptation.unlockScene") : t("scriptation.lockScene")}
-                  onClick={() => api.toggleSceneLock(activeScene.id, !sceneLocked).then(onRefresh)}
+                  onClick={() => {
+                    const nextLocked = !sceneLocked;
+                    api.toggleSceneLock(activeScene.id, nextLocked).then(() => {
+                      triggerReaction(
+                        nextLocked ? "celebrate" : "idle",
+                        nextLocked
+                          ? `Scene ${activeScene.scene_number} locked! Clapper snapped.`
+                          : `Scene ${activeScene.scene_number} unlocked for edits.`,
+                        2400,
+                      );
+                      onRefresh();
+                    });
+                  }}
                   className={`rounded-lg p-2 disabled:opacity-40 ${sceneLocked ? "text-amber-400" : "hover:bg-[var(--bg-elevated)]"}`}
                 >
                   {sceneLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}

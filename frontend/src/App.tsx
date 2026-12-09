@@ -45,11 +45,13 @@ import { AiStudioDrawer } from "./components/AiStudioDrawer";
 import { AuthModal } from "./components/AuthModal";
 import { ReportsView } from "./components/ReportsView";
 import { KinoAiTab, type KinoIssue } from "./components/KinoAiTab";
+import { DrScreenplayPetDock, usePetReaction } from "./components/DrScreenplayPetDock";
 
 type TabId = "scriptation" | "writer" | "proofscript" | "reports" | "kino" | "bible" | "versions" | "optics3d" | "shotlist";
 
 export function App() {
   const { t, i18n } = useTranslation();
+  const { triggerReaction } = usePetReaction();
   const [theme, setTheme] = useState<"dark" | "light">(() =>
     localStorage.getItem("papercraft_theme") === "light" ? "light" : "dark",
   );
@@ -333,7 +335,7 @@ export function App() {
             railExpanded ? "w-52" : "w-14"
           }`}
         >
-          <div className="space-y-1 p-2">
+          <div className="flex-1 overflow-y-auto space-y-1 p-2">
             <div className="mb-2 flex items-center justify-between px-1.5 py-1.5">
               <button
                 type="button"
@@ -388,7 +390,14 @@ export function App() {
                         key={id}
                         type="button"
                         title={label}
-                        onClick={() => setActiveTab(id)}
+                        onClick={() => {
+                          setActiveTab(id);
+                          if (id === "optics3d") {
+                            triggerReaction("focus", "OpticStage 3D synced — check focal length & depth of field.", 2500);
+                          } else if (id === "proofscript") {
+                            triggerReaction("thinking", "Scanning scene pacing & StoryPulse tension curve...", 2500);
+                          }
+                        }}
                         className={`relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition ${
                           active
                             ? "bg-[var(--bg-pill)] text-[var(--accent-gold)]"
@@ -410,6 +419,14 @@ export function App() {
               ))}
             </nav>
           </div>
+
+          {/* Docked 3D Cinema Pet Companion (Non-Overlapping) */}
+          <DrScreenplayPetDock
+            streakDays={12}
+            dailyProgressPercent={82}
+            compact={!railExpanded}
+            onOpenKinoTab={() => setActiveTab("kino")}
+          />
 
           {/* Rail Bottom Controls (Kino AI + CraftMind Docked Cleanly) */}
           <div className="space-y-1 border-t border-[var(--border-hairline)] p-2 text-xs">
@@ -476,7 +493,17 @@ export function App() {
               </button>
             <button
               type="button"
-              onClick={() => setOnSetLock((v) => !v)}
+              onClick={() => {
+                setOnSetLock((v) => {
+                  const next = !v;
+                  triggerReaction(
+                    next ? "celebrate" : "idle",
+                    next ? "On-Set Locked! Clapper snapped for production." : "Authoring mode unlocked.",
+                    2400,
+                  );
+                  return next;
+                });
+              }}
               title={t("app.onSetLockHint")}
               className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 ${
                 onSetLock ? "bg-[var(--bg-elevated)] text-[var(--accent-amber)]" : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"

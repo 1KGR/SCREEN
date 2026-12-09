@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bot, Check, Send, Sparkles, Wand2, X } from "lucide-react";
 import { api } from "../lib/api";
+import { usePetReaction } from "./DrScreenplayPetDock";
 
 interface Props {
   projectId: number;
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask, onClearWeakSpot, onApplyRewrite, disabled }: Props) {
+  const { triggerReaction } = usePetReaction();
   const [question, setQuestion] = useState("");
   const [reply, setReply] = useState("");
   const [engine, setEngine] = useState("");
@@ -44,6 +46,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
 
   async function runAction(mode: string, q = "") {
     setBusy(true);
+    triggerReaction("thinking", "CraftMind is analyzing subtext & pacing...", 4000);
     try {
       const res = await api.aiCopilot(
         projectId,
@@ -54,6 +57,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
       setEngine(res.engine);
       setRagSummary(res.rag_context ?? null);
       setRewritePreview(res.rewritten_text);
+      triggerReaction("idle", res.reply.slice(0, 110), 3200);
     } finally {
       setBusy(false);
     }
@@ -290,6 +294,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
             onClick={() => {
               onApplyRewrite(rewritePreview);
               setRewritePreview(null);
+              triggerReaction("celebrate", "Cut applied! Script pacing tightened.", 2400);
             }}
             className="pc-btn-primary inline-flex w-full items-center justify-center gap-1 rounded py-1.5 font-bold"
           >
