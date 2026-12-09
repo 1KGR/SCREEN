@@ -4,7 +4,6 @@ import {
   Aperture,
   ArrowLeft,
   BookMarked,
-  Clapperboard,
   Command,
   FileText,
   GitBranch,
@@ -329,7 +328,11 @@ export function App() {
                 className="flex items-center gap-2 text-left hover:opacity-80"
                 title={t("app.backToHub")}
               >
-                <Clapperboard className="h-5 w-5 shrink-0 text-[var(--accent-amber)]" />
+                <img
+                  src={theme === "dark" ? "/logo-dark.png" : "/logo-light.png"}
+                  alt="Dr.Screenplay Logo"
+                  className="h-7 w-7 shrink-0 object-contain"
+                />
                 {railExpanded && <span className="text-sm font-semibold tracking-tight">{t("app.title")}</span>}
               </button>
               <button
@@ -466,9 +469,13 @@ export function App() {
           <>
             <header className="px-4 pt-4">
               <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 px-5 py-2.5 shadow-lg backdrop-blur">
-                <div className="flex items-center gap-2">
-                  <Clapperboard className="h-5 w-5 text-[var(--accent-amber)]" />
-                  <span className="text-base font-bold tracking-tight">{t("app.title")}</span>
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src={theme === "dark" ? "/logo-dark.png" : "/logo-light.png"}
+                    alt="Dr.Screenplay Logo"
+                    className="h-8 w-8 object-contain"
+                  />
+                  <span className="font-display text-base font-bold tracking-tight">{t("app.title")}</span>
                 </div>
 
                 <nav className="hidden flex-wrap items-center gap-1 text-xs md:flex">
