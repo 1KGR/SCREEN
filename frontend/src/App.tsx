@@ -478,6 +478,7 @@ export function App() {
               onSetLock={onSetLock}
               externalHubTool={hubTool}
               onChangeHubTool={setHubTool}
+              onOpenAiSettings={() => setAiKeyModal(true)}
             />
           </>
         ) : (
@@ -639,13 +640,13 @@ export function App() {
                 }}
                 className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
               >
-                <option value="auto">Auto (Gemini / Local Ollama / Built-in)</option>
+                <option value="auto">Dual Hybrid: Gemini + Ollama + Built-in</option>
                 <option value="ollama">Self-Hosted Ollama LLM (Private)</option>
                 <option value="openai_compat">OpenAI-Compatible / vLLM / RunPod</option>
                 <option value="gemini">Google Gemini 2.5 Flash</option>
               </select>
             </label>
-            {(aiProvider === "ollama" || aiProvider === "openai_compat") && (
+            {(aiProvider === "auto" || aiProvider === "ollama" || aiProvider === "openai_compat") && (
               <div className="grid gap-2 sm:grid-cols-2">
                 <input
                   value={aiEndpoint}
@@ -662,7 +663,7 @@ export function App() {
                     setAiModel(e.target.value);
                     sessionStorage.setItem("drscreenplay_ai_model", e.target.value);
                   }}
-                  placeholder="dr-screenplay:latest"
+                  placeholder="qwen2.5:7b"
                   className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
                 />
               </div>

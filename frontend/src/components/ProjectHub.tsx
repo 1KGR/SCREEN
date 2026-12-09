@@ -13,6 +13,7 @@ interface Props {
   onSetLock: boolean;
   externalHubTool?: HubToolTab;
   onChangeHubTool?: (tab: HubToolTab) => void;
+  onOpenAiSettings?: () => void;
 }
 
 export function ProjectHub({
@@ -22,6 +23,7 @@ export function ProjectHub({
   onSetLock,
   externalHubTool,
   onChangeHubTool,
+  onOpenAiSettings,
 }: Props) {
   const { t } = useTranslation();
   const [showCreate, setShowCreate] = useState(false);
@@ -303,6 +305,15 @@ export function ProjectHub({
               >
                 {testingEngine ? "Testing..." : "Test AI Engine"}
               </button>
+              {onOpenAiSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenAiSettings}
+                  className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 font-semibold text-[var(--accent-amber)] hover:border-[var(--accent-amber)]"
+                >
+                  Gemini / Ollama Setup
+                </button>
+              )}
             </div>
           )}
         </div>
