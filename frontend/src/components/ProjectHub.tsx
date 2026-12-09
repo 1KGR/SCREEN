@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Clapperboard, Cpu, Film, Flame, FlaskConical, Lock, Plus, ShieldCheck, Trash2, Wand2 } from "lucide-react";
+import { Clapperboard, Cpu, Film, Flame, Lock, Plus, Trash2, Wand2 } from "lucide-react";
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { ProjectSummary } from "../lib/types";
@@ -256,45 +256,12 @@ export function ProjectHub({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setHubTool("lab")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-xs)] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-amber)]"
-          >
-            <FlaskConical className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
-            StoryLab
-          </button>
-          <button
-            type="button"
-            onClick={() => setHubTool("verify")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-xs)] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-sky)]"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
-            Verify Seal
-          </button>
-          <button
-            type="button"
-            onClick={() => setHubTool("showcase")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-xs)] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-amber)]"
-          >
-            <BookOpen className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
-            Sample Reports
-          </button>
-          <button
-            type="button"
             disabled={busy || onSetLock}
             onClick={handleSeedSample}
             className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-[var(--text-xs)] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:opacity-50"
           >
             <Film className="h-3.5 w-3.5" />
             {t("hub.loadSample")}
-          </button>
-          <button
-            type="button"
-            disabled={busy || onSetLock}
-            onClick={() => setShowAiStoryModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[var(--text-xs)] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-50"
-          >
-            <Wand2 className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
-            {t("hub.aiFromStory")}
           </button>
           <button
             type="button"

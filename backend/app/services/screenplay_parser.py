@@ -329,40 +329,103 @@ def _infer_slugline(text: str, idx: int) -> str:
     return f"{ie}. {loc_hint} - {tod}"
 
 
+def enforce_wga_fountain_format(raw_text: str) -> str:
+    """
+    Post-process any LLM or local screenplay output to strictly enforce Film Riot / WGA Fountain rules:
+    - Strip markdown code fences, bold/heading symbols (``` / ### / **)
+    - Normalize 'SC 1. EXT. ...' or 'Scene 2:' to clean 'INT./EXT. LOCATION - DAY/NIGHT'
+    - Convert inline 'Speaker: "line"' or 'Speaker "..." nu sollitu / says "..."' into proper ALL-CAPS CHARACTER + Dialogue
+    - Guarantee blank lines before Scene Headings and Character cues
+    """
+    cleaned = re.sub(r"```[a-zA-Z]*\n?", "", raw_text)
+    cleaned = cleaned.replace("```", "").replace("**", "")
+    out: list[str] = []
+    in_dialogue = False
+
+    for raw_ln in cleaned.splitlines():
+        ln = re.sub(r"^#{1,4}\s*", "", raw_ln).strip()
+        if not ln:
+            if out and out[-1] != "":
+                out.append("")
+            in_dialogue = False
+            continue
+
+        # Normalize "SC 1. EXT. KOVIL..." / "SCENE 2: INT. BAR..." -> "EXT. KOVIL..."
+        sc_prefix = re.match(
+            r"^(?:SCENE|SC)\s*\.?\s*\d+[A-Za-z]?\s*[:.\-–]?\s*((?:INT\.?/EXT\.?|I/E\.?|INT\.?|EXT\.?)\b.+)$",
+            ln,
+            re.IGNORECASE,
+        )
+        if sc_prefix:
+            ln = sc_prefix.group(1).strip()
+
+        if SCENE_HEADING_RE.match(ln):
+            if out and out[-1] != "":
+                out.append("")
+            out.append(ln.upper())
+            out.append("")
+            in_dialogue = False
+            continue
+
+        # Inline colon dialogue: "Oru relative: "Enna pa?"" or "ARJUN: Leave now."
+        colon_dia = re.match(
+            r'^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\s\.\-\u0B80-\u0BFF]{1,26})\s*:\s*["“]?(.+?)["”]?$',
+            ln,
+        )
+        if colon_dia and not ln.lower().startswith(("title:", "credit:", "author:", "source:", "draft date:", "contact:", "revision:", "copyright:", "notes:")):
+            speaker = re.sub(r"^(?:ORU|AN|A)\s+", "", colon_dia.group(1).strip(), flags=re.IGNORECASE).upper()
+            spoken = colon_dia.group(2).strip().strip('"“”')
+            if out and out[-1] != "":
+                out.append("")
+            out.extend([speaker, spoken, ""])
+            in_dialogue = False
+            continue
+
+        # Embedded quote dialogue (EN + Tanglish/Tamil): 'Nikitha Pattunu "positeengala?" nu sollitu'
+        quote_dia = re.search(
+            r'([A-Za-z\u0B80-\u0BFF]{2,20})\s+(?:[^"“]{0,24})?["“](.+?)["”]\s*(?:nu\s+sollitu|nu\s+ketta|says|asks|whispers|replies|shouts|என்றார்|கேட்டார்)?',
+            ln,
+            re.IGNORECASE,
+        )
+        if quote_dia and len(quote_dia.group(2).strip()) >= 2:
+            speaker = quote_dia.group(1).strip().upper()
+            spoken = quote_dia.group(2).strip()
+            before = ln[: quote_dia.start()].strip()
+            after = ln[quote_dia.end() :].strip()
+            if before:
+                out.extend([before, ""])
+            elif out and out[-1] != "":
+                out.append("")
+            out.extend([speaker, spoken, ""])
+            if after:
+                out.extend([after, ""])
+            in_dialogue = False
+            continue
+
+        # Standard ALL-CAPS Character Cue
+        is_trans = TRANSITION_RE.match(ln) is not None
+        is_char = not is_trans and not in_dialogue and len(ln) <= 34 and ln == ln.upper() and any(c.isalpha() for c in ln) and not ln.startswith("(")
+        if is_char:
+            if out and out[-1] != "":
+                out.append("")
+            out.append(ln)
+            in_dialogue = True
+            continue
+
+        out.append(ln)
+
+    return "\n".join(out).strip()
+
+
 def _local_scene_to_fountain(scene_item: dict, idx: int) -> str:
     """Format a single treatment scene deterministically with proper character-wise Fountain cues."""
     body = scene_item["treatment_text"].strip()
     slug = _infer_slugline(scene_item.get("raw_heading") or body, idx)
-    out = [slug, ""]
-
-    # Extract any Speaker: "Dialogue" or Speaker says "..." lines into true Fountain dialogue blocks
-    for raw_line in body.splitlines():
-        ln = raw_line.strip()
-        if not ln:
-            continue
-        if ln.upper() == slug:
-            continue
-        colon_dia = re.match(r'^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\s\.\-\u0B80-\u0BFF]{1,24})\s*:\s*["“]?(.+?)["”]?$', ln)
-        quote_dia = re.search(
-            r'([A-Za-z\u0B80-\u0BFF]+)\s+(?:says|asks|whispers|replies|shouts|என்றார்|கேட்டார்)[:\s]+["“](.+?)["”]',
-            ln,
-            re.IGNORECASE,
-        )
-        if colon_dia:
-            speaker = colon_dia.group(1).strip().upper()
-            spoken = colon_dia.group(2).strip()
-            out.extend([speaker, spoken, ""])
-        elif quote_dia:
-            speaker = quote_dia.group(1).strip().upper()
-            spoken = quote_dia.group(2).strip()
-            before = ln[: quote_dia.start()].strip()
-            if before:
-                out.extend([before, ""])
-            out.extend([speaker, spoken, ""])
-        else:
-            out.extend([ln, ""])
-
-    return "\n".join(out).strip()
+    cleaned_body = "\n".join(
+        ln for ln in body.splitlines()
+        if ln.strip().upper() != slug
+    )
+    return enforce_wga_fountain_format(f"{slug}\n\n{cleaned_body}")
 
 
 def expand_single_scene_with_ai(
@@ -390,7 +453,7 @@ def expand_single_scene_with_ai(
     )
     ai_out, engine = generate_with_llm(prompt, api_key=gemini_key, rag_context=rag_context)
     if ai_out:
-        return ai_out.strip() + "\n", engine
+        return enforce_wga_fountain_format(ai_out) + "\n", engine
     return _local_scene_to_fountain({"treatment_text": scene_text, "raw_heading": ""}, int(scene_number) if scene_number.isdigit() else 1) + "\n", "local_formatter"
 
 
@@ -452,7 +515,7 @@ def prose_to_screenplay(
         )
         ai_out, engine = generate_with_llm(prompt, api_key=api_key)
         if ai_out:
-            formatted_chunks.append(ai_out.strip())
+            formatted_chunks.append(enforce_wga_fountain_format(ai_out))
             used_engine = engine
         else:
             for offset, sc in enumerate(batch):
