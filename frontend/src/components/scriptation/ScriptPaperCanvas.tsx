@@ -268,7 +268,7 @@ export function ScriptPaperCanvas({
 
   return (
     <div
-      className="relative mx-auto w-full max-w-[720px] min-h-[860px] rounded-sm border shadow-2xl transition-colors"
+      className="relative mx-auto w-full max-w-[720px] min-h-[860px] overflow-hidden rounded-sm border shadow-2xl transition-colors"
       style={{
         backgroundColor: pageTint,
         color: paper.text,
@@ -312,16 +312,16 @@ export function ScriptPaperCanvas({
           />
         </div>
       ) : (
-      <div className={`relative pb-16 pr-12 ${liningAnnotations.length > 0 ? "pl-20" : "pl-14"}`}>
-        {/* Automated Script Supervisor Lining Tramlines Column */}
+      <div className={`relative pb-16 pr-12 ${liningAnnotations.length > 0 ? "pl-32" : "pl-14"}`}>
+        {/* Automated Script Supervisor Lining Tramlines Column (Clamped to left margin) */}
         {liningAnnotations.length > 0 && (
-          <div className="pointer-events-none absolute top-9 bottom-6 left-2 flex gap-1.5">
-            {liningAnnotations.map((ln) => {
+          <div className="pointer-events-none absolute top-11 bottom-6 left-2 flex max-w-[116px] gap-1 overflow-hidden">
+            {liningAnnotations.slice(0, 3).map((ln) => {
               const isSquiggle = ln.lining_label.toLowerCase().includes("off");
               return (
                 <div key={ln.id} className="flex flex-col items-center">
                   <span
-                    className="mb-1 max-w-[52px] truncate rounded px-1 py-0.5 text-[9px] font-bold text-white shadow"
+                    className="mb-1 max-w-[36px] truncate rounded px-1 py-0.5 text-[8px] font-bold text-white shadow"
                     style={{ backgroundColor: ln.color_hex }}
                     title={ln.lining_label || "1A"}
                   >

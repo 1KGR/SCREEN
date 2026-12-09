@@ -102,7 +102,7 @@ def extract_text_from_docx_bytes(docx_bytes: bytes) -> str:
     return "\n\n".join(parts).strip()
 
 SCENE_HEADING_RE = re.compile(
-    r"^\s*(?:(?P<num>[0-9]+[A-Za-z]?)\s+)?"
+    r"^\s*(?:(?:SCENE|SC)\s*\.?\s*)?(?:(?P<num>[0-9]+[A-Za-z]?)\s*[.\-:]?\s+)?"
     r"(?P<ie>INT\.?/EXT\.?|I/E\.?|INT\.?|EXT\.?)"
     r"\s+(?P<rest>.+?)(?:\s*#(?P<fnum>[0-9A-Za-z.-]+)#)?\s*$",
     re.IGNORECASE,

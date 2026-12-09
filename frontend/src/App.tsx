@@ -528,7 +528,7 @@ export function App() {
       )}
 
       {/* Main Studio Content */}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 overflow-x-hidden">
         {!activeProjectId || !versionDetail || !activeVersionId ? (
           <>
             <header className="px-4 pt-4">
