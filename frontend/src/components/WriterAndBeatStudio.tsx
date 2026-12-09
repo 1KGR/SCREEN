@@ -86,7 +86,8 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
   const [genre, setGenre] = useState("Thriller Drama");
   const [framework, setFramework] = useState<"3_act" | "5_act" | "15_beat" | "hero_12" | "seven_point">("3_act");
   const [focusMode, setFocusMode] = useState(false);
-  const [zoomPct, setZoomPct] = useState<90 | 100 | 115>(100);
+  const [zoomPct, setZoomPct] = useState<number>(100);
+  const [dailyGoal, setDailyGoal] = useState<number>(500);
   const [titleModalOpen, setTitleModalOpen] = useState(false);
   const [tpTitle, setTpTitle] = useState("UNTITLED SCREENPLAY");
   const [tpCredit, setTpCredit] = useState("Written by");
@@ -191,6 +192,23 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
     const actionPct = 100 - dialoguePct;
     return { lines: lines.length, words, estPages, runtimeMin: Math.max(1, Math.round(estPages)), actionPct, dialoguePct };
   }, [scriptText]);
+
+  function wrapSelection(prefix: string, suffix: string, fallback: string) {
+    const el = editorRef.current;
+    if (!el) {
+      setScriptText((prev) => `${prev}${prefix}${fallback}${suffix}`);
+      return;
+    }
+    const start = el.selectionStart ?? scriptText.length;
+    const end = el.selectionEnd ?? scriptText.length;
+    const selected = scriptText.slice(start, end) || fallback;
+    const next = scriptText.slice(0, start) + prefix + selected + suffix + scriptText.slice(end);
+    setScriptText(next);
+    setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
+    }, 0);
+  }
 
   function insertAtCursor(snippet: string) {
     const el = editorRef.current;
@@ -403,9 +421,21 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
         <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
           <span>{metrics.estPages} pages · ~{metrics.runtimeMin} min</span>
           <span>Action {metrics.actionPct}% / Dialogue {metrics.dialoguePct}%</span>
-          <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 font-semibold text-[var(--accent-teal)]">
-            Daily Goal: {metrics.words} / 500 words
-          </span>
+          <label className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 font-semibold text-[var(--accent-teal)]">
+            <span>Daily Goal: {metrics.words} /</span>
+            <select
+              aria-label="Daily Word Goal"
+              value={dailyGoal}
+              onChange={(e) => setDailyGoal(Number(e.target.value))}
+              className="bg-transparent font-semibold text-[var(--accent-teal)] outline-none"
+            >
+              <option value={250}>250</option>
+              <option value={500}>500</option>
+              <option value={1000}>1000</option>
+              <option value={1500}>1500</option>
+            </select>
+            <span>words</span>
+          </label>
           {subTab === "writer" && (
             <>
               <button
@@ -416,16 +446,42 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
                 <FileText className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
                 + Title Page
               </button>
-              <select
-                aria-label="Editor Zoom"
-                value={zoomPct}
-                onChange={(e) => setZoomPct(Number(e.target.value) as 90 | 100 | 115)}
-                className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
-              >
-                <option value={90}>90%</option>
-                <option value={100}>100%</option>
-                <option value={115}>115%</option>
-              </select>
+              <div className="inline-flex items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  onClick={() => {
+                    const steps = [75, 90, 100, 115, 125, 150];
+                    const idx = steps.indexOf(zoomPct);
+                    setZoomPct(steps[Math.max(0, (idx === -1 ? 2 : idx) - 1)]);
+                  }}
+                  className="px-2 py-1 text-[11px] font-bold hover:text-[var(--accent-amber)]"
+                >
+                  -
+                </button>
+                <select
+                  aria-label="Editor Zoom"
+                  value={zoomPct}
+                  onChange={(e) => setZoomPct(Number(e.target.value))}
+                  className="bg-transparent px-1 py-1 text-[11px] text-[var(--text-primary)] outline-none"
+                >
+                  {[75, 90, 100, 115, 125, 150].map((z) => (
+                    <option key={z} value={z}>{z}%</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  onClick={() => {
+                    const steps = [75, 90, 100, 115, 125, 150];
+                    const idx = steps.indexOf(zoomPct);
+                    setZoomPct(steps[Math.min(steps.length - 1, (idx === -1 ? 2 : idx) + 1)]);
+                  }}
+                  className="px-2 py-1 text-[11px] font-bold hover:text-[var(--accent-amber)]"
+                >
+                  +
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => setFocusMode((v) => !v)}
@@ -600,6 +656,43 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
                     + {el.label}
                   </button>
                 ))}
+                <span className="mx-1 h-4 w-px bg-[var(--border-subtle)]" />
+                <button
+                  type="button"
+                  title="Bold (**text**)"
+                  disabled={onSetLock}
+                  onClick={() => wrapSelection("**", "**", "bold")}
+                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 font-bold hover:border-[var(--accent-amber)] disabled:opacity-40"
+                >
+                  B
+                </button>
+                <button
+                  type="button"
+                  title="Italic (*text*)"
+                  disabled={onSetLock}
+                  onClick={() => wrapSelection("*", "*", "italic")}
+                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 italic hover:border-[var(--accent-amber)] disabled:opacity-40"
+                >
+                  I
+                </button>
+                <button
+                  type="button"
+                  title="Underline (_text_)"
+                  disabled={onSetLock}
+                  onClick={() => wrapSelection("_", "_", "underline")}
+                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 underline hover:border-[var(--accent-amber)] disabled:opacity-40"
+                >
+                  U
+                </button>
+                <button
+                  type="button"
+                  title="Center (>text<)"
+                  disabled={onSetLock}
+                  onClick={() => wrapSelection(">", "<", "CENTERED TITLE")}
+                  className="rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] hover:border-[var(--accent-amber)] disabled:opacity-40"
+                >
+                  Center
+                </button>
               </div>
               <div className="flex items-center gap-2">
                 <select
@@ -759,6 +852,16 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               style={{ fontSize: `${Math.round(14 * (zoomPct / 100))}px` }}
               className="font-screenplay w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-script)] p-8 leading-relaxed text-[var(--text-primary)] shadow-inner outline-none focus:border-[var(--accent-amber)]"
             />
+            <div className="flex justify-center">
+              <button
+                type="button"
+                disabled={onSetLock}
+                onClick={() => insertAtCursor("\n===\n")}
+                className="rounded-lg border border-dashed border-[var(--border-strong)] px-4 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--accent-amber)] hover:text-[var(--text-primary)] disabled:opacity-40"
+              >
+                + Add a new page
+              </button>
+            </div>
           </div>
 
           {!focusMode && (
