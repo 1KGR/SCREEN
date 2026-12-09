@@ -433,7 +433,10 @@ def run_ai_copilot(
         api_key=override_key or "",
         rag_context=rag_context,
     )
-    if ai_rewrite:
+    if ai_rewrite and (
+        mode != "translate_tanglish_ta"
+        or any("\u0b80" <= ch <= "\u0bff" for ch in ai_rewrite)
+    ):
         return {"mode": mode, "engine": used_engine, "reply": "CraftMind film-craft rewrite ready for review.", "rewritten_text": ai_rewrite}
 
     # Deterministic local rewrite fallback that visibly tightens & polishes

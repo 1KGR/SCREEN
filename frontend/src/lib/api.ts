@@ -342,8 +342,63 @@ export const api = {
       headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
     }),
 
+  expandScene: (
+    projectId: number,
+    payload: { scene_number: string; scene_text: string; cinema_style?: string; language?: string },
+    geminiKey?: string,
+  ) =>
+    req<{ scene_number: string; formatted_scene: string; engine: string }>(
+      `/api/projects/${projectId}/expand-scene`,
+      {
+        method: "POST",
+        headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  voiceAudit: (projectId: number, scriptText: string) =>
+    req<{
+      action_pct: number;
+      dialogue_pct: number;
+      character_profiles: Array<{
+        character: string;
+        line_count: number;
+        avg_words_per_line: number;
+        question_pct: number;
+      }>;
+      warnings: string[];
+    }>(`/api/projects/${projectId}/voice-audit`, {
+      method: "POST",
+      body: JSON.stringify({ script_text: scriptText }),
+    }),
+
   exportPdfUrl: (versionId: number, watermark = "") =>
     `/api/versions/${versionId}/export-pdf?watermark=${encodeURIComponent(watermark)}`,
+  boundScriptPdfUrl: (
+    versionId: number,
+    opts: {
+      paperColor: string;
+      watermark?: string;
+      includeTitlePage: boolean;
+      includeLogline: boolean;
+      includeCharacters: boolean;
+      includeOneLine: boolean;
+      includeTreatment: boolean;
+      includeScreenplay: boolean;
+    },
+  ) => {
+    const params = new URLSearchParams({
+      paper_color: opts.paperColor,
+      watermark: opts.watermark ?? "",
+      title_page: String(opts.includeTitlePage),
+      include_logline: String(opts.includeLogline),
+      include_characters: String(opts.includeCharacters),
+      include_one_line: String(opts.includeOneLine),
+      include_treatment: String(opts.includeTreatment),
+      include_screenplay: String(opts.includeScreenplay),
+    });
+    return `/api/versions/${versionId}/export-pdf?${params.toString()}`;
+  },
   exportFdxUrl: (versionId: number) => `/api/versions/${versionId}/export-fdx`,
   sealCertificateUrl: (projectId: number) => `/api/projects/${projectId}/seal-certificate`,
 

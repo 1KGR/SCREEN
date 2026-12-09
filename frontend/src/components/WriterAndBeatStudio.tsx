@@ -28,6 +28,8 @@ import { api } from "../lib/api";
 import { SCRIPT_LANG_OPTIONS, transliterateLastWord, type ScriptLangMode } from "../lib/phonetic";
 import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVersion } from "../lib/types";
 import { AiCopilotPanel } from "./AiCopilotPanel";
+import { BoundScriptModal } from "./BoundScriptModal";
+import { usePetReaction } from "./DrScreenplayPetDock";
 
 interface Props {
   projectId: number;
@@ -138,6 +140,10 @@ export function WriterAndBeatStudio({
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [arenaOpen, setArenaOpen] = useState(false);
   const [arenaBusy, setArenaBusy] = useState(false);
+  const [boundModalOpen, setBoundModalOpen] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceReport, setVoiceReport] = useState<Awaited<ReturnType<typeof api.voiceAudit>> | null>(null);
+  const { triggerReaction } = usePetReaction();
   const [arenaGoal, setArenaGoal] = useState("Sharpen visual subtext and pacing without exposition");
   const [arenaResult, setArenaResult] = useState<Awaited<ReturnType<typeof api.runModelArena>> | null>(null);
   const [recoverableDraft, setRecoverableDraft] = useState<string | null>(null);
@@ -310,10 +316,42 @@ export function WriterAndBeatStudio({
   }
 
   function handleEditorKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    // Pro screenplay keyboard flow (Tab + Ctrl+Enter + Ctrl+1..6)
+    // Pro screenplay keyboard flow (WGA Tab element cycling + Ctrl+Enter + Ctrl+1..6)
     if (e.key === "Tab") {
       e.preventDefault();
-      insertAtCursor("    ");
+      const el = editorRef.current;
+      if (!el) {
+        insertAtCursor("    ");
+        return;
+      }
+      const pos = el.selectionStart ?? 0;
+      const lineStart = scriptText.lastIndexOf("\n", Math.max(0, pos - 1)) + 1;
+      const rawLineEnd = scriptText.indexOf("\n", pos);
+      const lineEnd = rawLineEnd === -1 ? scriptText.length : rawLineEnd;
+      const currentLine = scriptText.slice(lineStart, lineEnd).trim();
+
+      let nextLine = currentLine;
+      if (!currentLine) {
+        nextLine = "INT. LOCATION - NIGHT";
+      } else if (/^(?:INT|EXT|I\/E)/i.test(currentLine)) {
+        nextLine = currentLine.replace(/^(?:INT\.?|EXT\.?|I\/E\.?)\s*/i, "").trim().toUpperCase() || "CHARACTER";
+      } else if (currentLine === currentLine.toUpperCase() && !currentLine.endsWith("TO:") && !currentLine.startsWith("(")) {
+        nextLine = `(${currentLine.toLowerCase()})`;
+      } else if (currentLine.startsWith("(") && currentLine.endsWith(")")) {
+        nextLine = "CUT TO:";
+      } else if (currentLine.endsWith("TO:")) {
+        nextLine = currentLine.charAt(0).toUpperCase() + currentLine.slice(1).toLowerCase();
+      } else {
+        nextLine = currentLine.toUpperCase();
+      }
+
+      const nextText = scriptText.slice(0, lineStart) + nextLine + scriptText.slice(lineEnd);
+      setScriptText(nextText);
+      setTimeout(() => {
+        el.focus();
+        const cursor = lineStart + nextLine.length;
+        el.setSelectionRange(cursor, cursor);
+      }, 0);
     } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
       insertAtCursor("\n\nINT. NEW SCENE - NIGHT\n");
@@ -401,7 +439,21 @@ export function WriterAndBeatStudio({
 
   async function handleExpandBeat(b: BeatCard) {
     setBusy(true);
+    triggerReaction("thinking", `Expanding "${b.title}" into character dialogue...`, 3500);
     try {
+      const res = await api.expandScene(
+        projectId,
+        {
+          scene_number: String(b.sort_order || 1),
+          scene_text: `${b.title}\n${b.summary}`,
+        },
+        geminiKey,
+      );
+      setScriptText((prev) => `${prev.trimEnd()}\n\n${res.formatted_scene}`);
+      setSubTab("writer");
+      setStatusMsg(`Expanded "${b.title}" into Screenplay Writer (${res.engine})`);
+      triggerReaction("celebrate", `Scene expanded via ${res.engine}!`, 2400);
+    } catch {
       const res = await api.expandBeatScene({
         title: b.title,
         summary: b.summary,
@@ -574,6 +626,17 @@ export function WriterAndBeatStudio({
                     <FileDown className="h-3.5 w-3.5" />
                     Download PDF
                   </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      setBoundModalOpen(true);
+                    }}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--accent-coral)]/50 bg-[var(--accent-coral)]/10 py-1.5 text-[11px] font-semibold text-[var(--accent-coral)] hover:bg-[var(--accent-coral)]/20"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Bound Script (Nolan Red / Colors)
+                  </button>
                 </div>
               )}
             </div>
@@ -961,8 +1024,61 @@ export function WriterAndBeatStudio({
                   <BookOpen className="h-3.5 w-3.5" />
                   {t("writer.craftGuideToggle")}
                 </button>
+                <button
+                  type="button"
+                  disabled={voiceBusy}
+                  onClick={async () => {
+                    setVoiceBusy(true);
+                    triggerReaction("thinking", "Auditing character voice distinctness...", 2500);
+                    try {
+                      const res = await api.voiceAudit(projectId, scriptText);
+                      setVoiceReport(res);
+                      triggerReaction("celebrate", "Voice Guard audit ready!", 2000);
+                    } finally {
+                      setVoiceBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded border border-[var(--accent-teal)]/50 bg-[var(--bg-pill)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-teal)] hover:border-[var(--accent-teal)] disabled:opacity-40"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  {voiceBusy ? "Auditing..." : "Voice Guard"}
+                </button>
               </div>
             </div>
+
+            {voiceReport && (
+              <div className="space-y-2 rounded-xl border border-[var(--accent-teal)]/40 bg-[var(--bg-panel)] p-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold uppercase tracking-wider text-[var(--accent-teal)]">
+                    Character Voice Consistency Guard · Action {voiceReport.action_pct}% / Dialogue {voiceReport.dialogue_pct}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setVoiceReport(null)}
+                    className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                {voiceReport.warnings.length > 0 && (
+                  <div className="space-y-1 rounded-lg border border-[var(--accent-coral)]/40 bg-[var(--accent-coral)]/10 p-2 text-[11px] text-[var(--accent-coral)]">
+                    {voiceReport.warnings.map((w, i) => (
+                      <p key={i}>• {w}</p>
+                    ))}
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {voiceReport.character_profiles.map((cp) => (
+                    <span
+                      key={cp.character}
+                      className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px]"
+                    >
+                      <strong className="text-[var(--accent-gold)]">{cp.character}</strong>: {cp.line_count} lines · {cp.avg_words_per_line}w/line
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {craftGuideOpen && (
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
@@ -1817,6 +1933,12 @@ export function WriterAndBeatStudio({
           )}
         </div>
       )}
+      <BoundScriptModal
+        open={boundModalOpen}
+        versionId={version.id}
+        defaultWatermark={pdfWatermark}
+        onClose={() => setBoundModalOpen(false)}
+      />
     </div>
   );
 }

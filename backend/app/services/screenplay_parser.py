@@ -233,94 +233,229 @@ def parse_screenplay(raw_text: str) -> ParsedScreenplay:
     return ParsedScreenplay(scenes=scenes, characters=list(characters_seen.keys()))
 
 
-def _local_prose_to_screenplay(prose: str, title: str | None = None) -> str:
-    """Deterministic offline Story-to-Screenplay formatter supporting English and Tamil prose."""
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n+", prose.strip()) if p.strip()]
-    if not paragraphs:
-        return ""
+def extract_treatment_scenes(prose: str) -> list[dict]:
+    """
+    Parse a multi-scene treatment (numbered scenes, 'Scene N:', 'SC N', INT./EXT. headings,
+    or paragraph beats) into an ordered One-Line Order scene list without dropping any scenes.
+    """
+    text = prose.strip()
+    if not text:
+        return []
 
+    # 1. Split on explicit scene markers: "Scene 1:", "SC 1 -", "1.", "INT. ..."
+    lines = text.splitlines()
+    marker_re = re.compile(
+        r"^\s*(?:(?:SCENE|SC)\s*#?\s*(\d+[A-Za-z]?)\s*[:.\-–]?\s*(.*)|"
+        r"(\d{1,3})\s*[\.\)]\s+(.+)|"
+        r"((?:INT\.?/EXT\.?|I/E\.?|INT\.?|EXT\.?)\s+.+))$",
+        re.IGNORECASE,
+    )
+
+    chunks: list[dict] = []
+    cur_num: str | None = None
+    cur_heading: str | None = None
+    cur_lines: list[str] = []
+
+    def _flush():
+        nonlocal cur_num, cur_heading, cur_lines
+        body = "\n".join(cur_lines).strip()
+        if not body and not cur_heading:
+            return
+        idx = len(chunks) + 1
+        summary_line = (cur_heading or (body.splitlines()[0] if body else f"Scene {idx}")).strip()
+        chunks.append(
+            {
+                "scene_number": cur_num or str(idx),
+                "raw_heading": cur_heading or "",
+                "one_line": summary_line[:160],
+                "treatment_text": body or summary_line,
+            }
+        )
+        cur_num = None
+        cur_heading = None
+        cur_lines = []
+
+    matched_markers = 0
+    for ln in lines:
+        m = marker_re.match(ln)
+        if m:
+            matched_markers += 1
+            if cur_lines or cur_heading:
+                _flush()
+            if m.group(1):
+                cur_num = m.group(1)
+                cur_heading = m.group(2).strip()
+            elif m.group(3):
+                cur_num = m.group(3)
+                cur_heading = m.group(4).strip()
+            else:
+                cur_num = str(len(chunks) + 1)
+                cur_heading = m.group(5).strip()
+            if cur_heading:
+                cur_lines.append(cur_heading)
+        else:
+            if ln.strip() or cur_lines:
+                cur_lines.append(ln)
+
+    _flush()
+
+    if matched_markers >= 2 and chunks:
+        return chunks
+
+    # Fallback: split by double newlines (paragraph-per-scene treatment)
+    paras = [p.strip() for p in re.split(r"\n\s*\n+", text) if p.strip()]
+    return [
+        {
+            "scene_number": str(i + 1),
+            "raw_heading": "",
+            "one_line": p.splitlines()[0].strip()[:160],
+            "treatment_text": p,
+        }
+        for i, p in enumerate(paras)
+    ]
+
+
+def _infer_slugline(text: str, idx: int) -> str:
+    heading_match = SCENE_HEADING_RE.match(text.splitlines()[0].strip()) if text.strip() else None
+    if heading_match:
+        return text.splitlines()[0].strip().upper()
+    lower = text.lower()
+    is_ext = any(w in lower for w in ("street", "rain", "road", "outside", "garden", "beach", "roof", "forest", "harbour", "தெரு", "மழை", "வெளியே"))
+    is_night = any(w in lower for w in ("night", "dark", "midnight", "moon", "lamp", "dawn", "இரவு", "இருள்"))
+    ie = "EXT" if is_ext else "INT"
+    tod = "NIGHT" if is_night else "DAY"
+    words = re.sub(r"[^\w\s\u0B80-\u0BFF]", "", text.splitlines()[0] if text.strip() else "").split()
+    loc_hint = " ".join(words[:4]).upper() if words else f"LOCATION {idx}"
+    return f"{ie}. {loc_hint} - {tod}"
+
+
+def _local_scene_to_fountain(scene_item: dict, idx: int) -> str:
+    """Format a single treatment scene deterministically with proper character-wise Fountain cues."""
+    body = scene_item["treatment_text"].strip()
+    slug = _infer_slugline(scene_item.get("raw_heading") or body, idx)
+    out = [slug, ""]
+
+    # Extract any Speaker: "Dialogue" or Speaker says "..." lines into true Fountain dialogue blocks
+    for raw_line in body.splitlines():
+        ln = raw_line.strip()
+        if not ln:
+            continue
+        if ln.upper() == slug:
+            continue
+        colon_dia = re.match(r'^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\s\.\-\u0B80-\u0BFF]{1,24})\s*:\s*["“]?(.+?)["”]?$', ln)
+        quote_dia = re.search(
+            r'([A-Za-z\u0B80-\u0BFF]+)\s+(?:says|asks|whispers|replies|shouts|என்றார்|கேட்டார்)[:\s]+["“](.+?)["”]',
+            ln,
+            re.IGNORECASE,
+        )
+        if colon_dia:
+            speaker = colon_dia.group(1).strip().upper()
+            spoken = colon_dia.group(2).strip()
+            out.extend([speaker, spoken, ""])
+        elif quote_dia:
+            speaker = quote_dia.group(1).strip().upper()
+            spoken = quote_dia.group(2).strip()
+            before = ln[: quote_dia.start()].strip()
+            if before:
+                out.extend([before, ""])
+            out.extend([speaker, spoken, ""])
+        else:
+            out.extend([ln, ""])
+
+    return "\n".join(out).strip()
+
+
+def expand_single_scene_with_ai(
+    scene_text: str,
+    scene_number: str = "1",
+    cinema_style: str = "General Cinema",
+    language: str = "en",
+    gemini_key: str = "",
+    rag_context: str = "",
+) -> tuple[str, str]:
+    """Expand a single treatment beat/scene into character-wise Fountain screenplay format."""
+    from app.services.llm_gateway import STYLE_FEW_SHOT_EXAMPLES, generate_with_llm
+
+    example = STYLE_FEW_SHOT_EXAMPLES.get(cinema_style, STYLE_FEW_SHOT_EXAMPLES["Thriller"])
+    prompt = (
+        f"Convert Scene {scene_number} from this treatment into a complete, shooting-ready Fountain screenplay scene.\n"
+        f"Style: {cinema_style} | Language Mode: {language}\n"
+        "Rules:\n"
+        "1. Start with a proper INT./EXT. LOCATION - DAY/NIGHT heading.\n"
+        "2. Write crisp visual camera-ready action lines (no camera jargon).\n"
+        "3. Format EVERY spoken line with ALL-CAPS CHARACTER NAME on its own line, optional (parenthetical), and distinct character dialogue.\n"
+        "4. Preserve every plot event from the treatment.\n\n"
+        f"REFERENCE FORMAT EXAMPLE:\n{example}\n\n"
+        f"TREATMENT FOR SCENE {scene_number}:\n{scene_text.strip()}"
+    )
+    ai_out, engine = generate_with_llm(prompt, api_key=gemini_key, rag_context=rag_context)
+    if ai_out:
+        return ai_out.strip() + "\n", engine
+    return _local_scene_to_fountain({"treatment_text": scene_text, "raw_heading": ""}, int(scene_number) if scene_number.isdigit() else 1) + "\n", "local_formatter"
+
+
+def _local_prose_to_screenplay(prose: str, title: str | None = None) -> str:
+    """Deterministic offline Story-to-Screenplay formatter preserving ALL detected scenes."""
+    scenes = extract_treatment_scenes(prose)
+    if not scenes:
+        return ""
     out: list[str] = []
     if title:
         out.append(f"Title: {title.strip()}\n")
-
-    for idx, para in enumerate(paragraphs, start=1):
-        lower = para.lower()
-        is_ext = any(w in lower for w in ("street", "rain", "road", "outside", "garden", "beach", "roof", "தெரு", "மழை", "வெளியே"))
-        is_night = any(w in lower for w in ("night", "dark", "midnight", "moon", "lamp", "இரவு", "இருள்"))
-        ie = "EXT" if is_ext else "INT"
-        tod = "NIGHT" if is_night else "DAY"
-
-        # Infer location hint from first few words
-        words = re.sub(r"[^\w\s\u0B80-\u0BFF]", "", para).split()
-        loc_hint = " ".join(words[:3]).upper() if words else f"SCENE {idx}"
-        out.append(f"{ie}. {loc_hint} - {tod}")
-
-        # Split quoted dialogue if present
-        dialogue_match = re.search(r'([A-Za-z\u0B80-\u0BFF]+)\s+(?:says|asks|whispers|replies|என்றார்|கேட்டார்)[:\s]+["“](.+?)["”]', para, re.IGNORECASE)
-        if dialogue_match:
-            speaker = dialogue_match.group(1).upper()
-            line = dialogue_match.group(2).strip()
-            action = para[: dialogue_match.start()].strip()
-            if action:
-                out.append(action)
-            out.append(f"\n{speaker}\n{line}\n")
-        else:
-            out.append(para + "\n")
-
+    for idx, sc in enumerate(scenes, start=1):
+        out.append(_local_scene_to_fountain(sc, idx))
+        out.append("")
     return "\n".join(out).strip() + "\n"
 
 
-def prose_to_screenplay(prose: str, title: str | None = None) -> tuple[str, str]:
+def prose_to_screenplay(
+    prose: str,
+    title: str | None = None,
+    cinema_style: str = "General Cinema",
+    language: str = "en",
+    api_key: str = "",
+) -> tuple[str, str]:
     """
-    Convert story prose into a Fountain draft screenplay.
-    Returns (draft_text, engine_used). Uses Gemini with transient retry & quota fast-fail
-    when GEMINI_API_KEY is set, falling back cleanly to the offline structured formatter.
+    Convert multi-scene treatment/prose (including 34+ scenes) into a Fountain draft screenplay.
+    Chunks scenes in batches so Gemini/Ollama/Odysseus never truncate later scenes, and falls back
+    cleanly to deterministic scene-by-scene formatting.
     """
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        return _local_prose_to_screenplay(prose, title), "local_formatter"
+    from app.services.llm_gateway import STYLE_FEW_SHOT_EXAMPLES, generate_with_llm
 
-    prompt = (
-        "Convert the following story prose into a properly formatted Fountain screenplay. "
-        "Preserve the original language (English or Tamil) for dialogue and action, use standard "
-        "INT./EXT. LOCATION - DAY/NIGHT scene headings, uppercase character cues, and do not invent "
-        "new plot events.\n\n"
-        f"{prose.strip()}"
-    )
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-2.5-flash:generateContent?key={api_key}"
-    )
-    payload = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
+    scenes = extract_treatment_scenes(prose)
+    if not scenes:
+        return "", "local_formatter"
 
-    last_err: Exception | None = None
-    for attempt in range(3):
-        req = urllib.request.Request(
-            url,
-            data=payload,
-            headers={"Content-Type": "application/json"},
-            method="POST",
+    example = STYLE_FEW_SHOT_EXAMPLES.get(cinema_style, STYLE_FEW_SHOT_EXAMPLES["Thriller"])
+    batch_size = 5
+    formatted_chunks: list[str] = []
+    used_engine = "local_formatter"
+
+    if title:
+        formatted_chunks.append(f"Title: {title.strip()}\n")
+
+    for start in range(0, len(scenes), batch_size):
+        batch = scenes[start : start + batch_size]
+        batch_text = "\n\n".join(
+            f"SCENE {sc['scene_number']}:\n{sc['treatment_text']}" for sc in batch
         )
-        try:
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                candidates = data.get("candidates") or []
-                if candidates:
-                    text = candidates[0]["content"]["parts"][0]["text"]
-                    return text.strip() + "\n", "gemini"
-        except urllib.error.HTTPError as exc:
-            last_err = exc
-            # Fast-fail on quota / rate-limit errors (429) or auth errors (401/403)
-            if exc.code in (400, 401, 403, 429):
-                break
-            # Retry transient server errors (500, 502, 503, 504) with exponential backoff
-            if exc.code in (500, 502, 503, 504) and attempt < 2:
-                time.sleep(0.6 * (2 ** attempt))
-                continue
-            break
-        except Exception as exc:  # pragma: no cover - network fallback
-            last_err = exc
-            break
+        prompt = (
+            f"Convert ALL {len(batch)} scenes below into properly formatted Fountain screenplay scenes.\n"
+            f"Cinema Style: {cinema_style} | Language Mode: {language}\n"
+            "Rules:\n"
+            "- Output EVERY scene in order (do not merge or skip scenes).\n"
+            "- Start each scene with INT./EXT. LOCATION - DAY/NIGHT.\n"
+            "- Format dialogue strictly with ALL-CAPS CHARACTER NAME on its own line, optional (parenthetical), and distinct character-wise dialogue.\n"
+            "- Keep original language (English, Tamil Unicode, or Tanglish).\n\n"
+            f"FORMAT EXAMPLE:\n{example}\n\n"
+            f"{batch_text}"
+        )
+        ai_out, engine = generate_with_llm(prompt, api_key=api_key)
+        if ai_out:
+            formatted_chunks.append(ai_out.strip())
+            used_engine = engine
+        else:
+            for offset, sc in enumerate(batch):
+                formatted_chunks.append(_local_scene_to_fountain(sc, start + offset + 1))
 
-    _ = last_err
-    return _local_prose_to_screenplay(prose, title), "local_fallback"
+    return "\n\n".join(formatted_chunks).strip() + "\n", used_engine

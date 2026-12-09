@@ -13,8 +13,32 @@ import urllib.request
 CINEMA_SYSTEM_PROMPT = (
     "You are Dr.Screenplay CraftMind, an elite Cinema Writer, Script Doctor, and Director's Assistant. "
     "Write in clean Fountain screenplay format (INT./EXT. HEADINGS, visual camera-ready action, "
-    "subtext-rich dialogue, concise parentheticals). Support English, Tamil Unicode, and Tanglish cinema."
+    "subtext-rich dialogue, concise parentheticals). Always format dialogue with:\n"
+    "CHARACTER NAME (ALL CAPS on its own line)\n"
+    "(optional parenthetical)\n"
+    "Spoken dialogue line.\n"
+    "Support English, Tamil Unicode, and Tanglish cinema."
 )
+
+STYLE_FEW_SHOT_EXAMPLES: dict[str, str] = {
+    "Thriller": (
+        "INT. ABANDONED SIGNAL ROOM - NIGHT\n\n"
+        "Rain lashes the cracked skylight. ARJUN (34) sweeps a dying flashlight across rusted relays.\n\n"
+        "ARJUN\n(whispering)\nYou cut the main line before the last train cleared.\n\n"
+        "KABIR\nI saved thirty passengers. You're welcome.\n"
+    ),
+    "Commercial Mass": (
+        "EXT. HARBOUR DOCKYARD - NIGHT\n\n"
+        "Sodium lamps flicker through diesel smoke. Twenty silhouettes block the container gate.\n\n"
+        "VIKRAM\n(calm, lighting a match)\nUnakkaga naan varala. En ooru kaga vanthen.\n"
+    ),
+    "Tamil / Tanglish": (
+        "INT. TEA KADAI - DAWN\n\n"
+        "Steam curls off brass tumblers. KATHIR (28) slides a folded photograph across the marble counter.\n\n"
+        "KATHIR\nIdha paathiya? Nethu night-la irunthu avan phone switch off.\n\n"
+        "SELVAM\n(eyes narrowing)\nNee inga irukka koodathu, Kathir.\n"
+    ),
+}
 
 
 def build_project_rag_context(conn: sqlite3.Connection, project_id: int) -> tuple[str, dict]:
@@ -101,13 +125,13 @@ def _call_gemini(prompt: str, api_key: str, model: str = "gemini-2.5-flash") -> 
     return None
 
 
-def _call_ollama(prompt: str, endpoint: str, model: str) -> str | None:
+def _call_ollama(prompt: str, endpoint: str, model: str, num_predict: int = 1400) -> str | None:
     url = endpoint.rstrip("/").replace("://localhost", "://127.0.0.1") + "/api/chat"
     payload = json.dumps(
         {
             "model": model or "qwen2.5:1.5b",
             "stream": False,
-            "options": {"num_gpu": 0, "num_predict": 420},
+            "options": {"num_gpu": 0, "num_predict": num_predict},
             "messages": [
                 {"role": "system", "content": CINEMA_SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},

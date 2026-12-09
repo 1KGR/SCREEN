@@ -137,11 +137,17 @@ def export_version_pdf(
     version_id: int,
     watermark: str = "",
     title_page: bool = True,
+    paper_color: str = "white",
+    include_logline: bool = False,
+    include_characters: bool = False,
+    include_one_line: bool = False,
+    include_treatment: bool = False,
+    include_screenplay: bool = True,
 ) -> Response:
     with get_connection() as conn:
         row = conn.execute(
             """
-            SELECT v.version_number, v.revision_color, v.raw_text, p.title, p.director
+            SELECT v.project_id, v.version_number, v.revision_color, v.raw_text, p.title, p.director, p.logline
             FROM screenplay_versions v
             JOIN projects p ON p.id = v.project_id
             WHERE v.id = ?
@@ -150,6 +156,29 @@ def export_version_pdf(
         ).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="Version not found")
+        project_id = row["project_id"]
+        characters = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT name, description, arc_summary FROM characters WHERE project_id = ? ORDER BY name",
+                (project_id,),
+            ).fetchall()
+        ] if include_characters else []
+        one_line_scenes = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT scene_number, heading, body_text FROM scenes WHERE version_id = ? ORDER BY scene_index",
+                (version_id,),
+            ).fetchall()
+        ] if include_one_line else []
+        treatment_items = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT act_label, title, summary FROM beat_cards WHERE project_id = ? ORDER BY sort_order",
+                (project_id,),
+            ).fetchall()
+        ] if include_treatment else []
+
         pdf_bytes = generate_screenplay_pdf_bytes(
             title=row["title"],
             director=row["director"],
@@ -158,12 +187,26 @@ def export_version_pdf(
             raw_text=row["raw_text"],
             watermark=watermark,
             include_title_page=title_page,
+            paper_color=paper_color,
+            logline=row["logline"] or "",
+            synopsis=" ".join(
+                str(b.get("summary") or "") for b in treatment_items[:5]
+            ).strip() if include_logline else "",
+            characters=characters,
+            one_line_scenes=one_line_scenes,
+            treatment_items=treatment_items,
+            include_logline=include_logline,
+            include_characters=include_characters,
+            include_one_line=include_one_line,
+            include_treatment=include_treatment,
+            include_screenplay=include_screenplay,
         )
         safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", row["title"]).strip("_") or "screenplay"
+        suffix = f"_{paper_color}" if paper_color != "white" else ""
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="{safe_slug}_v{row["version_number"]}.pdf"'},
+            headers={"Content-Disposition": f'attachment; filename="{safe_slug}_v{row["version_number"]}{suffix}.pdf"'},
         )
 
 

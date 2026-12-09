@@ -32,6 +32,8 @@ from app.services.proofscript_ai import (
     suggest_scene_shots,
 )
 from app.services.screenplay_parser import (
+    expand_single_scene_with_ai,
+    extract_treatment_scenes,
     extract_text_from_docx_bytes,
     extract_text_from_pdf_bytes,
     prose_to_screenplay,
@@ -437,16 +439,26 @@ class FromStoryRequest(BaseModel):
     language: str = "en"
     target_format: str = "indie_feature"
     target_audience: str = "Pan-Indian / Regional Theatrical"
+    cinema_style: str = "General Cinema"
 
 
 @router.post("/api/projects/from-story", status_code=201)
-def create_project_from_story(payload: FromStoryRequest) -> dict:
-    """Turn written/pasted story prose (EN, Tamil, or Tanglish) into a full Project + Screenplay + Beats + Breakdown + Blueprint."""
-    screenplay_text, engine = prose_to_screenplay(payload.story_text, title=payload.title)
+def create_project_from_story(
+    payload: FromStoryRequest,
+    x_gemini_key: str | None = Header(default=None),
+) -> dict:
+    """Turn written/pasted story prose or 34-scene treatment (EN, Tamil, or Tanglish) into a full Project + Screenplay + Beats + Breakdown + Blueprint."""
+    screenplay_text, engine = prose_to_screenplay(
+        payload.story_text,
+        title=payload.title,
+        cinema_style=payload.cinema_style,
+        language=payload.language,
+        api_key=x_gemini_key or "",
+    )
     with get_connection() as conn:
         cur = conn.execute(
-            "INSERT INTO projects (title, director, logline, language) VALUES (?, ?, ?, ?)",
-            (payload.title.strip(), payload.director.strip(), payload.story_text.strip()[:160], payload.language),
+            "INSERT INTO projects (title, director, logline, language, cinema_style) VALUES (?, ?, ?, ?, ?)",
+            (payload.title.strip(), payload.director.strip(), payload.story_text.strip()[:160], payload.language, payload.cinema_style),
         )
         project_id = int(cur.lastrowid)
         created = create_version_with_migration(
@@ -457,7 +469,20 @@ def create_project_from_story(payload: FromStoryRequest) -> dict:
             source_filename="ai_story_draft.fountain",
         )
         ver_id = int(created["version"]["id"])
-        beats = generate_beats_from_concept(payload.story_text[:240])
+        extracted = extract_treatment_scenes(payload.story_text)
+        if len(extracted) >= 3:
+            beats = [
+                {
+                    "act_label": "Act I" if i < len(extracted) * 0.28 else ("Act II" if i < len(extracted) * 0.75 else "Act III"),
+                    "beat_type": f"Scene {sc['scene_number']}",
+                    "title": sc["one_line"][:90],
+                    "summary": sc["treatment_text"][:260],
+                    "color_hex": "#E5A93B",
+                }
+                for i, sc in enumerate(extracted)
+            ]
+        else:
+            beats = generate_beats_from_concept(payload.story_text[:240])
         for i, b in enumerate(beats):
             conn.execute(
                 "INSERT INTO beat_cards (project_id, act_label, beat_type, title, summary, color_hex, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -507,7 +532,8 @@ async def create_project_from_story_file(
             story_text=text,
             target_format=target_format,
             target_audience=target_audience,
-        )
+        ),
+        x_gemini_key=None,
     )
 
 
@@ -925,6 +951,109 @@ def download_dual_report_pdf(project_id: int, kind: str = "creator") -> Response
             media_type="application/pdf",
             headers={"Content-Disposition": f'attachment; filename="{fname}"'},
         )
+
+
+class ExpandSceneRequest(BaseModel):
+    scene_number: str = "1"
+    scene_text: str = Field(..., min_length=1)
+    cinema_style: str = "General Cinema"
+    language: str = "en"
+
+
+@router.post("/api/projects/{project_id}/expand-scene")
+def expand_single_scene(
+    project_id: int,
+    payload: ExpandSceneRequest,
+    x_gemini_key: str | None = Header(default=None),
+) -> dict:
+    """Expand a single treatment scene into character-wise Fountain screenplay format."""
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id, cinema_style, language FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        rag_ctx, _ = build_project_rag_context(conn, project_id)
+        style = payload.cinema_style or (proj["cinema_style"] if "cinema_style" in proj.keys() else "General Cinema")
+        lang = payload.language or (proj["language"] if "language" in proj.keys() else "en")
+        formatted, engine = expand_single_scene_with_ai(
+            payload.scene_text,
+            scene_number=payload.scene_number,
+            cinema_style=style,
+            language=lang,
+            gemini_key=x_gemini_key or "",
+            rag_context=rag_ctx,
+        )
+        return {"scene_number": payload.scene_number, "formatted_scene": formatted, "engine": engine}
+
+
+class VoiceAuditRequest(BaseModel):
+    script_text: str = Field(..., min_length=1)
+
+
+@router.post("/api/projects/{project_id}/voice-audit")
+def audit_character_voices(project_id: int, payload: VoiceAuditRequest) -> dict:
+    """Character Voice Consistency Guard & Dialogue Meter (checks distinctness + action/dialogue split)."""
+    import re as _re
+
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+
+    lines = payload.script_text.splitlines()
+    char_lines: dict[str, list[str]] = {}
+    action_words = 0
+    dialogue_words = 0
+    current_char: str | None = None
+
+    for raw in lines:
+        s = raw.strip()
+        if not s:
+            current_char = None
+            continue
+        is_heading = bool(_re.match(r"^(?:[0-9]+[A-Za-z]?\s+)?(?:INT\.?/EXT\.?|I/E\.?|INT\.?|EXT\.?)\b", s, _re.IGNORECASE))
+        is_trans = s.isupper() and s.endswith("TO:")
+        is_char = not is_heading and not is_trans and not current_char and len(s) <= 36 and s == s.upper() and any(c.isalpha() for c in s)
+        if is_heading or is_trans:
+            current_char = None
+        elif is_char:
+            current_char = _re.sub(r"\s*\(.*?\)\s*", "", s).strip()
+            char_lines.setdefault(current_char, [])
+        elif current_char:
+            if not (s.startswith("(") and s.endswith(")")):
+                char_lines[current_char].append(s)
+                dialogue_words += len(s.split())
+        else:
+            action_words += len(s.split())
+
+    profiles = []
+    for name, dl in sorted(char_lines.items(), key=lambda kv: len(kv[1]), reverse=True):
+        if not dl:
+            continue
+        avg_words = round(sum(len(x.split()) for x in dl) / len(dl), 1)
+        q_ratio = round(sum(1 for x in dl if "?" in x) / len(dl) * 100)
+        profiles.append({
+            "character": name,
+            "line_count": len(dl),
+            "avg_words_per_line": avg_words,
+            "question_pct": q_ratio,
+        })
+
+    warnings: list[str] = []
+    for i in range(len(profiles)):
+        for j in range(i + 1, len(profiles)):
+            p1, p2 = profiles[i], profiles[j]
+            if abs(p1["avg_words_per_line"] - p2["avg_words_per_line"]) <= 1.2 and p1["line_count"] >= 3 and p2["line_count"] >= 3:
+                warnings.append(
+                    f"{p1['character']} ({p1['avg_words_per_line']}w/line) & {p2['character']} ({p2['avg_words_per_line']}w/line) have very similar cadence — vary sentence rhythm or subtext."
+                )
+
+    total_words = max(1, action_words + dialogue_words)
+    return {
+        "action_pct": round(action_words / total_words * 100),
+        "dialogue_pct": round(dialogue_words / total_words * 100),
+        "character_profiles": profiles[:12],
+        "warnings": warnings[:5],
+    }
 
 
 class CoWriteOptionsRequest(BaseModel):
