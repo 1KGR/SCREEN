@@ -550,8 +550,127 @@ def generate_dual_report_pdf(kind: str, bundle: dict) -> bytes:
         for nw in c["weak_spots_and_fixes"]:
             _para(f"! {nw['area']}: {nw['finding']} -> Fix: {nw['how_to_fix']}")
 
-        _heading("5. ADD-ON WRITER SUGGESTIONS")
+        _para("5. ADD-ON WRITER SUGGESTIONS")
         for sug in c["add_on_suggestions"]:
             _para(f"* {sug}")
 
     return bytes(pdf.output())
+
+
+def build_story_blueprint(
+    scenes: list[dict],
+    story_text: str,
+    target_format: str = "indie_feature",
+    target_audience: str = "Pan-Indian / Regional Theatrical",
+) -> dict:
+    """Analyze uploaded story/script and recommend gripping scene count & 3-Act/4-Quadrant structure."""
+    detected = len(scenes)
+    words = len(story_text.split())
+    fmt = (target_format or "indie_feature").strip().lower()
+    if fmt == "short_film":
+        rec_range = "10–18 scenes (12–20 min)"
+        act_split = "Act I: 3–4 sc · Act II: 5–9 sc · Act III: 2–5 sc"
+    elif fmt == "commercial_feature":
+        rec_range = "58–72 scenes (130–150 min)"
+        act_split = "Act I: 14–16 sc · Interval Build: 16–20 sc · Post-Interval: 18–22 sc · Climax: 10–14 sc"
+    else:
+        rec_range = "42–55 scenes (100–120 min)"
+        act_split = "Act I: 10–13 sc · Act II-A: 12–15 sc · Act II-B: 12–15 sc · Act III: 8–12 sc"
+
+    status_msg = (
+        f"Detected {detected} scene(s) across {words} words. "
+        f"For a gripping {fmt.replace('_', ' ')} targeting {target_audience}, aim for {rec_range} with a sharp turn every 2–3 pages."
+    )
+    return {
+        "detected_scenes": detected,
+        "word_count": words,
+        "target_format": fmt,
+        "target_audience": target_audience,
+        "recommended_scenes": rec_range,
+        "act_split": act_split,
+        "gripping_note": status_msg,
+    }
+
+
+def generate_co_write_options(
+    weak_area: str,
+    finding: str,
+    user_idea: str,
+    scene_text: str,
+    *,
+    provider: str = "auto",
+    endpoint: str = "",
+    model: str = "",
+    api_key: str = "",
+    rag_context: str = "",
+) -> dict:
+    """Return 3 concrete cinema examples + 4 selectable rewrite options tailored to the writer's idea."""
+    clean_scene = scene_text.strip() or "1 INT. ROOM - NIGHT\nARJUN waits by the window.\n"
+    idea = user_idea.strip() or "raise personal stakes and end on a visual turn"
+
+    examples = [
+        "Example 1 (Prop Subtext): Instead of 'He felt anxious', show him folding and refolding the torn ferry ticket until it rips.",
+        "Example 2 (Ticking Clock): Introduce an external countdown (last ferry horn, generator dying, footsteps outside) mid-dialogue.",
+        "Example 3 (Power Flip): Have the quieter character reveal they already hold the missing key/evidence on the final line.",
+    ]
+
+    ai_raw, engine = generate_with_llm(
+        f"Weak spot: {weak_area} ({finding}). Writer's vision: {idea}. "
+        f"Give 4 short Fountain rewrite options (JSON array with keys id, title, angle, rewritten_scene) for:\n{clean_scene[:2500]}",
+        provider=provider,
+        endpoint=endpoint,
+        model=model,
+        api_key=api_key,
+        rag_context=rag_context,
+    )
+    if ai_raw:
+        import json as _json
+        try:
+            m = re.search(r"\[.*\]", ai_raw, re.DOTALL)
+            if m:
+                parsed = _json.loads(m.group(0))
+                if isinstance(parsed, list) and len(parsed) >= 4:
+                    return {
+                        "examples": examples,
+                        "options": [
+                            {
+                                "id": str(o.get("id", i + 1)),
+                                "title": str(o.get("title", f"Option {i + 1}")),
+                                "angle": str(o.get("angle", "Cinema polish")),
+                                "rewritten_scene": str(o.get("rewritten_scene", clean_scene)),
+                            }
+                            for i, o in enumerate(parsed[:4])
+                        ],
+                        "engine": engine,
+                    }
+        except Exception:
+            pass
+
+    base = clean_scene.rstrip()
+    options = [
+        {
+            "id": "1",
+            "title": "Option 1 · Ticking Clock Escalation",
+            "angle": f"Injects immediate time pressure around '{idea[:55]}'",
+            "rewritten_scene": f"{base}\n\nA distant horn blasts — ninety seconds left. Doors lock with a heavy metallic clack.\n",
+        },
+        {
+            "id": "2",
+            "title": "Option 2 · Show, Don't Tell (Prop Business)",
+            "angle": "Replaces exposition with tactile camera-ready action",
+            "rewritten_scene": f"{base}\n\nNo words. Only a trembling hand sliding the brass key across the wet table.\n",
+        },
+        {
+            "id": "3",
+            "title": "Option 3 · Sharp Power Reversal",
+            "angle": f"Flips who controls the scene around '{idea[:55]}'",
+            "rewritten_scene": f"{base}\n\n(beat, quiet smile)\nYou think I came here empty-handed? Look behind you.\n",
+        },
+        {
+            "id": "4",
+            "title": "Option 4 · Director's Visual & Sound Turn",
+            "angle": "Adds spatial blocking and atmospheric sound design",
+            "rewritten_scene": f"{base}\n\n[CAMERA: Slow push-in as rain streaks the glass.]\n[SOUND: Footsteps stop right outside the door.]\n",
+        },
+    ]
+    return {"examples": examples, "options": options, "engine": engine}

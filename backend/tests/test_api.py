@@ -595,6 +595,31 @@ def test_auth_pdf_export_schedule_pitch_and_tanglish():
         producer_pdf = client.get(f"/api/projects/{pid}/report-pdf?kind=producer")
         assert producer_pdf.status_code == 200 and producer_pdf.content[:4] == b"%PDF"
 
+        # Story Blueprint (Audience/Market -> Gripping Scene Count) + 4-Option Co-Writer
+        bp_proj = client.post(
+            "/api/projects/from-story",
+            json={
+                "title": "Blueprint Test",
+                "director": "KGR",
+                "story_text": "A night watchman discovers a smuggling tunnel beneath an old cinema hall.",
+                "target_format": "commercial_feature",
+                "target_audience": "Pan-Indian / Regional Theatrical",
+            },
+        ).json()
+        assert "story_blueprint" in bp_proj
+        assert "58" in bp_proj["story_blueprint"]["recommended_scenes"]
+
+        co_opts = client.post(
+            f"/api/projects/{pid}/co-write-options",
+            json={
+                "weak_area": "Act II Escalation",
+                "finding": "Middle tension needs a sharper turn.",
+                "user_idea": "a power outage traps both rivals",
+                "scene_text": "INT. ROOM - NIGHT\nARJUN waits.\n",
+            },
+        ).json()
+        assert len(co_opts["examples"]) >= 3 and len(co_opts["options"]) == 4
+
 
 
 

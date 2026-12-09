@@ -65,6 +65,7 @@ export function App() {
   const [aiDpPreset, setAiDpPreset] = useState<AiDpPreset | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [hubTool, setHubTool] = useState<HubToolTab>(null);
+  const [workOnWeakSpot, setWorkOnWeakSpot] = useState<{ area: string; finding: string; fix: string } | null>(null);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
     try {
       const raw = localStorage.getItem("drscreenplay_user");
@@ -433,16 +434,33 @@ export function App() {
                 scenes={versionDetail.scenes}
                 characters={versionDetail.characters}
                 geminiKey={geminiKey}
+                weakSpotTask={workOnWeakSpot}
+                onClearWeakSpot={() => setWorkOnWeakSpot(null)}
                 onRefresh={(vid?: number) => loadProjectWorkspace(activeProjectId, vid ?? activeVersionId)}
                 onSetLock={onSetLock}
               />
             )}
 
             {activeTab === "proofscript" && (
-              <ProofScriptAnalyzer projectId={activeProjectId} version={versionDetail.version} />
+              <ProofScriptAnalyzer
+                projectId={activeProjectId}
+                version={versionDetail.version}
+                onWorkOnWeakSpot={(area, finding, fix) => {
+                  setWorkOnWeakSpot({ area, finding, fix });
+                  setActiveTab("writer");
+                }}
+              />
             )}
 
-            {activeTab === "reports" && <ReportsView projectId={activeProjectId} />}
+            {activeTab === "reports" && (
+              <ReportsView
+                projectId={activeProjectId}
+                onWorkOnWeakSpot={(area, finding, fix) => {
+                  setWorkOnWeakSpot({ area, finding, fix });
+                  setActiveTab("writer");
+                }}
+              />
+            )}
 
             {activeTab === "bible" && (
               <VisualBibleView projectId={activeProjectId} scenes={versionDetail.scenes} onSetLock={onSetLock} />

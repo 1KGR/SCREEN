@@ -1,22 +1,46 @@
-import { useState } from "react";
-import { Bot, Check, Send, Sparkles, Wand2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Bot, Check, Send, Sparkles, Wand2, X } from "lucide-react";
 import { api } from "../lib/api";
 
 interface Props {
   projectId: number;
   currentText: string;
   geminiKey: string;
+  weakSpotTask?: { area: string; finding: string; fix: string } | null;
+  onClearWeakSpot?: () => void;
   onApplyRewrite: (nextText: string) => void;
   disabled: boolean;
 }
 
-export function AiCopilotPanel({ projectId, currentText, geminiKey, onApplyRewrite, disabled }: Props) {
+export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask, onClearWeakSpot, onApplyRewrite, disabled }: Props) {
   const [question, setQuestion] = useState("");
   const [reply, setReply] = useState("");
   const [engine, setEngine] = useState("");
   const [ragSummary, setRagSummary] = useState<{ characters: number; locations: number; beats: number } | null>(null);
   const [rewritePreview, setRewritePreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // 4-Option Co-Writer Studio state
+  const [writerIdea, setWriterIdea] = useState("");
+  const [coWriteData, setCoWriteData] = useState<{
+    examples: string[];
+    options: Array<{ id: string; title: string; angle: string; rewritten_scene: string }>;
+    engine: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (weakSpotTask) {
+      api
+        .coWriteOptions(projectId, {
+          weak_area: weakSpotTask.area,
+          finding: weakSpotTask.finding,
+          user_idea: writerIdea,
+          scene_text: currentText,
+        })
+        .then(setCoWriteData)
+        .catch(() => {});
+    }
+  }, [weakSpotTask?.area, projectId]);
 
   async function runAction(mode: string, q = "") {
     setBusy(true);
@@ -49,6 +73,89 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, onApplyRewri
           </span>
         )}
       </div>
+
+      {/* 4-Option Co-Writer Flow when working on a Weak Spot */}
+      {weakSpotTask && (
+        <div className="space-y-2.5 rounded-xl border border-[var(--accent-amber)]/50 bg-amber-500/10 p-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-amber)]">
+                AI Co-Writer · {weakSpotTask.area}
+              </span>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{weakSpotTask.finding}</p>
+            </div>
+            {onClearWeakSpot && (
+              <button type="button" onClick={onClearWeakSpot} aria-label="Dismiss weak spot">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {coWriteData?.examples && (
+            <div className="space-y-1 rounded bg-[var(--bg-canvas)] p-2 text-[10px] text-[var(--text-muted)]">
+              <strong className="text-[var(--text-primary)]">Cinema Examples:</strong>
+              {coWriteData.examples.map((ex, i) => (
+                <p key={i}>• {ex}</p>
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <input
+              value={writerIdea}
+              onChange={(e) => setWriterIdea(e.target.value)}
+              placeholder="What's in your mind for this fix? (your vision)"
+              className="w-full rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px]"
+            />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  setCoWriteData(
+                    await api.coWriteOptions(projectId, {
+                      weak_area: weakSpotTask.area,
+                      finding: weakSpotTask.finding,
+                      user_idea: writerIdea,
+                      scene_text: currentText,
+                    }),
+                  );
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="pc-btn-primary w-full rounded py-1.5 text-[11px] font-semibold"
+            >
+              {busy ? "Generating 4 Options..." : "Generate 4 Rewrite Options"}
+            </button>
+          </div>
+
+          {coWriteData?.options && (
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-bold uppercase text-[var(--accent-sky)]">
+                Pick 1 of 4 Options to Rewrite in Editor:
+              </span>
+              {coWriteData.options.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => {
+                    onApplyRewrite(opt.rewritten_scene);
+                    setCoWriteData(null);
+                    onClearWeakSpot?.();
+                  }}
+                  className="block w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-2 text-left hover:border-[var(--accent-amber)] disabled:opacity-40"
+                >
+                  <strong className="text-[var(--accent-amber)]">{opt.title}</strong>
+                  <p className="text-[10px] text-[var(--text-muted)]">{opt.angle}</p>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-1.5">
         <button

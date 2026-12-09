@@ -33,6 +33,15 @@ export function ProjectHub({
   const [storyDirector, setStoryDirector] = useState("");
   const [storyText, setStoryText] = useState("");
   const [storyFile, setStoryFile] = useState<File | null>(null);
+  const [targetFormat, setTargetFormat] = useState("indie_feature");
+  const [targetAudience, setTargetAudience] = useState("Pan-Indian / Regional Theatrical");
+  const [createdBlueprint, setCreatedBlueprint] = useState<{
+    projectId: number;
+    detected_scenes: number;
+    recommended_scenes: string;
+    act_split: string;
+    gripping_note: string;
+  } | null>(null);
   const [title, setTitle] = useState("");
   const [director, setDirector] = useState("");
   const [logline, setLogline] = useState("");
@@ -77,15 +86,25 @@ export function ProjectHub({
     setError("");
     try {
       const created = storyFile
-        ? await api.createFromStoryFile(storyTitle, storyDirector, storyFile)
-        : await api.createFromStory({ title: storyTitle, director: storyDirector, story_text: storyText });
-      setShowAiStoryModal(false);
+        ? await api.createFromStoryFile(storyTitle, storyDirector, storyFile, targetFormat, targetAudience)
+        : await api.createFromStory({
+            title: storyTitle,
+            director: storyDirector,
+            story_text: storyText,
+            target_format: targetFormat,
+            target_audience: targetAudience,
+          });
       setStoryTitle("");
       setStoryDirector("");
       setStoryText("");
       setStoryFile(null);
       await onRefresh();
-      onOpenProject(created.id);
+      if (created.story_blueprint) {
+        setCreatedBlueprint({ projectId: created.id, ...created.story_blueprint });
+      } else {
+        setShowAiStoryModal(false);
+        onOpenProject(created.id);
+      }
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -404,6 +423,33 @@ export function ProjectHub({
                   className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
                 />
               </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-[var(--text-xs)]">
+                  <span className="font-semibold text-[var(--text-muted)]">Target Film Format (Scene Count)</span>
+                  <select
+                    value={targetFormat}
+                    onChange={(e) => setTargetFormat(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-xs)]"
+                  >
+                    <option value="indie_feature">Indie / OTT Feature (42–55 scenes)</option>
+                    <option value="commercial_feature">Commercial Theatrical Feature (58–72 scenes)</option>
+                    <option value="short_film">Short Film / Festival (10–18 scenes)</option>
+                  </select>
+                </label>
+                <label className="block text-[var(--text-xs)]">
+                  <span className="font-semibold text-[var(--text-muted)]">Target Audience &amp; Market</span>
+                  <select
+                    value={targetAudience}
+                    onChange={(e) => setTargetAudience(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-xs)]"
+                  >
+                    <option value="Pan-Indian / Regional Theatrical">Pan-Indian / Regional Theatrical</option>
+                    <option value="Global OTT Thriller">Global OTT Thriller</option>
+                    <option value="Youth & Multiplex">Youth &amp; Multiplex</option>
+                    <option value="Family Drama">Family Drama</option>
+                  </select>
+                </label>
+              </div>
               <label className="block rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3 text-[var(--text-xs)]">
                 <span className="font-semibold">{t("hub.aiUploadStoryFile")}</span>
                 <input
@@ -413,15 +459,47 @@ export function ProjectHub({
                   className="mt-1.5 block w-full"
                 />
               </label>
-              {!storyFile && (
+              {!storyFile && !createdBlueprint && (
                 <textarea
                   required
-                  rows={7}
+                  rows={6}
                   value={storyText}
                   onChange={(e) => setStoryText(e.target.value)}
-                  placeholder='Write or paste your story in English or Tamil... e.g. Rain hits the coastal station. Arjun asks: "Did the last ferry leave?"'
+                  placeholder='Write or paste your story in English, Tamil, or Tanglish... e.g. Rain hits the coastal station. Arjun asks: "Did the last ferry leave?"'
                   className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3 text-[var(--text-sm)]"
                 />
+              )}
+              {createdBlueprint && (
+                <div className="space-y-2 rounded-xl border border-[var(--accent-amber)]/50 bg-[var(--bg-canvas)] p-4 text-[var(--text-xs)]">
+                  <span className="font-bold uppercase tracking-wider text-[var(--accent-amber)]">
+                    AI Story Blueprint — Gripping Movie Pacing Plan
+                  </span>
+                  <p className="text-[var(--text-primary)]">{createdBlueprint.gripping_note}</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="rounded bg-[var(--bg-surface)] p-2.5">
+                      <span className="text-[var(--text-muted)]">Detected vs. Recommended</span>
+                      <p className="font-bold text-[var(--accent-sky)]">
+                        {createdBlueprint.detected_scenes} detected → {createdBlueprint.recommended_scenes}
+                      </p>
+                    </div>
+                    <div className="rounded bg-[var(--bg-surface)] p-2.5">
+                      <span className="text-[var(--text-muted)]">Structure Split</span>
+                      <p className="font-semibold text-[var(--text-primary)]">{createdBlueprint.act_split}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const pid = createdBlueprint.projectId;
+                      setCreatedBlueprint(null);
+                      setShowAiStoryModal(false);
+                      onOpenProject(pid);
+                    }}
+                    className="pc-btn-primary mt-2 w-full rounded-lg py-2 font-semibold"
+                  >
+                    Open Studio with This Screenplay →
+                  </button>
+                </div>
               )}
             </div>
             <div className="mt-5 flex justify-end gap-3">

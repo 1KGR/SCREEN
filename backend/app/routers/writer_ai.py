@@ -9,7 +9,9 @@ from pydantic import BaseModel, Field
 from app.db import get_connection
 from app.services.deep_report import (
     build_dual_report_bundle,
+    build_story_blueprint,
     enrich_20_section_report,
+    generate_co_write_options,
     generate_dual_report_pdf,
     get_sample_showcase_reports,
     run_story_lab_tool,
@@ -433,11 +435,13 @@ class FromStoryRequest(BaseModel):
     director: str = ""
     story_text: str = Field(..., min_length=1)
     language: str = "en"
+    target_format: str = "indie_feature"
+    target_audience: str = "Pan-Indian / Regional Theatrical"
 
 
 @router.post("/api/projects/from-story", status_code=201)
 def create_project_from_story(payload: FromStoryRequest) -> dict:
-    """Turn written/pasted story prose (EN or Tamil) into a full Project + Screenplay + Beats + Breakdown."""
+    """Turn written/pasted story prose (EN, Tamil, or Tanglish) into a full Project + Screenplay + Beats + Breakdown + Blueprint."""
     screenplay_text, engine = prose_to_screenplay(payload.story_text, title=payload.title)
     with get_connection() as conn:
         cur = conn.execute(
@@ -465,17 +469,25 @@ def create_project_from_story(payload: FromStoryRequest) -> dict:
                 "INSERT INTO breakdown_elements (version_id, scene_id, category, name, notes, color_hex) VALUES (?, ?, ?, ?, ?, ?)",
                 (ver_id, item["scene_id"], item["category"], item["name"], item["notes"], item["color_hex"]),
             )
+        blueprint = build_story_blueprint(
+            scenes,
+            payload.story_text,
+            target_format=payload.target_format,
+            target_audience=payload.target_audience,
+        )
         proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
-        return {**dict(proj), "engine": engine, "version_id": ver_id}
+        return {**dict(proj), "engine": engine, "version_id": ver_id, "story_blueprint": blueprint}
 
 
 @router.post("/api/projects/from-story-file", status_code=201)
 async def create_project_from_story_file(
     title: str = Form(...),
     director: str = Form(""),
+    target_format: str = Form("indie_feature"),
+    target_audience: str = Form("Pan-Indian / Regional Theatrical"),
     file: UploadFile = File(...),
 ) -> dict:
-    """Upload a story/treatment .txt, .docx, or .pdf file and auto-build Project + Screenplay + Beats + Breakdown."""
+    """Upload a story/treatment .txt, .docx, or .pdf file and auto-build Project + Screenplay + Beats + Breakdown + Blueprint."""
     raw = await file.read()
     lower_name = (file.filename or "").lower()
     is_pdf = lower_name.endswith(".pdf") or raw[:4] == b"%PDF"
@@ -488,7 +500,15 @@ async def create_project_from_story_file(
         text = raw.decode("utf-8", errors="replace")
     if not text.strip():
         raise HTTPException(status_code=400, detail="Uploaded story file is empty")
-    return create_project_from_story(FromStoryRequest(title=title, director=director, story_text=text))
+    return create_project_from_story(
+        FromStoryRequest(
+            title=title,
+            director=director,
+            story_text=text,
+            target_format=target_format,
+            target_audience=target_audience,
+        )
+    )
 
 
 @router.post("/api/projects/{project_id}/ai-dp-advisor")
@@ -904,4 +924,38 @@ def download_dual_report_pdf(project_id: int, kind: str = "creator") -> Response
             content=pdf_bytes,
             media_type="application/pdf",
             headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        )
+
+
+class CoWriteOptionsRequest(BaseModel):
+    weak_area: str = ""
+    finding: str = ""
+    user_idea: str = ""
+    scene_text: str = ""
+
+
+@router.post("/api/projects/{project_id}/co-write-options")
+def co_write_options(
+    project_id: int,
+    payload: CoWriteOptionsRequest,
+    x_gemini_key: str | None = Header(default=None),
+    x_ai_provider: str = Header(default="auto"),
+    x_ai_endpoint: str = Header(default=""),
+    x_ai_model: str = Header(default=""),
+) -> dict:
+    with get_connection() as conn:
+        proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        rag_ctx, _ = build_project_rag_context(conn, project_id)
+        return generate_co_write_options(
+            payload.weak_area,
+            payload.finding,
+            payload.user_idea,
+            payload.scene_text,
+            provider=x_ai_provider,
+            endpoint=x_ai_endpoint,
+            model=x_ai_model,
+            api_key=x_gemini_key or "",
+            rag_context=rag_ctx,
         )

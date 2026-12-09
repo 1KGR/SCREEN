@@ -26,6 +26,8 @@ interface Props {
   scenes: SceneItem[];
   characters: CharacterItem[];
   geminiKey: string;
+  weakSpotTask?: { area: string; finding: string; fix: string } | null;
+  onClearWeakSpot?: () => void;
   onRefresh: (newVersionId?: number) => Promise<void>;
   onSetLock: boolean;
 }
@@ -48,7 +50,7 @@ const BREAKDOWN_CATEGORIES: Array<{ name: string; color: string }> = [
   { name: "Stunts / Action", color: "#ef4444" },
 ];
 
-export function WriterAndBeatStudio({ projectId, version, scenes, characters, geminiKey, onRefresh, onSetLock }: Props) {
+export function WriterAndBeatStudio({ projectId, version, scenes, characters, geminiKey, weakSpotTask, onClearWeakSpot, onRefresh, onSetLock }: Props) {
   const { t } = useTranslation();
   const [subTab, setSubTab] = useState<"writer" | "beats" | "breakdown" | "schedule">("writer");
   const [scriptLang, setScriptLang] = useState<ScriptLangMode>("en");
@@ -482,6 +484,8 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               projectId={projectId}
               currentText={scriptText}
               geminiKey={geminiKey}
+              weakSpotTask={weakSpotTask}
+              onClearWeakSpot={onClearWeakSpot}
               onApplyRewrite={(next) => setScriptText(next)}
               disabled={onSetLock}
             />

@@ -205,22 +205,65 @@ export const api = {
   updateLocationBible: (id: number, payload: Partial<LocationItem>) =>
     req<LocationItem>(`/api/locations/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
 
-  createFromStory: (payload: { title: string; director: string; story_text: string; language?: string }) =>
-    req<ProjectSummary & { engine: string; version_id: number }>("/api/projects/from-story", {
+  createFromStory: (payload: {
+    title: string;
+    director: string;
+    story_text: string;
+    language?: string;
+    target_format?: string;
+    target_audience?: string;
+  }) =>
+    req<
+      ProjectSummary & {
+        engine: string;
+        version_id: number;
+        story_blueprint?: {
+          detected_scenes: number;
+          word_count: number;
+          target_format: string;
+          target_audience: string;
+          recommended_scenes: string;
+          act_split: string;
+          gripping_note: string;
+        };
+      }
+    >("/api/projects/from-story", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  createFromStoryFile: async (title: string, director: string, file: File) => {
+  createFromStoryFile: async (
+    title: string,
+    director: string,
+    file: File,
+    targetFormat = "indie_feature",
+    targetAudience = "Pan-Indian / Regional Theatrical",
+  ) => {
     const form = new FormData();
     form.append("title", title);
     form.append("director", director);
+    form.append("target_format", targetFormat);
+    form.append("target_audience", targetAudience);
     form.append("file", file);
     const res = await fetch("/api/projects/from-story-file", { method: "POST", body: form });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.detail || `Story upload failed (${res.status})`);
     }
-    return res.json() as Promise<ProjectSummary & { engine: string; version_id: number }>;
+    return res.json() as Promise<
+      ProjectSummary & {
+        engine: string;
+        version_id: number;
+        story_blueprint?: {
+          detected_scenes: number;
+          word_count: number;
+          target_format: string;
+          target_audience: string;
+          recommended_scenes: string;
+          act_split: string;
+          gripping_note: string;
+        };
+      }
+    >;
   },
 
   aiDpAdvisor: (
@@ -351,6 +394,19 @@ export const api = {
 
   reportPdfUrl: (projectId: number, kind: "creator" | "producer") =>
     `/api/projects/${projectId}/report-pdf?kind=${kind}`,
+
+  coWriteOptions: (
+    projectId: number,
+    payload: { weak_area: string; finding: string; user_idea: string; scene_text: string },
+  ) =>
+    req<{
+      examples: string[];
+      options: Array<{ id: string; title: string; angle: string; rewritten_scene: string }>;
+      engine: string;
+    }>(`/api/projects/${projectId}/co-write-options`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export interface DualReportBundle {

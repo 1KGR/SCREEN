@@ -4,9 +4,10 @@ import { api, type DualReportBundle } from "../lib/api";
 
 interface Props {
   projectId: number;
+  onWorkOnWeakSpot?: (area: string, finding: string, fix: string) => void;
 }
 
-export function ReportsView({ projectId }: Props) {
+export function ReportsView({ projectId, onWorkOnWeakSpot }: Props) {
   const [kind, setKind] = useState<"creator" | "producer">("creator");
   const [bundle, setBundle] = useState<DualReportBundle | null>(null);
   const [busy, setBusy] = useState(false);
@@ -129,7 +130,19 @@ export function ReportsView({ projectId }: Props) {
               </h4>
               {creator.weak_spots_and_fixes.map((w, i) => (
                 <div key={i} className="rounded bg-[var(--bg-canvas)] p-2.5">
-                  <strong className="text-[var(--text-primary)]">{w.area}</strong>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-[var(--text-primary)]">{w.area}</strong>
+                    {onWorkOnWeakSpot && (
+                      <button
+                        type="button"
+                        onClick={() => onWorkOnWeakSpot(w.area, w.finding, w.how_to_fix)}
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-amber)]/50 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent-amber)] hover:bg-amber-500/20"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        AI — Work On This
+                      </button>
+                    )}
+                  </div>
                   <p className="mt-0.5 text-[var(--text-muted)]">{w.finding}</p>
                   <p className="mt-1 text-[var(--accent-sky)]">Fix: {w.how_to_fix}</p>
                 </div>
