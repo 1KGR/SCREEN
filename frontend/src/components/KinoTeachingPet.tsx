@@ -30,19 +30,23 @@ export function KinoTeachingPet({
     } catch {
       // ignore
     }
-    return { x: typeof window !== "undefined" ? Math.max(24, window.innerWidth - 320) : 960, y: typeof window !== "undefined" ? Math.max(80, window.innerHeight - 210) : 540 };
+    return {
+      x: typeof window !== "undefined" ? Math.max(24, window.innerWidth - 120) : 1120,
+      y: typeof window !== "undefined" ? Math.max(80, window.innerHeight - 130) : 600,
+    };
   });
 
   const [dragging, setDragging] = useState(false);
-  const [showQuickTip, setShowQuickTip] = useState(true);
+  const [hovered, setHovered] = useState(false);
+  const leaveTimer = useRef<number | null>(null);
   const dragOffset = useRef<{ dx: number; dy: number; moved: boolean }>({ dx: 0, dy: 0, moved: false });
 
   useEffect(() => {
     function onMove(ev: PointerEvent) {
       if (!dragging) return;
       dragOffset.current.moved = true;
-      const maxX = Math.max(20, window.innerWidth - 110);
-      const maxY = Math.max(20, window.innerHeight - 110);
+      const maxX = Math.max(20, window.innerWidth - 100);
+      const maxY = Math.max(20, window.innerHeight - 100);
       const nextX = Math.min(maxX, Math.max(12, ev.clientX - dragOffset.current.dx));
       const nextY = Math.min(maxY, Math.max(12, ev.clientY - dragOffset.current.dy));
       setPos({ x: nextX, y: nextY });
@@ -81,17 +85,34 @@ export function KinoTeachingPet({
 
   const cloudHeadline = issues.length > 0 ? `${issues.length} Craft Alert: ${issues[0].title}` : stageTip;
 
+  function handleMouseEnter() {
+    if (leaveTimer.current) {
+      window.clearTimeout(leaveTimer.current);
+      leaveTimer.current = null;
+    }
+    if (!dragging) setHovered(true);
+  }
+
+  function handleMouseLeave() {
+    if (leaveTimer.current) window.clearTimeout(leaveTimer.current);
+    leaveTimer.current = window.setTimeout(() => {
+      setHovered(false);
+    }, 220);
+  }
+
   return (
     <div
       style={{ left: pos.x, top: pos.y }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       className="fixed z-50 flex flex-col items-end gap-2 select-none"
     >
-      {/* STORY CLOUD SPEECH BUBBLE (Click to Open Kino AI Tab — NO hover auto-expand) */}
-      {showQuickTip && (
+      {/* STORY CLOUD: Hidden by default; pops up ONLY on hover; click opens full Kino AI Tab */}
+      {hovered && !dragging && (
         <div
           className={`w-[270px] rounded-2xl border p-3 text-left text-[11px] shadow-2xl backdrop-blur-md ${
             issues.length > 0
-              ? "border-amber-400/70 bg-amber-950/90 text-amber-100"
+              ? "border-amber-400/70 bg-amber-950/95 text-amber-100"
               : "border-[var(--border-strong)] bg-[var(--bg-surface)]/95 text-[var(--text-primary)]"
           }`}
         >
@@ -103,7 +124,10 @@ export function KinoTeachingPet({
               <button
                 type="button"
                 aria-label="Open Kino AI Tab"
-                onClick={onOpenKinoTab}
+                onClick={() => {
+                  setHovered(false);
+                  onOpenKinoTab();
+                }}
                 className="inline-flex items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-amber)] hover:border-[var(--accent-amber)]"
                 title="Expand into Kino AI Tab"
               >
@@ -113,7 +137,10 @@ export function KinoTeachingPet({
               <button
                 type="button"
                 aria-label="Hide Kino Pet"
-                onClick={() => onToggleHidden(true)}
+                onClick={() => {
+                  setHovered(false);
+                  onToggleHidden(true);
+                }}
                 className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 title="Hide Pet"
               >
@@ -123,15 +150,18 @@ export function KinoTeachingPet({
           </div>
           <button
             type="button"
-            onClick={onOpenKinoTab}
-            className="line-clamp-2 w-full text-left font-medium hover:underline"
+            onClick={() => {
+              setHovered(false);
+              onOpenKinoTab();
+            }}
+            className="line-clamp-3 w-full text-left font-medium hover:underline"
           >
             {cloudHeadline}
           </button>
         </div>
       )}
 
-      {/* DRAGGABLE 3D KINO MASCOT */}
+      {/* DRAGGABLE 3D KINO MASCOT + PULSING NOTIFICATION BADGE */}
       <div
         role="button"
         tabIndex={0}
@@ -139,10 +169,11 @@ export function KinoTeachingPet({
         onPointerDown={(e) => {
           dragOffset.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y, moved: false };
           setDragging(true);
+          setHovered(false);
         }}
         onClick={() => {
           if (!dragOffset.current.moved) {
-            setShowQuickTip((v) => !v);
+            onOpenKinoTab();
           }
         }}
         onKeyDown={(e) => {
@@ -152,17 +183,20 @@ export function KinoTeachingPet({
           dragging ? "scale-105" : "hover:scale-105"
         }`}
         style={{ borderColor: activePersona.accent }}
-        title="Drag Kino anywhere · Click to toggle Story Cloud"
+        title="Hover to preview Story Cloud · Click to open Kino AI · Drag to move"
       >
         <Kino3DMascot accentHex={activePersona.accent} alertCount={issues.length} dragging={dragging} size={78} />
         <span className="absolute -bottom-1 right-0 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-muted)]">
           <Move className="h-2.5 w-2.5" />
         </span>
-        {issues.length > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-[10px] font-extrabold text-black">
-            {issues.length}
-          </span>
-        )}
+        {/* Pulsing Notification Badge (shows alert count or '!' tip indicator at rest) */}
+        <span
+          className={`absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[10px] font-extrabold text-black shadow ${
+            issues.length > 0 ? "animate-pulse bg-amber-400" : "bg-sky-400"
+          }`}
+        >
+          {issues.length > 0 ? issues.length : "!"}
+        </span>
       </div>
     </div>
   );
