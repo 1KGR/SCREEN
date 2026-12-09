@@ -254,6 +254,72 @@ export function ProofScriptAnalyzer({ projectId, version, onWorkOnWeakSpot }: Pr
             </div>
           </div>
 
+          {/* Time of Day & Scene Length Distribution */}
+          {(() => {
+            const raw = version.raw_text || "";
+            const chunks = raw.split(/\n(?=(?:\d+\s+)?(?:INT\.|EXT\.|INT\/EXT\.))/i).filter((c) => c.trim());
+            const totalSc = Math.max(1, report.metrics.total_scenes || chunks.length);
+            const nightCount = report.metrics.night_scenes ?? 0;
+            const dayCount = Math.max(0, totalSc - nightCount);
+            let shortCount = 0;
+            let medCount = 0;
+            let longCount = 0;
+            for (const ch of chunks) {
+              const wc = ch.trim().split(/\s+/).filter(Boolean).length;
+              if (wc < 200) shortCount += 1;
+              else if (wc <= 600) medCount += 1;
+              else longCount += 1;
+            }
+            const distTotal = Math.max(1, shortCount + medCount + longCount);
+            return (
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Time of Day Breakdown
+                  </h3>
+                  <div className="space-y-2.5">
+                    {[
+                      { label: "DAY", count: dayCount, pct: Math.round((dayCount / totalSc) * 100), color: "var(--accent-amber)" },
+                      { label: "NIGHT", count: nightCount, pct: Math.round((nightCount / totalSc) * 100), color: "var(--accent-sky)" },
+                    ].map((row) => (
+                      <div key={row.label} className="flex items-center gap-3">
+                        <span className="w-16 font-semibold text-[var(--text-secondary)]">{row.label}</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                          <div className="h-full rounded-full" style={{ width: `${row.pct}%`, backgroundColor: row.color }} />
+                        </div>
+                        <span className="w-16 text-right tabular-nums text-[var(--text-muted)]">
+                          {row.count} ({row.pct}%)
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-xs">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Scene Length Distribution
+                  </h3>
+                  <div className="space-y-2.5">
+                    {[
+                      { label: "Short (<200w)", count: shortCount, pct: Math.round((shortCount / distTotal) * 100), color: "#34d399" },
+                      { label: "Medium (200-600w)", count: medCount, pct: Math.round((medCount / distTotal) * 100), color: "var(--accent-amber)" },
+                      { label: "Long (600+w)", count: longCount, pct: Math.round((longCount / distTotal) * 100), color: "#fb7185" },
+                    ].map((row) => (
+                      <div key={row.label} className="flex items-center gap-3">
+                        <span className="w-32 font-semibold text-[var(--text-secondary)]">{row.label}</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                          <div className="h-full rounded-full" style={{ width: `${row.pct}%`, backgroundColor: row.color }} />
+                        </div>
+                        <span className="w-16 text-right tabular-nums text-[var(--text-muted)]">
+                          {row.count} ({row.pct}%)
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* 3-Act Beat Placement */}
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">

@@ -266,6 +266,28 @@ export function ProjectHub({
         </div>
       )}
 
+      {projects.length > 0 && (
+        <div className="mb-5 grid gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:grid-cols-3">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Your Writing · Daily Goal</span>
+            <p className="mt-1 font-display text-lg font-bold text-[var(--accent-amber)]">500 words / day</p>
+            <p className="text-[11px] text-[var(--text-muted)]">Open DraftRoom to track today's session</p>
+          </div>
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Total Productions</span>
+            <p className="mt-1 font-display text-lg font-bold text-[var(--text-primary)]">{projects.length}</p>
+            <p className="text-[11px] text-[var(--text-muted)]">Active screenplays in your studio</p>
+          </div>
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Total Scenes</span>
+            <p className="mt-1 font-display text-lg font-bold text-[var(--accent-teal)]">
+              {projects.reduce((acc, p) => acc + (p.scene_count ?? 0), 0)}
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)]">Indexed across all active drafts</p>
+          </div>
+        </div>
+      )}
+
       {projects.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-12 text-center">
           <Clapperboard className="mx-auto mb-3 h-10 w-10 text-[var(--accent-amber)]" />

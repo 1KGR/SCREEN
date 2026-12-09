@@ -6,7 +6,10 @@ import {
   Download,
   FileDown,
   FilePlus2,
+  FileText,
   LayoutGrid,
+  Maximize2,
+  Minimize2,
   PenLine,
   Plus,
   Save,
@@ -14,6 +17,7 @@ import {
   Tag,
   Trash2,
   Wand2,
+  X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { SCRIPT_LANG_OPTIONS, transliterateLastWord, type ScriptLangMode } from "../lib/phonetic";
@@ -39,6 +43,11 @@ const ELEMENT_SNIPPETS: Array<{ id: string; label: string; insert: string }> = [
   { id: "paren", label: "Parenthetical", insert: "(quietly)\n" },
   { id: "dialogue", label: "Dialogue", insert: "Spoken dialogue line.\n" },
   { id: "transition", label: "Transition", insert: "\nCUT TO:\n" },
+  { id: "shot", label: "Shot", insert: "\nCLOSE ON:\n" },
+  { id: "act", label: "Act", insert: "\n# ACT I\n" },
+  { id: "note", label: "Note", insert: "\n[[Writer note: clarify motivation]]\n" },
+  { id: "synopsis", label: "Synopsis", insert: "\n= Scene synopsis summary\n" },
+  { id: "pagebreak", label: "Page Break", insert: "\n===\n" },
 ];
 
 const BREAKDOWN_CATEGORIES: Array<{ name: string; color: string }> = [
@@ -66,7 +75,19 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
   const [beats, setBeats] = useState<BeatCard[]>([]);
   const [conceptPrompt, setConceptPrompt] = useState("");
   const [genre, setGenre] = useState("Thriller Drama");
-  const [framework, setFramework] = useState<"3_act" | "5_act" | "15_beat">("3_act");
+  const [framework, setFramework] = useState<"3_act" | "5_act" | "15_beat" | "hero_12" | "seven_point">("3_act");
+  const [focusMode, setFocusMode] = useState(false);
+  const [zoomPct, setZoomPct] = useState<90 | 100 | 115>(100);
+  const [titleModalOpen, setTitleModalOpen] = useState(false);
+  const [tpTitle, setTpTitle] = useState("UNTITLED SCREENPLAY");
+  const [tpCredit, setTpCredit] = useState("Written by");
+  const [tpAuthor, setTpAuthor] = useState("");
+  const [tpBasedOn, setTpBasedOn] = useState("");
+  const [tpDraftDate, setTpDraftDate] = useState("");
+  const [tpContact, setTpContact] = useState("");
+  const [tpRevision, setTpRevision] = useState("Blue pages");
+  const [tpCopyright, setTpCopyright] = useState("");
+  const [tpNotes, setTpNotes] = useState("");
   const [craftGuideOpen, setCraftGuideOpen] = useState(true);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizIntExt, setWizIntExt] = useState("INT.");
@@ -266,6 +287,26 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
     setTagName("");
   }
 
+  function applyTitlePage(e: React.FormEvent) {
+    e.preventDefault();
+    const lines = [
+      `Title: ${tpTitle.trim() || "UNTITLED SCREENPLAY"}`,
+      `Credit: ${tpCredit.trim() || "Written by"}`,
+      tpAuthor.trim() ? `Author: ${tpAuthor.trim()}` : "",
+      tpBasedOn.trim() ? `Source: ${tpBasedOn.trim()}` : "",
+      tpDraftDate.trim() ? `Draft date: ${tpDraftDate.trim()}` : "",
+      tpContact.trim() ? `Contact: ${tpContact.trim()}` : "",
+      tpRevision.trim() ? `Revision: ${tpRevision.trim()}` : "",
+      tpCopyright.trim() ? `Copyright: ${tpCopyright.trim()}` : "",
+      tpNotes.trim() ? `Notes: ${tpNotes.trim()}` : "",
+    ].filter(Boolean);
+    const header = `${lines.join("\n")}\n\n`;
+    const body = scriptText.replace(/^(?:Title|Credit|Author|Source|Draft date|Contact|Revision|Copyright|Notes):.*\n?/gim, "").replace(/^\n+/, "");
+    setScriptText(`${header}${body}`);
+    setTitleModalOpen(false);
+    setStatusMsg("Title page inserted at top of screenplay.");
+  }
+
   return (
     <div className="space-y-4">
       {/* Studio Sub-Navigation */}
@@ -296,15 +337,118 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
         <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
           <span>{metrics.estPages} pages · ~{metrics.runtimeMin} min</span>
           <span>Action {metrics.actionPct}% / Dialogue {metrics.dialoguePct}%</span>
-          <span>{metrics.words} words</span>
+          <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 font-semibold text-[var(--accent-teal)]">
+            Daily Goal: {metrics.words} / 500 words
+          </span>
+          {subTab === "writer" && (
+            <>
+              <button
+                type="button"
+                onClick={() => setTitleModalOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 font-semibold text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
+              >
+                <FileText className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+                + Title Page
+              </button>
+              <select
+                aria-label="Editor Zoom"
+                value={zoomPct}
+                onChange={(e) => setZoomPct(Number(e.target.value) as 90 | 100 | 115)}
+                className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
+              >
+                <option value={90}>90%</option>
+                <option value={100}>100%</option>
+                <option value={115}>115%</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => setFocusMode((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold ${
+                  focusMode
+                    ? "border-[var(--accent-amber)] bg-amber-500/15 text-[var(--accent-amber)]"
+                    : "border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
+                }`}
+              >
+                {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                {focusMode ? "Exit Focus" : "Focus Mode"}
+              </button>
+            </>
+          )}
           {statusMsg && <span className="font-semibold text-emerald-300">{statusMsg}</span>}
         </div>
       </div>
 
+      {titleModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={applyTitlePage}
+            className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-xs shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">Title Page</h3>
+              <button
+                type="button"
+                aria-label="Close Title Page Modal"
+                onClick={() => setTitleModalOpen(false)}
+                className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Title</span>
+                <input value={tpTitle} onChange={(e) => setTpTitle(e.target.value)} className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Credit</span>
+                <input value={tpCredit} onChange={(e) => setTpCredit(e.target.value)} className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Author</span>
+                <input value={tpAuthor} onChange={(e) => setTpAuthor(e.target.value)} placeholder="Writer name" className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2" />
+              </label>
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Based on</span>
+                <input value={tpBasedOn} onChange={(e) => setTpBasedOn(e.target.value)} placeholder="Based on the story / novel by..." className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Draft Date</span>
+                <input value={tpDraftDate} onChange={(e) => setTpDraftDate(e.target.value)} placeholder="December 2026" className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Revision</span>
+                <input value={tpRevision} onChange={(e) => setTpRevision(e.target.value)} placeholder="Blue pages" className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2" />
+              </label>
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Contact</span>
+                <input value={tpContact} onChange={(e) => setTpContact(e.target.value)} placeholder="you@studio.com" className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2" />
+              </label>
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Copyright</span>
+                <input value={tpCopyright} onChange={(e) => setTpCopyright(e.target.value)} placeholder="© 2026 Production House" className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2" />
+              </label>
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Notes</span>
+                <input value={tpNotes} onChange={(e) => setTpNotes(e.target.value)} placeholder="Additional title page notes" className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2" />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setTitleModalOpen(false)} className="rounded-lg border border-[var(--border-strong)] px-3.5 py-2 font-semibold">
+                Cancel
+              </button>
+              <button type="submit" className="pc-btn-primary rounded-lg px-4 py-2 font-semibold">
+                Save Title Page
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* 1. LIVE SMART SCREENPLAY WRITER (Final Draft / Arc Studio / ScriptPad) */}
       {subTab === "writer" && (
         <div className="grid gap-4 lg:grid-cols-12">
-          <div className="space-y-3 lg:col-span-9">
+          <div className={`space-y-3 ${focusMode ? "lg:col-span-12" : "lg:col-span-9"}`}>
             {/* Element Formatting Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -475,10 +619,12 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               onChange={(e) => setScriptText(transliterateLastWord(e.target.value, scriptLang))}
               onKeyDown={handleEditorKeyDown}
               placeholder="1 INT. MONSOON TEA STALL - NIGHT..."
-              className="font-screenplay w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-script)] p-8 text-sm leading-relaxed text-[var(--text-primary)] shadow-inner outline-none focus:border-[var(--accent-amber)]"
+              style={{ fontSize: `${Math.round(14 * (zoomPct / 100))}px` }}
+              className="font-screenplay w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-script)] p-8 leading-relaxed text-[var(--text-primary)] shadow-inner outline-none focus:border-[var(--accent-amber)]"
             />
           </div>
 
+          {!focusMode && (
           <aside className="space-y-4 lg:col-span-3">
             <AiCopilotPanel
               projectId={projectId}
@@ -531,6 +677,7 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
               </div>
             </div>
           </aside>
+          )}
         </div>
       )}
 
@@ -557,12 +704,14 @@ export function WriterAndBeatStudio({ projectId, version, scenes, characters, ge
             <select
               aria-label={t("writer.frameworkLabel")}
               value={framework}
-              onChange={(e) => setFramework(e.target.value as "3_act" | "5_act" | "15_beat")}
+              onChange={(e) => setFramework(e.target.value as "3_act" | "5_act" | "15_beat" | "hero_12" | "seven_point")}
               className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs md:col-span-2"
             >
               <option value="3_act">{t("writer.fw3Act")}</option>
               <option value="5_act">{t("writer.fw5Act")}</option>
               <option value="15_beat">{t("writer.fw15Beat")}</option>
+              <option value="hero_12">Hero's Journey (12 Beats)</option>
+              <option value="seven_point">Seven-Point Structure (7 Beats)</option>
             </select>
             <button
               type="submit"

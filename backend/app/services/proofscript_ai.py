@@ -240,11 +240,20 @@ def generate_beats_from_concept(
     """Generate a structured StoryCanvas beat deck from a concept/logline using 3-Act, 5-Act, or 15-Beat Hero Arc."""
     clean = logline.strip() or "A protagonist faces an escalating moral deadline."
     fw = (framework or "3_act").strip().lower()
-    target_count = 15 if fw == "15_beat" else (8 if fw == "5_act" else 6)
+    target_count = (
+        15 if fw == "15_beat"
+        else 12 if fw == "hero_12"
+        else 8 if fw == "5_act"
+        else 7 if fw == "seven_point"
+        else 6
+    )
     fw_label = (
         "15-Beat Hero Arc"
         if fw == "15_beat"
-        else ("5-Act Feature" if fw == "5_act" else "3-Act Classic")
+        else "Hero's Journey (12 Stages)" if fw == "hero_12"
+        else "5-Act Feature" if fw == "5_act"
+        else "Seven-Point Structure" if fw == "seven_point"
+        else "3-Act Classic"
     )
     ai_raw = _call_gemini_optional(
         f"Create {target_count} concise screenplay beat cards following the '{fw_label}' framework "
@@ -287,6 +296,33 @@ def generate_beats_from_concept(
             {"act_label": "Act III", "beat_type": "Break Into Three", "title": "New Synthesis", "summary": "B-Story insight unlocks a bold final strategy.", "color_hex": "#fb7185"},
             {"act_label": "Act III", "beat_type": "Finale", "title": "Decisive Climax", "summary": "Execute the transformed choice against peak opposition.", "color_hex": "#fb7185"},
             {"act_label": "Act III", "beat_type": "Final Image", "title": "Mirror Frame", "summary": "Echo the Opening Image to show how the world and lead changed.", "color_hex": "#38bdf8"},
+        ]
+
+    if fw == "hero_12":
+        return [
+            {"act_label": "Act I", "beat_type": "Ordinary World", "title": "Status Quo", "summary": f"Protagonist's daily routine before disruption: {clean[:80]}", "color_hex": "#38bdf8"},
+            {"act_label": "Act I", "beat_type": "Call to Adventure", "title": "The Summons", "summary": "An urgent problem, discovery, or messenger disrupts normal life.", "color_hex": "#f59e0b"},
+            {"act_label": "Act I", "beat_type": "Refusal of the Call", "title": "Hesitation", "summary": "Fear, duty, or doubt holds the protagonist back from committing.", "color_hex": "#94a3b8"},
+            {"act_label": "Act I", "beat_type": "Meeting the Mentor", "title": "Guidance & Gift", "summary": "An experienced ally offers wisdom, a tool, or a warning.", "color_hex": "#34d399"},
+            {"act_label": "Act II-A", "beat_type": "Crossing the Threshold", "title": "Point of No Return", "summary": f"Protagonist enters the unfamiliar {genre.lower()} arena.", "color_hex": "#10b981"},
+            {"act_label": "Act II-A", "beat_type": "Tests, Allies, Enemies", "title": "New Rules", "summary": "Early skirmishes reveal who can be trusted and who opposes them.", "color_hex": "#818cf8"},
+            {"act_label": "Act II-A", "beat_type": "Approach to Inmost Cave", "title": "Preparing the Raid", "summary": "Stakes tighten as the team approaches the central danger.", "color_hex": "#a855f7"},
+            {"act_label": "Act II-B", "beat_type": "The Ordeal", "title": "Midpoint Crisis", "summary": "A near-defeat forces the protagonist to confront their deepest fear.", "color_hex": "#ef4444"},
+            {"act_label": "Act II-B", "beat_type": "Reward (Seizing the Sword)", "title": "Hard-Won Truth", "summary": "Surviving the ordeal yields a crucial clue, weapon, or insight.", "color_hex": "#f97316"},
+            {"act_label": "Act III", "beat_type": "The Road Back", "title": "Counterattack", "summary": "Antagonistic forces pursue the protagonist as the clock runs out.", "color_hex": "#ec4899"},
+            {"act_label": "Act III", "beat_type": "Resurrection", "title": "Final Test", "summary": "Climax demands sacrifice and transformation to win.", "color_hex": "#fb7185"},
+            {"act_label": "Act III", "beat_type": "Return with the Elixir", "title": "Changed World", "summary": "Protagonist returns transformed, carrying hard-earned resolution.", "color_hex": "#22d3ee"},
+        ]
+
+    if fw == "seven_point":
+        return [
+            {"act_label": "Act I", "beat_type": "Hook", "title": "Starting State", "summary": f"Open in the opposite emotional state of the ending: {clean[:80]}", "color_hex": "#38bdf8"},
+            {"act_label": "Act I", "beat_type": "Plot Turn 1", "title": "World Changes", "summary": "The inciting call forces the protagonist out of their comfort zone.", "color_hex": "#f59e0b"},
+            {"act_label": "Act II-A", "beat_type": "Pinch Point 1", "title": "First Pressure", "summary": "Antagonist's threat lands directly, removing easy exits.", "color_hex": "#ef4444"},
+            {"act_label": "Act II-A", "beat_type": "Midpoint", "title": "React to Act", "summary": "Protagonist stops reacting and commits to an active counter-plan.", "color_hex": "#a855f7"},
+            {"act_label": "Act II-B", "beat_type": "Pinch Point 2", "title": "Everything Fails", "summary": "Allies or plans collapse, leaving the protagonist isolated.", "color_hex": "#f97316"},
+            {"act_label": "Act III", "beat_type": "Plot Turn 2", "title": "Final Piece", "summary": "Protagonist uncovers the last truth or tool needed for the climax.", "color_hex": "#34d399"},
+            {"act_label": "Act III", "beat_type": "Resolution", "title": "Final Outcome", "summary": f"The {genre.lower()} conflict resolves with earned transformation.", "color_hex": "#22d3ee"},
         ]
 
     if fw == "5_act":
