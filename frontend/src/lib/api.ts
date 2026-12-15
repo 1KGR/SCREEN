@@ -372,6 +372,42 @@ export const api = {
       body: JSON.stringify({ script_text: scriptText }),
     }),
 
+  runStoryForge: (
+    projectId: number,
+    payload: { raw_input: string; goal?: string },
+    geminiKey?: string,
+  ) =>
+    req<{
+      engine: string;
+      reasoning_trace: Array<{ agent: string; role: string; findings: string[] }>;
+      missing_beats: string[];
+      branches: Array<{
+        id: string;
+        label: string;
+        fountain_scene: string;
+        scores: { tension: number; visual: number; subtext: number; overall: number };
+      }>;
+      winning_branch: {
+        id: string;
+        label: string;
+        fountain_scene: string;
+        scores: { tension: number; visual: number; subtext: number; overall: number };
+      };
+      pitch_package: {
+        title: string;
+        logline: string;
+        style: string;
+        detected_scenes: number;
+        target_scene_target: string;
+        hook: string;
+        pitch_readiness_score: number;
+      };
+    }>(`/api/projects/${projectId}/story-forge`, {
+      method: "POST",
+      headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
+      body: JSON.stringify(payload),
+    }),
+
   exportPdfUrl: (versionId: number, watermark = "") =>
     `/api/versions/${versionId}/export-pdf?watermark=${encodeURIComponent(watermark)}`,
   boundScriptPdfUrl: (

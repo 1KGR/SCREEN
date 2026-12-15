@@ -38,6 +38,7 @@ from app.services.screenplay_parser import (
     extract_text_from_pdf_bytes,
     prose_to_screenplay,
 )
+from app.services.story_reasoner import run_story_forge_reasoning
 from app.services.version_migration import create_version_with_migration
 
 router = APIRouter(tags=["writer-ai"])
@@ -1054,6 +1055,31 @@ def audit_character_voices(project_id: int, payload: VoiceAuditRequest) -> dict:
         "character_profiles": profiles[:12],
         "warnings": warnings[:5],
     }
+
+
+class StoryForgeRequest(BaseModel):
+    raw_input: str = Field(..., min_length=1)
+    goal: str = "Develop undeveloped story/treatment into a complete, ready-to-pitch screenplay"
+
+
+@router.post("/api/projects/{project_id}/story-forge")
+def story_forge_reasoning(
+    project_id: int,
+    payload: StoryForgeRequest,
+    x_gemini_key: str | None = Header(default=None),
+) -> dict:
+    """Run the 4-Agent Tree-of-Thought Story Reasoning Loop (Architect -> Dramatist -> Script Doctor -> Pitch Producer)."""
+    with get_connection() as conn:
+        try:
+            return run_story_forge_reasoning(
+                conn,
+                project_id,
+                payload.raw_input,
+                goal=payload.goal,
+                gemini_key=x_gemini_key or "",
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 class CoWriteOptionsRequest(BaseModel):

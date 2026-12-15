@@ -35,6 +35,8 @@ export function ProofScriptAnalyzer({ projectId, version, onWorkOnWeakSpot }: Pr
   const [mentorReport, setMentorReport] = useState<StoryMentorReport | null>(null);
   const [mentorBusy, setMentorBusy] = useState(false);
   const [cinemaLab, setCinemaLab] = useState<Awaited<ReturnType<typeof api.generateCinemaLab>> | null>(null);
+  const [forgeBusy, setForgeBusy] = useState(false);
+  const [forgeResult, setForgeResult] = useState<Awaited<ReturnType<typeof api.runStoryForge>> | null>(null);
 
   async function runAnalysis(roast: boolean) {
     setLoading(true);
@@ -57,6 +59,87 @@ export function ProofScriptAnalyzer({ projectId, version, onWorkOnWeakSpot }: Pr
 
   return (
     <div className="space-y-5">
+      {/* Story Forge 4-Agent Tree-of-Thought Reasoning Panel */}
+      {forgeResult && (
+        <div className="space-y-4 rounded-2xl border border-[var(--accent-teal)]/50 bg-[var(--bg-panel)] p-5 text-xs shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-teal)]">
+                4-AGENT STORY REASONING ENGINE · {forgeResult.engine}
+              </span>
+              <h3 className="text-base font-bold text-[var(--text-primary)]">
+                {forgeResult.pitch_package.title} — Pitch Readiness: {forgeResult.pitch_package.pitch_readiness_score}/100
+              </h3>
+            </div>
+            <span className="rounded-full border border-[var(--accent-gold)]/50 bg-[var(--bg-pill)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-gold)]">
+              {forgeResult.pitch_package.target_scene_target}
+            </span>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+            {forgeResult.reasoning_trace.map((step) => (
+              <div key={step.agent} className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
+                <p className="font-bold text-[var(--accent-gold)]">{step.agent}</p>
+                <p className="text-[10px] text-[var(--text-secondary)]">{step.role}</p>
+                <ul className="mt-2 space-y-1 text-[11px] text-[var(--text-primary)]/90">
+                  {step.findings.map((f, i) => (
+                    <li key={i}>• {f}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              Tree-of-Thought Scene Branches (Scored &amp; Ranked)
+            </p>
+            <div className="grid gap-3 md:grid-cols-3">
+              {forgeResult.branches.map((br) => {
+                const isWinner = br.id === forgeResult.winning_branch.id;
+                return (
+                  <div
+                    key={br.id}
+                    className={`flex flex-col justify-between rounded-xl border p-3 ${
+                      isWinner
+                        ? "border-[var(--accent-gold)] bg-[var(--bg-pill)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[var(--text-primary)]">{br.label}</span>
+                        <span className="rounded bg-[var(--accent-teal)]/15 px-2 py-0.5 text-[10px] font-bold text-[var(--accent-teal)]">
+                          {br.scores.overall}/100
+                        </span>
+                      </div>
+                      <pre className="font-screenplay mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-[11px] text-[var(--text-secondary)]">
+                        {br.fountain_scene}
+                      </pre>
+                    </div>
+                    {onWorkOnWeakSpot && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onWorkOnWeakSpot(
+                            `Story Forge · ${br.label}`,
+                            `Tension ${br.scores.tension} · Visual ${br.scores.visual} · Subtext ${br.scores.subtext}`,
+                            br.fountain_scene,
+                          )
+                        }
+                        className="mt-3 w-full rounded-lg border border-[var(--accent-gold)]/60 py-1.5 text-[11px] font-semibold text-[var(--accent-gold)] hover:bg-[var(--accent-gold)]/10"
+                      >
+                        Send Branch to DraftRoom →
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Editorial 2-Column Report Hero Card (Poster + Dual Score Pill CRAFT | MARKET) */}
       <div className="pc-cinema-backdrop grid gap-6 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-xl md:grid-cols-12">
         <div className="md:col-span-3">
@@ -157,6 +240,27 @@ export function ProofScriptAnalyzer({ projectId, version, onWorkOnWeakSpot }: Pr
             >
               <Sparkles className="h-3.5 w-3.5" />
               {mentorBusy ? "Coaching..." : "Story Mentor & Critic"}
+            </button>
+            <button
+              type="button"
+              disabled={forgeBusy}
+              onClick={async () => {
+                setForgeBusy(true);
+                triggerReaction("thinking", "Running 4-Agent Tree-of-Thought Story Forge...", 4000);
+                try {
+                  const res = await api.runStoryForge(projectId, {
+                    raw_input: version.raw_text || "Develop core story into full screenplay",
+                  });
+                  setForgeResult(res);
+                  triggerReaction("celebrate", `Story Forge ready (${res.pitch_package.pitch_readiness_score}/100)!`, 2600);
+                } finally {
+                  setForgeBusy(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-teal)]/60 bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-teal)] hover:bg-[var(--accent-teal)]/10"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {forgeBusy ? "4-Agent Thinking..." : "Story Forge (4-Agent ToT)"}
             </button>
           </div>
         </div>
