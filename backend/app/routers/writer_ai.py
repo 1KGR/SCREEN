@@ -41,6 +41,7 @@ from app.services.screenplay_parser import (
 )
 from app.services.story_reasoner import run_story_forge_reasoning
 from app.services.ai_director import run_ai_director_command
+from app.services.structure_comparator import compare_story_structures
 from app.services.version_migration import create_version_with_migration
 
 router = APIRouter(tags=["writer-ai"])
@@ -1073,6 +1074,29 @@ async def extract_ai_chat_file(file: UploadFile = File(...)) -> dict:
     else:
         text = raw.decode("utf-8", errors="replace")
     return {"filename": file.filename or "upload.txt", "text": text.strip()}
+
+
+class CompareStructuresRequest(BaseModel):
+    script_text: str = ""
+
+
+@router.post("/api/projects/{project_id}/compare-structures")
+def compare_project_structures(
+    project_id: int,
+    payload: CompareStructuresRequest,
+    x_gemini_key: str | None = Header(default=None),
+) -> dict:
+    """Compare and score the script across Save the Cat, 3-Act, Hero's Journey, and Non-Linear/Tamil Interval."""
+    with get_connection() as conn:
+        try:
+            return compare_story_structures(
+                conn,
+                project_id,
+                payload.script_text,
+                gemini_key=x_gemini_key or "",
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 class AiDirectorRequest(BaseModel):

@@ -30,7 +30,9 @@ import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVe
 import { AiCopilotPanel } from "./AiCopilotPanel";
 import { AiDirectorPanel } from "./AiDirectorPanel";
 import { BoundScriptModal } from "./BoundScriptModal";
+import { CraftAndStructureLab } from "./CraftAndStructureLab";
 import { GuidedScriptCoach } from "./GuidedScriptCoach";
+import { WritingGamificationHud } from "./WritingGamificationHud";
 import { usePetReaction } from "./DrScreenplayPetDock";
 
 interface Props {
@@ -86,7 +88,7 @@ export function WriterAndBeatStudio({
   onSetLock,
 }: Props) {
   const { t } = useTranslation();
-  const [subTab, setSubTab] = useState<"writer" | "beats" | "bible" | "breakdown" | "schedule" | "budget">("writer");
+  const [subTab, setSubTab] = useState<"writer" | "beats" | "craft" | "bible" | "breakdown" | "schedule" | "budget">("writer");
   const [budgetTier, setBudgetTier] = useState<"indie" | "mid" | "studio">("mid");
   const [budgetData, setBudgetData] = useState<Awaited<ReturnType<typeof api.getShootBudget>> | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -529,6 +531,7 @@ export function WriterAndBeatStudio({
             [
               ["writer", t("writer.tabWriter"), PenLine],
               ["beats", t("writer.tabBeats"), LayoutGrid],
+              ["craft", "Craft & Structure Lab", Sparkles],
               ["bible", "Story Bible", BookOpen],
               ["breakdown", t("writer.tabBreakdown"), Tag],
               ["schedule", t("writer.tabSchedule"), CalendarDays],
@@ -747,6 +750,11 @@ export function WriterAndBeatStudio({
           {statusMsg && <span className="font-semibold text-emerald-300">{statusMsg}</span>}
         </div>
       </div>
+
+      {/* Duolingo-Style Gamification HUD (30m Fire Timer, XP Rank & Micro-Quest) */}
+      {subTab === "writer" && !focusMode && (
+        <WritingGamificationHud wordCount={metrics.words} sceneCount={scenes.length} />
+      )}
 
       {recoverableDraft && subTab === "writer" && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs">
@@ -1657,6 +1665,26 @@ export function WriterAndBeatStudio({
             </form>
           </div>
         </div>
+      )}
+
+      {/* 2B. INTERACTIVE CRAFT & STRUCTURE LAB (Story vs Scene vs Structure vs Screenplay + AI Arena) */}
+      {subTab === "craft" && (
+        <CraftAndStructureLab
+          projectId={projectId}
+          scriptText={scriptText}
+          geminiKey={geminiKey}
+          onAdoptStructure={(fwId, fwName) => {
+            const mapFw: Record<string, "3_act" | "5_act" | "15_beat" | "hero_12" | "seven_point"> = {
+              save_the_cat: "15_beat",
+              three_act: "3_act",
+              heros_journey: "hero_12",
+              interval_nonlinear: "5_act",
+            };
+            setFramework(mapFw[fwId] ?? "15_beat");
+            setSubTab("beats");
+            setStatusMsg(`Adopted ${fwName} — click Generate Beats to map your scenes!`);
+          }}
+        />
       )}
 
       {/* 3. STUDIOBINDER-STYLE ELEMENT BREAKDOWN & STRIPBOARD */}

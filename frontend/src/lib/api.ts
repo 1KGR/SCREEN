@@ -372,6 +372,37 @@ export const api = {
       body: JSON.stringify({ script_text: scriptText }),
     }),
 
+  compareStructures: (
+    projectId: number,
+    scriptText: string,
+    geminiKey?: string,
+  ) =>
+    req<{
+      engine: string;
+      scene_count: number;
+      word_count: number;
+      best_fit_id: string;
+      best_fit_name: string;
+      verdict_summary: string;
+      frameworks: Array<{
+        id: string;
+        name: string;
+        best_for: string;
+        pacing_score: number;
+        emotional_payoff_score: number;
+        commercial_hook_score: number;
+        interval_climax_score: number;
+        overall_score: number;
+        pros: string[];
+        cons: string[];
+        mapping_tip: string;
+      }>;
+    }>(`/api/projects/${projectId}/compare-structures`, {
+      method: "POST",
+      headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
+      body: JSON.stringify({ script_text: scriptText }),
+    }),
+
   runAiDirector: (
     projectId: number,
     payload: {
