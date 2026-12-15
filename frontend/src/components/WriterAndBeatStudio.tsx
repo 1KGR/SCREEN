@@ -30,6 +30,7 @@ import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVe
 import { AiCopilotPanel } from "./AiCopilotPanel";
 import { AiDirectorPanel } from "./AiDirectorPanel";
 import { BoundScriptModal } from "./BoundScriptModal";
+import { GuidedScriptCoach } from "./GuidedScriptCoach";
 import { usePetReaction } from "./DrScreenplayPetDock";
 
 interface Props {
@@ -147,6 +148,7 @@ export function WriterAndBeatStudio({
   const [rightAiTab, setRightAiTab] = useState<"director" | "tools">("director");
   const [splitScreenAi, setSplitScreenAi] = useState(false);
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<string | null>(null);
+  const [guidedCoachOpen, setGuidedCoachOpen] = useState(() => version.raw_text.trim().split(/\s+/).length < 80);
   const { triggerReaction } = usePetReaction();
   const [arenaGoal, setArenaGoal] = useState("Sharpen visual subtext and pacing without exposition");
   const [arenaResult, setArenaResult] = useState<Awaited<ReturnType<typeof api.runModelArena>> | null>(null);
@@ -1053,8 +1055,44 @@ export function WriterAndBeatStudio({
                   <Users className="h-3.5 w-3.5" />
                   {voiceBusy ? "Auditing..." : "Voice Guard"}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setGuidedCoachOpen((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] font-medium ${
+                    guidedCoachOpen
+                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Guided Coach
+                </button>
               </div>
             </div>
+
+            {guidedCoachOpen && (
+              <GuidedScriptCoach
+                projectId={projectId}
+                geminiKey={geminiKey}
+                scriptText={scriptText}
+                onInsertSnippet={(snippet) => insertAtCursor(snippet)}
+                onPrependTitlePage={(tpT, tpD, tpL) => {
+                  const hdr = [
+                    `Title: ${tpT}`,
+                    `Credit: Written & Directed by`,
+                    `Author: ${tpD}`,
+                    tpL ? `Notes: ${tpL}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join("\n");
+                  const cleaned = scriptText
+                    .replace(/^(?:Title|Credit|Author|Notes):.*\n?/gim, "")
+                    .replace(/^\n+/, "");
+                  setScriptText(`${hdr}\n\n${cleaned}`);
+                }}
+                onClose={() => setGuidedCoachOpen(false)}
+              />
+            )}
 
             {voiceReport && (
               <div className="space-y-2 rounded-xl border border-[var(--accent-teal)]/40 bg-[var(--bg-panel)] p-3 text-xs">

@@ -35,6 +35,7 @@ interface Props {
   onAddDraftObject: (obj: PageAnnotationObject) => void;
   onUpdateDraftObject: (id: string, patch: Partial<PageAnnotationObject>) => void;
   onRemoveObjectAt: (x: number, y: number) => void;
+  onDeleteLining?: (annotationId: number) => void;
 }
 
 const PAPER_STYLES: Record<PaperAppearance, { bg: string; text: string; cue: string; border: string }> = {
@@ -82,6 +83,7 @@ export function ScriptPaperCanvas({
   onAddDraftObject,
   onUpdateDraftObject,
   onRemoveObjectAt,
+  onDeleteLining,
 }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const canvasRootRef = useRef<HTMLDivElement | null>(null);
@@ -315,19 +317,21 @@ export function ScriptPaperCanvas({
       <div className={`relative pb-16 pr-12 ${liningAnnotations.length > 0 ? "pl-32" : "pl-14"}`}>
         {/* Automated Script Supervisor Lining Tramlines Column (Clamped to left margin) */}
         {liningAnnotations.length > 0 && (
-          <div className="pointer-events-none absolute top-11 bottom-6 left-2 flex max-w-[116px] gap-1 overflow-hidden">
+          <div className="absolute top-11 bottom-6 left-2 flex max-w-[116px] gap-1 overflow-hidden">
             {liningAnnotations.slice(0, 3).map((ln) => {
               const isSquiggle = ln.lining_label.toLowerCase().includes("off");
               return (
                 <div key={ln.id} className="flex flex-col items-center">
-                  <span
-                    className="mb-1 max-w-[36px] truncate rounded px-1 py-0.5 text-[8px] font-bold text-white shadow"
+                  <button
+                    type="button"
+                    onClick={() => onDeleteLining?.(ln.id)}
+                    className="pointer-events-auto mb-1 max-w-[40px] truncate rounded px-1 py-0.5 text-[8px] font-bold text-white shadow transition hover:opacity-80"
                     style={{ backgroundColor: ln.color_hex }}
-                    title={ln.lining_label || "1A"}
+                    title={`${ln.lining_label || "1A"} — Click to remove line`}
                   >
-                    {ln.lining_label || "1A"}
-                  </span>
-                  <svg width="10" height="680" className="overflow-visible">
+                    {ln.lining_label || "1A"} ×
+                  </button>
+                  <svg width="10" height="680" className="pointer-events-none overflow-visible">
                     {isSquiggle ? (
                       <path
                         d={Array.from({ length: 68 }, (_, k) => `${k === 0 ? "M" : "L"} ${k % 2 === 0 ? 2 : 8} ${k * 10}`).join(" ")}

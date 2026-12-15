@@ -869,6 +869,40 @@ export function ScriptationLab({
                 <Ruler className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
                 Auto-Line Scene
               </button>
+              {annotations.some((a) => a.scene_id === activeScene.id && a.kind === "lining" && a.status !== "deleted_archive") && (
+                <>
+                  <button
+                    type="button"
+                    disabled={isReadOnly || briefBusy}
+                    onClick={async () => {
+                      const activeLinings = annotations.filter(
+                        (a) => a.scene_id === activeScene.id && a.kind === "lining" && a.status !== "deleted_archive",
+                      );
+                      const last = activeLinings[activeLinings.length - 1];
+                      if (!last) return;
+                      await api.archiveAnnotation(last.id);
+                      await onRefresh();
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] hover:border-[var(--accent-amber)] disabled:opacity-40"
+                  >
+                    Undo Line
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isReadOnly || briefBusy}
+                    onClick={async () => {
+                      const activeLinings = annotations.filter(
+                        (a) => a.scene_id === activeScene.id && a.kind === "lining" && a.status !== "deleted_archive",
+                      );
+                      await Promise.all(activeLinings.map((ln) => api.archiveAnnotation(ln.id)));
+                      await onRefresh();
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-[11px] text-red-300 hover:bg-red-500/20 disabled:opacity-40"
+                  >
+                    Clear Lining
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -969,6 +1003,10 @@ export function ScriptationLab({
                     setDraftObjects((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)))
                   }
                   onRemoveObjectAt={removeDraftNear}
+                  onDeleteLining={async (annotationId) => {
+                    await api.archiveAnnotation(annotationId);
+                    await onRefresh();
+                  }}
                 />
               </div>
               {facingDrawerOpen && (
