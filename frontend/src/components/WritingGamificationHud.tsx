@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Award, Flame, Pause, Play, Sparkles, Timer } from "lucide-react";
 import { usePetReaction } from "./DrScreenplayPetDock";
+import { playReelChime } from "../lib/cinemaSfx";
 
 interface Props {
   wordCount: number;
@@ -40,6 +41,7 @@ export function WritingGamificationHud({ wordCount, sceneCount }: Props) {
         }
         if (next === 1800 && !fired30Ref.current) {
           fired30Ref.current = true;
+          playReelChime();
           triggerReaction("celebrate", "30-Minute Fire Mode unlocked! +150 XP!", 3500);
         }
         return next;

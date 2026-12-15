@@ -32,7 +32,9 @@ import { AiDirectorPanel } from "./AiDirectorPanel";
 import { BoundScriptModal } from "./BoundScriptModal";
 import { CraftAndStructureLab } from "./CraftAndStructureLab";
 import { GuidedScriptCoach } from "./GuidedScriptCoach";
+import { AtmospherePill, SceneAtmosphereStage, type SceneMood } from "./SceneAtmosphereStage";
 import { WritingGamificationHud } from "./WritingGamificationHud";
+import { playTypewriterTick } from "../lib/cinemaSfx";
 import { usePetReaction } from "./DrScreenplayPetDock";
 
 interface Props {
@@ -151,6 +153,7 @@ export function WriterAndBeatStudio({
   const [splitScreenAi, setSplitScreenAi] = useState(false);
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<string | null>(null);
   const [guidedCoachOpen, setGuidedCoachOpen] = useState(() => version.raw_text.trim().split(/\s+/).length < 80);
+  const [atmosphereMode, setAtmosphereMode] = useState<SceneMood>("auto");
   const { triggerReaction } = usePetReaction();
   const [arenaGoal, setArenaGoal] = useState("Sharpen visual subtext and pacing without exposition");
   const [arenaResult, setArenaResult] = useState<Awaited<ReturnType<typeof api.runModelArena>> | null>(null);
@@ -1075,6 +1078,11 @@ export function WriterAndBeatStudio({
                   <Sparkles className="h-3.5 w-3.5" />
                   Guided Coach
                 </button>
+                <AtmospherePill
+                  mode={atmosphereMode}
+                  sceneText={scriptText}
+                  onChange={setAtmosphereMode}
+                />
               </div>
             </div>
 
@@ -1212,7 +1220,8 @@ export function WriterAndBeatStudio({
               </div>
             )}
 
-            {/* Tactile 3D Stacked Paper Screenplay Sheet + Viewfinder Brackets + Left ECG Tension Pulse */}
+            {/* Tactile 3D Stacked Paper Screenplay Sheet + Climatic Atmosphere + Viewfinder Brackets */}
+            <SceneAtmosphereStage mode={atmosphereMode} sceneText={scriptText}>
             <div className="relative pt-1 pr-3 pb-3">
               {/* 2 Subtle Offset Stacked Revision Sheets */}
               <div
@@ -1252,7 +1261,10 @@ export function WriterAndBeatStudio({
                   rows={22}
                   disabled={onSetLock}
                   value={scriptText}
-                  onChange={(e) => setScriptText(transliterateLastWord(e.target.value, scriptLang))}
+                  onChange={(e) => {
+                    playTypewriterTick();
+                    setScriptText(transliterateLastWord(e.target.value, scriptLang));
+                  }}
                   onKeyDown={handleEditorKeyDown}
                   placeholder="1 INT. MONSOON TEA STALL - NIGHT..."
                   style={{ fontSize: `${Math.round(14 * (zoomPct / 100))}px` }}
@@ -1260,6 +1272,7 @@ export function WriterAndBeatStudio({
                 />
               </div>
             </div>
+            </SceneAtmosphereStage>
 
             {/* Compact Element Insert Pill Bar Below Script Card */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2 text-xs">

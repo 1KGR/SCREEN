@@ -20,8 +20,11 @@ import {
   Sun,
   Unlock,
   UserCircle2,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
+import { isCinemaSfxEnabled, playClapperSnap, setCinemaSfxEnabled } from "./lib/cinemaSfx";
 import { api, type AuthUser } from "./lib/api";
 import type {
   AnnotationItem,
@@ -55,6 +58,7 @@ export function App() {
   const [theme, setTheme] = useState<"dark" | "light">(() =>
     localStorage.getItem("papercraft_theme") === "light" ? "light" : "dark",
   );
+  const [sfxEnabled, setSfxEnabled] = useState(() => isCinemaSfxEnabled());
   const [railExpanded, setRailExpanded] = useState(true);
   const [onSetLock, setOnSetLock] = useState(false);
   const [geminiKey, setGeminiKey] = useState(() => sessionStorage.getItem("papercraft_gemini_key") ?? "");
@@ -488,6 +492,7 @@ export function App() {
               onClick={() => {
                 setOnSetLock((v) => {
                   const next = !v;
+                  if (next) playClapperSnap();
                   triggerReaction(
                     next ? "celebrate" : "idle",
                     next ? "On-Set Locked! Clapper snapped for production." : "Authoring mode unlocked.",
@@ -513,6 +518,22 @@ export function App() {
               >
                 <Globe className="h-3.5 w-3.5" />
                 {railExpanded && (i18n.language === "ta" ? "தமிழ்" : "EN")}
+              </button>
+              <button
+                type="button"
+                aria-label="Toggle Cinema SFX"
+                title={sfxEnabled ? "Cinema SFX: On (Typewriter & Clapper)" : "Cinema SFX: Muted"}
+                onClick={() => {
+                  const next = !sfxEnabled;
+                  setSfxEnabled(next);
+                  setCinemaSfxEnabled(next);
+                  if (next) playClapperSnap();
+                }}
+                className={`rounded-md border border-[var(--border-subtle)] p-1.5 hover:bg-[var(--bg-elevated)] ${
+                  sfxEnabled ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)]"
+                }`}
+              >
+                {sfxEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
               </button>
               <button
                 type="button"
@@ -660,7 +681,7 @@ export function App() {
             )}
           </>
         ) : (
-          <main className={activeTab === "scriptation" ? "min-h-screen" : "mx-auto max-w-7xl px-5 py-5"}>
+          <main key={activeTab} className={`pc-aperture-enter ${activeTab === "scriptation" ? "min-h-screen" : "mx-auto max-w-7xl px-5 py-5"}`}>
             {activeTab === "scriptation" && (
               <ScriptationLab
                 projectId={activeProjectId}
