@@ -33,9 +33,10 @@ from app.services.proofscript_ai import (
 )
 from app.services.screenplay_parser import (
     expand_single_scene_with_ai,
-    extract_treatment_scenes,
     extract_text_from_docx_bytes,
+    extract_text_from_fdx_bytes,
     extract_text_from_pdf_bytes,
+    extract_treatment_scenes,
     prose_to_screenplay,
 )
 from app.services.story_reasoner import run_story_forge_reasoning
@@ -1056,6 +1057,22 @@ def audit_character_voices(project_id: int, payload: VoiceAuditRequest) -> dict:
         "character_profiles": profiles[:12],
         "warnings": warnings[:5],
     }
+
+
+@router.post("/api/ai/extract-file")
+async def extract_ai_chat_file(file: UploadFile = File(...)) -> dict:
+    """Extract clean text from .txt, .md, .fountain, .fdx, .docx, or .pdf for the AI Workspace."""
+    raw = await file.read()
+    name = (file.filename or "upload.txt").lower()
+    if name.endswith(".pdf") or raw[:4] == b"%PDF":
+        text = extract_text_from_pdf_bytes(raw)
+    elif name.endswith(".docx"):
+        text = extract_text_from_docx_bytes(raw)
+    elif name.endswith(".fdx"):
+        text = extract_text_from_fdx_bytes(raw)
+    else:
+        text = raw.decode("utf-8", errors="replace")
+    return {"filename": file.filename or "upload.txt", "text": text.strip()}
 
 
 class AiDirectorRequest(BaseModel):

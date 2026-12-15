@@ -1,7 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Cpu, GraduationCap, MessageSquare, Send, Sparkles, Wrench } from "lucide-react";
+import {
+  Check,
+  Cpu,
+  Download,
+  FilePlus2,
+  MessageSquarePlus,
+  PanelLeft,
+  Paperclip,
+  Printer,
+  Send,
+  Sparkles,
+  Trash2,
+  Wrench,
+  X,
+} from "lucide-react";
 import { api } from "../lib/api";
-import { DR_SCREENPLAY_PETS, Pet3DStage, usePetReaction } from "./DrScreenplayPetDock";
+import { DR_SCREENPLAY_PETS, usePetReaction } from "./DrScreenplayPetDock";
+import {
+  blocksToFdxXml,
+  blocksToFountain,
+  buildBoundScriptHtml,
+  parseFountainToBlocks,
+  triggerFileDownload,
+} from "../cinema/cinemaStudioEngine";
+import { parseRawTreatment } from "../utils/treatmentParser";
 
 export interface KinoIssue {
   id: string;
@@ -20,13 +42,22 @@ export const KINO_PERSONAS: Array<{ id: string; label: string; badge: string; ac
   { id: "custom", label: "Custom Personality", badge: "Your Prompt", accent: "#a855f7" },
 ];
 
-const JOURNEY_STEPS: Array<{ id: string; num: number; title: string; why: string; tab?: "writer" | "scriptation" | "proofscript" | "reports" }> = [
-  { id: "hub", num: 1, title: "Concept & Style", why: "Pick Cinema Style & Language Mix first." },
-  { id: "writer", num: 2, title: "Story Bible & Beats", why: "Lock Logline & Beat Sheet before pages.", tab: "writer" },
-  { id: "scriptation", num: 3, title: "1st Draft & Folio", why: "Write visual scenes & mark blocking notes.", tab: "scriptation" },
-  { id: "proofscript", num: 4, title: "StoryPulse Audit", why: "Check pacing, dialogue split & matrix.", tab: "proofscript" },
-  { id: "reports", num: 5, title: "Bound Script & Pitch", why: "Export Creator/Producer PDFs & Bind.", tab: "reports" },
-];
+interface AiMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  engine?: string;
+  attachmentName?: string;
+  artifactScript?: string | null;
+  applied?: boolean;
+}
+
+interface ChatThread {
+  id: string;
+  title: string;
+  updatedAt: number;
+  messages: AiMessage[];
+}
 
 interface Props {
   projectId: number | null;
@@ -46,6 +77,29 @@ interface Props {
   onJumpStage?: (tab: "scriptation" | "writer" | "proofscript" | "reports") => void;
 }
 
+const STARTER_PROMPTS = [
+  "Convert my entire treatment / script into proper WGA Fountain format",
+  "Create a tense new scene with sharp Tamil/Tanglish subtext",
+  "Critique my opening scene and rewrite it with stronger visual action",
+  "Build a complete ready-to-pitch screenplay scene sequence",
+];
+
+function createEmptyThread(): ChatThread {
+  return {
+    id: `thread-${Date.now()}`,
+    title: "New Cinema AI Session",
+    updatedAt: Date.now(),
+    messages: [
+      {
+        id: "welcome",
+        role: "assistant",
+        text: "I'm **Dr.Screenplay AI** — your cinema co-writer & script doctor. Paste a story, attach a `.txt` / `.docx` / `.pdf` / `.fdx` file, or tell me what scene to build. Every script I generate includes 1-click **Apply to DraftRoom**, **White & Nolan Red PDF**, **`.fdx`**, and **`.fountain`** exports.",
+        engine: "dr-screenplay-ai",
+      },
+    ],
+  };
+}
+
 export function KinoAiTab({
   projectId,
   projectTitle,
@@ -55,382 +109,592 @@ export function KinoAiTab({
   persona,
   customPrompt,
   issues,
-  stageTip,
-  stageFact,
-  onChangePersona,
   onDismissIssue,
   onApplyFix,
   onOpenMemoryModal,
   onJumpStage,
 }: Props) {
-  const { selectedPet, setSelectedPetId, reaction, triggerReaction } = usePetReaction();
-  const petMouseRef = useRef({ x: 0, y: 0 });
-  const [localCustom, setLocalCustom] = useState(customPrompt);
-  const [engineLabel, setEngineLabel] = useState("Ollama (dr-screenplay:latest)");
-  const [messages, setMessages] = useState<Array<{ role: "user" | "kino"; text: string; engine?: string }>>([
-    {
-      role: "kino",
-      text: "Welcome to your dedicated Kino AI Studio! Ask me about any scene, character arc, Tamil/English dialogue subtext, lens choice, or StoryPulse weak spot — I'll teach the craft and pull out your best cinema instincts.",
-      engine: "kino-mentor",
-    },
-  ]);
+  const { selectedPet, setSelectedPetId, triggerReaction } = usePetReaction();
+  const storageKey = `dr_screenplay_ai_threads_${projectId ?? "global"}_v1`;
+
+  const [threads, setThreads] = useState<ChatThread[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as ChatThread[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [createEmptyThread()];
+  });
+
+  const [activeThreadId, setActiveThreadId] = useState<string>(() => threads[0]?.id ?? "");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [watchdogOpen, setWatchdogOpen] = useState(false);
+  const [engineLabel, setEngineLabel] = useState("Auto Hybrid (Ollama / Gemini)");
   const [input, setInput] = useState("");
+  const [attachedFile, setAttachedFile] = useState<{ name: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const scrollEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Interactive Mistake Fix
-  const [fixingId, setFixingId] = useState<string | null>(null);
-  const [userThought, setUserThought] = useState("");
-  const [fixResult, setFixResult] = useState<{ reply: string; suggested_fix: string; engine: string } | null>(null);
-
-  useEffect(() => {
-    setLocalCustom(customPrompt);
-  }, [customPrompt]);
+  const activeThread = threads.find((t) => t.id === activeThreadId) ?? threads[0];
 
   useEffect(() => {
-    api.getAiEngineStatus().then((st) => setEngineLabel(st.active_engine)).catch(() => {});
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(threads.slice(0, 12)));
+    } catch {
+      // ignore
+    }
+  }, [threads, storageKey]);
+
+  useEffect(() => {
+    api
+      .getAiEngineStatus()
+      .then((st) => setEngineLabel(st.active_engine))
+      .catch(() => {});
   }, []);
 
-  const activePersona = KINO_PERSONAS.find((p) => p.id === persona) ?? KINO_PERSONAS[0];
+  useEffect(() => {
+    scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [activeThread?.messages.length]);
 
-  async function sendQuestion(questionText: string) {
-    const q = questionText.trim();
-    if (!q || busy) return;
-    setMessages((prev) => [...prev, { role: "user", text: q }]);
-    setInput("");
+  async function handleAttachFile(file: File | null) {
+    if (!file) return;
     setBusy(true);
-    triggerReaction("thinking", `${selectedPet.name} is thinking through your scene...`, 3500);
     try {
-      const res = await api.petCoach(
-        {
-          stage,
-          persona,
-          custom_prompt: localCustom,
-          project_id: projectId,
-          scene_text: sceneText.slice(0, 1400),
-          user_question: q,
-        },
-        geminiKey,
-      );
-      setMessages((prev) => [...prev, { role: "kino", text: res.reply, engine: res.engine }]);
-      triggerReaction("idle", res.reply.slice(0, 110), 2800);
+      if (/\.(txt|md|fountain)$/i.test(file.name)) {
+        const txt = await file.text();
+        setAttachedFile({ name: file.name, text: txt.trim() });
+      } else {
+        const form = new FormData();
+        form.append("file", file);
+        const res = await fetch("/api/ai/extract-file", { method: "POST", body: form });
+        if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+        const data = (await res.json()) as { filename: string; text: string };
+        setAttachedFile({ name: data.filename, text: data.text });
+      }
+    } catch (err) {
+      appendMessage({
+        id: `err-${Date.now()}`,
+        role: "assistant",
+        text: `Could not read file: ${(err as Error).message}`,
+      });
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleCoWriteFix(iss: KinoIssue) {
+  function appendMessage(msg: AiMessage) {
+    setThreads((prev) =>
+      prev.map((th) =>
+        th.id === activeThread.id
+          ? {
+              ...th,
+              updatedAt: Date.now(),
+              title:
+                th.messages.length <= 1 && msg.role === "user"
+                  ? msg.text.slice(0, 34)
+                  : th.title,
+              messages: [...th.messages, msg],
+            }
+          : th,
+      ),
+    );
+  }
+
+  async function handleSend(promptText: string) {
+    const cleanPrompt = promptText.trim();
+    if ((!cleanPrompt && !attachedFile) || busy) return;
+
+    const userDisplay = cleanPrompt || `Format and convert attached file: ${attachedFile?.name}`;
+    const combinedContext = attachedFile
+      ? `${attachedFile.text}\n\nUSER INSTRUCTION: ${userDisplay}`
+      : sceneText;
+
+    appendMessage({
+      id: `u-${Date.now()}`,
+      role: "user",
+      text: userDisplay,
+      attachmentName: attachedFile?.name,
+    });
+    setInput("");
+    const currentAttachment = attachedFile;
+    setAttachedFile(null);
     setBusy(true);
-    triggerReaction("thinking", `${selectedPet.name} is crafting a fix...`, 3500);
+    triggerReaction("thinking", `${selectedPet.name} is drafting your screenplay response...`, 4000);
+
     try {
-      const res = await api.petCoach(
-        {
-          stage,
-          persona,
-          custom_prompt: localCustom,
-          project_id: projectId,
-          scene_text: sceneText.slice(0, 1400),
-          user_thought: userThought,
-          mistake_title: iss.title,
-          mistake_rule: iss.why_it_matters,
-        },
-        geminiKey,
-      );
-      setFixResult(res);
-      triggerReaction("celebrate", "Fix ready to preview!", 2200);
+      const wantsScriptBuild =
+        Boolean(currentAttachment) ||
+        /\b(convert|format|entire script|full script|create|write|scene|rewrite|treatment|pdf|fountain|fdx)\b/i.test(
+          userDisplay,
+        );
+
+      if (projectId && wantsScriptBuild) {
+        const res = await api.runAiDirector(
+          projectId,
+          {
+            command: userDisplay,
+            script_text: combinedContext,
+            preserve_native_tone: true,
+          },
+          geminiKey || undefined,
+        );
+        const sanitized = res.generated_text
+          ? blocksToFountain(parseFountainToBlocks(res.generated_text))
+          : null;
+
+        appendMessage({
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          text: res.reply,
+          engine: res.engine,
+          artifactScript: sanitized,
+        });
+        triggerReaction("celebrate", "Script artifact ready to apply or download!", 2400);
+      } else {
+        const res = await api.petCoach(
+          {
+            stage,
+            persona,
+            custom_prompt: customPrompt,
+            project_id: projectId,
+            scene_text: (combinedContext || "").slice(0, 1800),
+            user_question: userDisplay,
+          },
+          geminiKey,
+        );
+        appendMessage({
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          text: res.reply,
+          engine: res.engine,
+        });
+        triggerReaction("idle", res.reply.slice(0, 100), 2600);
+      }
+    } catch (err) {
+      appendMessage({
+        id: `e-${Date.now()}`,
+        role: "assistant",
+        text: `Error: ${(err as Error).message}`,
+      });
     } finally {
       setBusy(false);
+    }
+  }
+
+  function exportArtifactPdf(scriptBody: string, stock: "nolan-red" | "white") {
+    const parsed = parseRawTreatment(scriptBody);
+    const title = (projectTitle || parsed.title || "DR SCREENPLAY DRAFT").toUpperCase();
+    const html = buildBoundScriptHtml({
+      title,
+      writtenBy: "Screenwriter",
+      directedBy: "Director",
+      draftLabel: stock === "nolan-red" ? "Nolan Red Anti-Leak" : "Master Draft",
+      revisionStock: stock,
+      watermarkText: stock === "nolan-red" ? "CONFIDENTIAL — DR.SCREENPLAY STUDIO" : "",
+      logline: parsed.loglineGuess || "Generated inside Dr.Screenplay AI Workspace.",
+      synopsis: parsed.scenes.slice(0, 4).map((s) => s.treatmentText).join("\n"),
+      characters: [],
+      scenes:
+        parsed.scenes.length > 0
+          ? parsed.scenes.map((s) => ({
+              id: s.id,
+              sceneNumber: String(s.sceneNumber),
+              slugline: s.normalizedSlugline,
+              summary: s.treatmentText.split("\n")[0] || s.normalizedSlugline,
+              scriptText: `${s.normalizedSlugline}\n\n${s.treatmentText}`,
+              estimatedMinutes: s.estimatedMinutes,
+            }))
+          : [
+              {
+                id: "s1",
+                sceneNumber: "1",
+                slugline: "INT. SCREENPLAY DRAFT - NIGHT",
+                summary: "Generated script",
+                scriptText: scriptBody,
+                estimatedMinutes: 2,
+              },
+            ],
+    });
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      setTimeout(() => win.print(), 350);
     }
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-12">
-      {/* LEFT PANEL: 3D Kino + Personality + Guided Journey */}
-      <aside className="space-y-4 lg:col-span-4">
-        <div className="flex flex-col items-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-5 text-center shadow-lg">
-          <div className="h-44 w-full">
-            <Pet3DStage
-              pet={selectedPet}
-              reaction={reaction}
-              interactiveOrbit
-              mouseTargetRef={petMouseRef}
-            />
-          </div>
-          <h2 className="font-display mt-1 text-lg font-bold text-[var(--text-primary)]">
-            {selectedPet.name} · {selectedPet.title}
-          </h2>
-          <span className="mt-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ backgroundColor: `${activePersona.accent}22`, color: activePersona.accent }}>
-            {activePersona.label} · {activePersona.badge}
-          </span>
-          {/* 4 Cinema Pet Switcher Pills */}
-          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-            {DR_SCREENPLAY_PETS.map((pet) => {
-              const active = pet.id === selectedPet.id;
-              return (
+    <div className="flex h-[calc(100vh-5.5rem)] min-h-[600px] overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] shadow-2xl">
+      {/* Slim Collapsible ChatGPT-Style History Rail */}
+      {sidebarOpen && (
+        <aside className="flex w-60 shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] p-3 text-xs">
+          <div className="space-y-3 overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => {
+                const fresh = createEmptyThread();
+                setThreads((prev) => [fresh, ...prev]);
+                setActiveThreadId(fresh.id);
+              }}
+              className="pc-btn-primary flex w-full items-center justify-center gap-1.5 rounded-lg py-2 font-semibold"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              New AI Chat
+            </button>
+
+            <div className="space-y-1">
+              <p className="px-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                Recent Sessions
+              </p>
+              {threads.map((th) => {
+                const active = th.id === activeThread.id;
+                return (
+                  <div
+                    key={th.id}
+                    className={`group flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 transition ${
+                      active
+                        ? "bg-[var(--bg-pill)] text-[var(--accent-gold)]"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/60 hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setActiveThreadId(th.id)}
+                      className="min-w-0 flex-1 truncate text-left font-medium"
+                    >
+                      {th.title}
+                    </button>
+                    {threads.length > 1 && (
+                      <button
+                        type="button"
+                        aria-label="Delete thread"
+                        onClick={() => {
+                          setThreads((prev) => {
+                            const next = prev.filter((x) => x.id !== th.id);
+                            if (active && next[0]) setActiveThreadId(next[0].id);
+                            return next;
+                          });
+                        }}
+                        className="opacity-0 group-hover:opacity-100 hover:text-[var(--accent-coral)]"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {issues.length > 0 && (
+              <div className="rounded-xl border border-[var(--accent-coral)]/40 bg-[var(--accent-coral)]/10 p-2.5">
                 <button
-                  key={pet.id}
                   type="button"
-                  onClick={() => {
-                    setSelectedPetId(pet.id);
-                    triggerReaction("celebrate", `${pet.name} joined your Kino AI room!`, 2400);
-                  }}
-                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                    active
-                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
-                      : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
+                  onClick={() => setWatchdogOpen((v) => !v)}
+                  className="flex w-full items-center justify-between font-semibold text-[var(--accent-coral)]"
                 >
-                  {pet.name}
+                  <span className="inline-flex items-center gap-1">
+                    <Wrench className="h-3.5 w-3.5" />
+                    Watchdog ({issues.length})
+                  </span>
+                  <span>{watchdogOpen ? "▴" : "▾"}</span>
                 </button>
-              );
-            })}
+                {watchdogOpen && (
+                  <div className="mt-2 space-y-2">
+                    {issues.map((iss) => (
+                      <div key={iss.id} className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2">
+                        <p className="font-semibold text-[var(--text-primary)]">{iss.title}</p>
+                        <p className="mt-0.5 text-[10px] text-[var(--text-secondary)]">{iss.why_it_matters}</p>
+                        <div className="mt-1.5 flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSend(`Fix this issue in my script: ${iss.title} — ${iss.why_it_matters}`)
+                            }
+                            className="rounded bg-[var(--accent-gold)] px-2 py-0.5 text-[10px] font-bold text-[#06080B]"
+                          >
+                            Fix with AI
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDismissIssue(iss.id)}
+                            className="rounded border border-[var(--border-hairline)] px-2 py-0.5 text-[10px]"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
+
+          <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-2.5">
             {onOpenMemoryModal && (
               <button
                 type="button"
                 onClick={onOpenMemoryModal}
-                className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent-sky)]"
+                className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-3 py-1.5 text-left font-medium text-[var(--text-secondary)] hover:border-[var(--accent-gold)] hover:text-[var(--text-primary)]"
               >
                 Memory &amp; Cinema Vault
               </button>
             )}
+            {onJumpStage && (
+              <button
+                type="button"
+                onClick={() => onJumpStage("writer")}
+                className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-left font-medium text-[var(--accent-teal)] hover:border-[var(--accent-teal)]"
+              >
+                Open DraftRoom →
+              </button>
+            )}
+          </div>
+        </aside>
+      )}
+
+      {/* Main ChatGPT / Gemini / Groq Center Workspace */}
+      <main className="flex min-w-0 flex-1 flex-col justify-between bg-[var(--bg-panel)]">
+        {/* Top Bar */}
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-4 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((v) => !v)}
+              aria-label="Toggle AI History Sidebar"
+              className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <PanelLeft className="h-4 w-4" />
+            </button>
+            <div>
+              <h1 className="text-sm font-bold text-[var(--text-primary)]">
+                Dr.Screenplay AI {projectTitle ? `· ${projectTitle}` : ""}
+              </h1>
+              <p className="text-[10px] text-[var(--text-secondary)]">
+                Story → Formatted WGA Script → Downloadable PDF / FDX / Fountain
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Compact Companion Switcher */}
+            <div className="hidden items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] p-0.5 sm:inline-flex">
+              {DR_SCREENPLAY_PETS.map((pet) => (
+                <button
+                  key={pet.id}
+                  type="button"
+                  onClick={() => setSelectedPetId(pet.id)}
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition ${
+                    pet.id === selectedPet.id
+                      ? "bg-[var(--accent-gold)] text-[#06080B]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {pet.name}
+                </button>
+              ))}
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-3 py-1 text-[11px] text-[var(--accent-teal)]">
+              <Cpu className="h-3.5 w-3.5" />
+              {engineLabel}
+            </span>
+          </div>
+        </header>
+
+        {/* Scrollable Chat Stream */}
+        <div className="flex-1 overflow-y-auto px-4 py-6">
+          <div className="mx-auto max-w-3xl space-y-5">
+            {activeThread.messages.map((m) => (
+              <div
+                key={m.id}
+                className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+              >
+                <div
+                  className={`max-w-[88%] space-y-2.5 rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                    m.role === "user"
+                      ? "border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/15 text-[var(--text-primary)]"
+                      : "w-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <span className="font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+                      {m.role === "user" ? "You" : `${selectedPet.name} · Dr.Screenplay AI`}
+                    </span>
+                    {m.engine && <span className="text-[var(--accent-teal)]">{m.engine}</span>}
+                  </div>
+
+                  {m.attachmentName && (
+                    <div className="inline-flex items-center gap-1 rounded-md border border-[var(--accent-teal)]/40 bg-[var(--accent-teal)]/10 px-2 py-0.5 text-[10px] text-[var(--accent-teal)]">
+                      <Paperclip className="h-3 w-3" /> {m.attachmentName}
+                    </div>
+                  )}
+
+                  <p className="whitespace-pre-wrap">{m.text}</p>
+
+                  {/* Inline Downloadable Script Artifact Card */}
+                  {m.artifactScript && (
+                    <div className="mt-2 space-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--accent-gold)]">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          Formatted Screenplay Artifact (WGA Fountain)
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {onApplyFix && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onApplyFix(m.artifactScript!);
+                                setThreads((prev) =>
+                                  prev.map((th) =>
+                                    th.id === activeThread.id
+                                      ? {
+                                          ...th,
+                                          messages: th.messages.map((x) =>
+                                            x.id === m.id ? { ...x, applied: true } : x,
+                                          ),
+                                        }
+                                      : th,
+                                  ),
+                                );
+                              }}
+                              className="pc-btn-primary inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[10px] font-bold"
+                            >
+                              {m.applied ? <Check className="h-3 w-3" /> : <FilePlus2 className="h-3 w-3" />}
+                              {m.applied ? "Applied to DraftRoom" : "Apply to DraftRoom"}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => exportArtifactPdf(m.artifactScript!, "white")}
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 text-[10px] font-semibold hover:border-[var(--accent-gold)]"
+                          >
+                            <Printer className="h-3 w-3 text-[var(--accent-gold)]" />
+                            PDF (White)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => exportArtifactPdf(m.artifactScript!, "nolan-red")}
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--accent-coral)]/50 bg-[var(--accent-coral)]/10 px-2.5 py-1 text-[10px] font-semibold text-[var(--accent-coral)] hover:bg-[var(--accent-coral)]/20"
+                          >
+                            <Printer className="h-3 w-3" />
+                            Nolan Red PDF
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const xml = blocksToFdxXml(
+                                parseFountainToBlocks(m.artifactScript!),
+                                projectTitle || "DR_SCREENPLAY",
+                              );
+                              triggerFileDownload(xml, `${(projectTitle || "script").replace(/\s+/g, "_")}.fdx`, "application/xml");
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1 text-[10px] font-semibold text-[var(--accent-teal)] hover:border-[var(--accent-teal)]"
+                          >
+                            <Download className="h-3 w-3" /> .fdx
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              triggerFileDownload(
+                                m.artifactScript!,
+                                `${(projectTitle || "script").replace(/\s+/g, "_")}.fountain`,
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1 text-[10px] font-semibold hover:border-[var(--accent-gold)]"
+                          >
+                            <Download className="h-3 w-3" /> .fountain
+                          </button>
+                        </div>
+                      </div>
+                      <pre className="font-screenplay max-h-56 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-[var(--text-primary)]">
+                        {m.artifactScript}
+                      </pre>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            <div ref={scrollEndRef} />
           </div>
         </div>
 
-        {/* 5-Mode Personality Switcher */}
-        <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            Pet Character Mode
-          </span>
-          <select
-            aria-label="Kino Tab Personality"
-            value={persona}
-            onChange={(e) => onChangePersona(e.target.value, localCustom)}
-            className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-semibold"
-          >
-            {KINO_PERSONAS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label} — {p.badge}
-              </option>
-            ))}
-          </select>
-          {persona === "custom" && (
-            <div className="space-y-2 pt-1">
-              <textarea
-                rows={3}
-                value={localCustom}
-                onChange={(e) => setLocalCustom(e.target.value)}
-                placeholder="Write how Kino should behave (e.g. A blunt co-director who challenges weak ideas and pulls out my best thoughts)..."
-                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2"
+        {/* Bottom ChatGPT-Style Composer */}
+        <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/80 px-4 py-3 pr-24 sm:pr-44">
+          <div className="mx-auto max-w-3xl space-y-2">
+            <div className="flex flex-wrap gap-1.5">
+              {STARTER_PROMPTS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleSend(q)}
+                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 text-[10px] text-[var(--text-secondary)] transition hover:border-[var(--accent-gold)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+
+            {attachedFile && (
+              <div className="flex items-center justify-between rounded-lg border border-[var(--accent-teal)]/50 bg-[var(--accent-teal)]/10 px-3 py-1.5 text-[11px]">
+                <span className="font-medium text-[var(--accent-teal)]">
+                  Attached: {attachedFile.name} ({attachedFile.text.length} chars)
+                </span>
+                <button type="button" onClick={() => setAttachedFile(null)}>
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSend(input);
+              }}
+              className="flex items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2 focus-within:border-[var(--accent-gold)]"
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".txt,.md,.fountain,.fdx,.docx,.pdf"
+                className="hidden"
+                onChange={(e) => handleAttachFile(e.target.files?.[0] ?? null)}
               />
               <button
                 type="button"
-                onClick={() => onChangePersona("custom", localCustom)}
-                className="pc-btn-primary w-full rounded-lg py-1.5 font-semibold"
+                disabled={busy}
+                title="Attach .txt, .docx, .pdf, or .fdx"
+                onClick={() => fileInputRef.current?.click()}
+                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] p-2 text-[var(--text-secondary)] hover:border-[var(--accent-teal)] hover:text-[var(--accent-teal)]"
               >
-                Save Custom Persona
+                <Paperclip className="h-4 w-4" />
               </button>
-            </div>
-          )}
-        </div>
-
-        {/* Guided 5-Step Journey */}
-        <div className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent-amber)]">
-            <GraduationCap className="h-4 w-4" />
-            Guided Filmmaker Journey
-          </div>
-          <div className="space-y-1.5">
-            {JOURNEY_STEPS.map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => st.tab && onJumpStage?.(st.tab)}
-                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition ${
-                  st.id === stage
-                    ? "border border-amber-500/40 bg-amber-500/10 text-[var(--accent-amber)]"
-                    : "bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                <span className="font-semibold">
-                  {st.num}. {st.title}
-                </span>
-                <span className="text-[10px] opacity-75">{st.why.slice(0, 26)}…</span>
-              </button>
-            ))}
-          </div>
-          <p className="pt-1 text-[11px] text-[var(--text-primary)]">{stageTip}</p>
-          <p className="text-[11px] italic text-[var(--accent-sky)]">{stageFact}</p>
-        </div>
-      </aside>
-
-      {/* MAIN WORKSPACE: ChatGPT-Style Cinema Mentor + Live Craft Watchdog */}
-      <section className="flex flex-col justify-between space-y-4 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 lg:col-span-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-amber)]">
-              DEDICATED KINO AI WORKSPACE
-            </span>
-            <h1 className="font-cinema text-xl font-bold">
-              {projectTitle ? `Coaching: ${projectTitle}` : "Dr.Screenplay Film-School Mentor"}
-            </h1>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1 text-xs">
-            <Cpu className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
-            {engineLabel}
-          </span>
-        </div>
-
-        {/* Live Craft Watchdog Issues */}
-        {issues.length > 0 && (
-          <div className="space-y-2.5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
-              <Wrench className="h-3.5 w-3.5" />
-              Live Craft Watchdog ({issues.length})
-            </span>
-            {issues.map((iss) => (
-              <div key={iss.id} className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs">
-                <strong className="text-amber-200">{iss.title}</strong>
-                {iss.line_preview && (
-                  <p className="font-screenplay rounded bg-black/30 px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
-                    "{iss.line_preview}"
-                  </p>
-                )}
-                <p className="text-[var(--text-primary)]">{iss.why_it_matters}</p>
-                <p className="text-[11px] text-[var(--accent-sky)]">{iss.film_fact}</p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFixingId(iss.id);
-                      setFixResult(null);
-                    }}
-                    className="pc-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Fix with Kino
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDismissIssue(iss.id)}
-                    className="rounded-lg border border-[var(--border-strong)] px-3 py-1.5 font-semibold"
-                  >
-                    I'll Fix Myself
-                  </button>
-                </div>
-                {fixingId === iss.id && (
-                  <div className="mt-2 space-y-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3">
-                    <p className="font-semibold text-[var(--accent-amber)]">{iss.prompt_question}</p>
-                    <input
-                      value={userThought}
-                      onChange={(e) => setUserThought(e.target.value)}
-                      placeholder="Your idea / emotion / prop..."
-                      className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2"
-                    />
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleCoWriteFix(iss)}
-                      className="pc-btn-primary rounded-lg px-4 py-1.5 font-semibold disabled:opacity-40"
-                    >
-                      {busy ? "Teaching & Writing..." : "Co-Write Fix with Kino"}
-                    </button>
-                    {fixResult && (
-                      <div className="space-y-2 pt-1">
-                        <p className="text-[var(--text-secondary)]">{fixResult.reply}</p>
-                        {fixResult.suggested_fix && (
-                          <>
-                            <pre className="font-screenplay whitespace-pre-wrap rounded bg-[var(--bg-surface)] p-2.5 text-emerald-200">
-                              {fixResult.suggested_fix}
-                            </pre>
-                            {onApplyFix && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onApplyFix(fixResult.suggested_fix);
-                                  setFixingId(null);
-                                  setFixResult(null);
-                                }}
-                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3.5 py-1.5 font-semibold text-white hover:bg-emerald-500"
-                              >
-                                <Check className="h-3.5 w-3.5" />
-                                Apply Fix to DraftRoom
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Multi-Turn Cinema Chat */}
-        <div className="flex-1 space-y-3 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-xs" style={{ minHeight: 280, maxHeight: 420 }}>
-          {messages.map((m, i) => (
-            <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-              <div
-                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 ${
-                  m.role === "user"
-                    ? "bg-amber-500/20 text-[var(--text-primary)]"
-                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                }`}
-              >
-                <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
-                {m.engine && <span className="mt-1 block text-[9px] text-[var(--text-muted)]">Engine: {m.engine}</span>}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Starter Prompts + Chat Input */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-1.5 text-[11px]">
-            {[
-              "Critique my opening scene and suggest 1 stronger visual turn",
-              "How do I structure a killer Interval Block for this story?",
-              "Recommend camera lens & lighting mood for my current scene",
-            ].map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                onClick={() => sendQuestion(chip)}
-                className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1 text-[var(--text-secondary)] hover:border-[var(--accent-amber)]"
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendQuestion(input);
-            }}
-            className="flex gap-2"
-          >
-            <div className="relative flex-1">
-              <MessageSquare className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--text-muted)]" />
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask Kino anything about your script, beats, characters, or pitch..."
-                className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] py-2 pl-9 pr-3 text-xs"
+                disabled={busy}
+                placeholder="Ask Dr.Screenplay AI anything — format entire script, create a scene, or attach a treatment..."
+                className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text-primary)] outline-none"
               />
-            </div>
-            <button
-              type="submit"
-              disabled={busy || !input.trim()}
-              className="pc-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-40"
-            >
-              <Send className="h-3.5 w-3.5" />
-              {busy ? "Thinking..." : "Ask Kino"}
-            </button>
-          </form>
-        </div>
-      </section>
+              <button
+                type="submit"
+                disabled={busy || (!input.trim() && !attachedFile)}
+                className="pc-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {busy ? "Thinking..." : "Send"}
+              </button>
+            </form>
+          </div>
+        </footer>
+      </main>
     </div>
   );
 }
