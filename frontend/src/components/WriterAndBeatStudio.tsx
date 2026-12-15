@@ -1943,6 +1943,9 @@ export function WriterAndBeatStudio({
         open={boundModalOpen}
         versionId={version.id}
         defaultWatermark={pdfWatermark}
+        rawScriptText={scriptText}
+        scenes={scenes}
+        characters={characters}
         onClose={() => setBoundModalOpen(false)}
       />
     </div>

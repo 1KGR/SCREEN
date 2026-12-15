@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { Bot, Check, Send, Sparkles, Wand2, X } from "lucide-react";
 import { api } from "../lib/api";
 import { usePetReaction } from "./DrScreenplayPetDock";
+import {
+  blocksToFountain,
+  parseFountainToBlocks,
+  selectStyleExemplar,
+} from "../cinema/cinemaStudioEngine";
 
 interface Props {
   projectId: number;
@@ -48,6 +53,7 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
   async function runAction(mode: string, q = "") {
     setBusy(true);
     triggerReaction("thinking", "CraftMind is analyzing subtext & pacing...", 4000);
+    const exemplar = selectStyleExemplar(currentText, preserveNativeTone);
     try {
       const res = await api.aiCopilot(
         projectId,
@@ -55,16 +61,25 @@ export function AiCopilotPanel({ projectId, currentText, geminiKey, weakSpotTask
           mode,
           scene_text: currentText,
           question: q,
-          instruction: preserveNativeTone
-            ? "Preserve native Tamil/Tanglish slang, rhythm, and character voice; do NOT convert to formal bookish Tamil."
-            : "",
+          instruction: [
+            `Style Guide (${exemplar.label}): ${exemplar.craftRule}`,
+            preserveNativeTone
+              ? "Preserve native Tamil/Tanglish slang, rhythm, and character voice; do NOT convert to formal bookish Tamil."
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
         },
         geminiKey || undefined,
       );
       setReply(res.reply);
       setEngine(res.engine);
       setRagSummary(res.rag_context ?? null);
-      setRewritePreview(res.rewritten_text);
+      setRewritePreview(
+        res.rewritten_text
+          ? blocksToFountain(parseFountainToBlocks(res.rewritten_text))
+          : null,
+      );
       triggerReaction("idle", res.reply.slice(0, 110), 3200);
     } finally {
       setBusy(false);
