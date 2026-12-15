@@ -372,6 +372,29 @@ export const api = {
       body: JSON.stringify({ script_text: scriptText }),
     }),
 
+  runAiDirector: (
+    projectId: number,
+    payload: {
+      command: string;
+      script_text: string;
+      selected_scene_number?: string;
+      preserve_native_tone?: boolean;
+    },
+    geminiKey?: string,
+  ) =>
+    req<{
+      intent: string;
+      action: "insert_scene" | "replace_script" | "append_or_replace" | "character_added" | "beats_generated";
+      engine: string;
+      reply: string;
+      generated_text: string | null;
+      refresh_project: boolean;
+    }>(`/api/projects/${projectId}/ai-director`, {
+      method: "POST",
+      headers: geminiKey ? { "X-Gemini-Key": geminiKey } : undefined,
+      body: JSON.stringify(payload),
+    }),
+
   runStoryForge: (
     projectId: number,
     payload: { raw_input: string; goal?: string },

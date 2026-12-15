@@ -39,6 +39,7 @@ from app.services.screenplay_parser import (
     prose_to_screenplay,
 )
 from app.services.story_reasoner import run_story_forge_reasoning
+from app.services.ai_director import run_ai_director_command
 from app.services.version_migration import create_version_with_migration
 
 router = APIRouter(tags=["writer-ai"])
@@ -1055,6 +1056,35 @@ def audit_character_voices(project_id: int, payload: VoiceAuditRequest) -> dict:
         "character_profiles": profiles[:12],
         "warnings": warnings[:5],
     }
+
+
+class AiDirectorRequest(BaseModel):
+    command: str = Field(..., min_length=1)
+    script_text: str = ""
+    selected_scene_number: str = ""
+    preserve_native_tone: bool = True
+
+
+@router.post("/api/projects/{project_id}/ai-director")
+def ai_director_execute(
+    project_id: int,
+    payload: AiDirectorRequest,
+    x_gemini_key: str | None = Header(default=None),
+) -> dict:
+    """Execute natural-language AI Director commands directly on the script or project."""
+    with get_connection() as conn:
+        try:
+            return run_ai_director_command(
+                conn,
+                project_id,
+                payload.command,
+                script_text=payload.script_text,
+                selected_scene_number=payload.selected_scene_number,
+                preserve_native_tone=payload.preserve_native_tone,
+                gemini_key=x_gemini_key or "",
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 class StoryForgeRequest(BaseModel):

@@ -28,6 +28,7 @@ import { api } from "../lib/api";
 import { SCRIPT_LANG_OPTIONS, transliterateLastWord, type ScriptLangMode } from "../lib/phonetic";
 import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVersion } from "../lib/types";
 import { AiCopilotPanel } from "./AiCopilotPanel";
+import { AiDirectorPanel } from "./AiDirectorPanel";
 import { BoundScriptModal } from "./BoundScriptModal";
 import { usePetReaction } from "./DrScreenplayPetDock";
 
@@ -143,6 +144,9 @@ export function WriterAndBeatStudio({
   const [boundModalOpen, setBoundModalOpen] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceReport, setVoiceReport] = useState<Awaited<ReturnType<typeof api.voiceAudit>> | null>(null);
+  const [rightAiTab, setRightAiTab] = useState<"director" | "tools">("director");
+  const [splitScreenAi, setSplitScreenAi] = useState(false);
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<string | null>(null);
   const { triggerReaction } = usePetReaction();
   const [arenaGoal, setArenaGoal] = useState("Sharpen visual subtext and pacing without exposition");
   const [arenaResult, setArenaResult] = useState<Awaited<ReturnType<typeof api.runModelArena>> | null>(null);
@@ -955,7 +959,7 @@ export function WriterAndBeatStudio({
       {/* 1. LIVE SMART SCREENPLAY WRITER (Final Draft / Arc Studio / ScriptPad) */}
       {subTab === "writer" && (
         <div className="grid gap-4 lg:grid-cols-12">
-          <div className={`space-y-3 ${focusMode ? "lg:col-span-12" : "lg:col-span-9"}`}>
+          <div className={`space-y-3 ${focusMode ? "lg:col-span-12" : splitScreenAi ? "lg:col-span-7" : "lg:col-span-9"}`}>
             {/* Top Compact Utility Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1297,16 +1301,74 @@ export function WriterAndBeatStudio({
           </div>
 
           {!focusMode && (
-          <aside className="space-y-4 lg:col-span-3">
-            <AiCopilotPanel
-              projectId={projectId}
-              currentText={scriptText}
-              geminiKey={geminiKey}
-              weakSpotTask={weakSpotTask}
-              onClearWeakSpot={onClearWeakSpot}
-              onApplyRewrite={(next) => setScriptText(next)}
-              disabled={onSetLock}
-            />
+          <aside className={`space-y-4 ${splitScreenAi ? "lg:col-span-5" : "lg:col-span-3"}`}>
+            {/* Right AI Tab Switcher: AI Director (Chat & Execute) | Quick Tools */}
+            <div className="flex gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setRightAiTab("director")}
+                className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
+                  rightAiTab === "director"
+                    ? "bg-[var(--bg-pill)] text-[var(--accent-gold)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                AI Director
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightAiTab("tools")}
+                className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
+                  rightAiTab === "tools"
+                    ? "bg-[var(--bg-pill)] text-[var(--accent-teal)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                Quick Tools
+              </button>
+            </div>
+
+            {rightAiTab === "director" ? (
+              <AiDirectorPanel
+                projectId={projectId}
+                scriptText={scriptText}
+                selectedSceneNumber={scenes[activeFilmSceneIdx]?.scene_number ?? ""}
+                geminiKey={geminiKey}
+                disabled={onSetLock}
+                splitScreen={splitScreenAi}
+                onToggleSplitScreen={() => setSplitScreenAi((v) => !v)}
+                onCloseSplit={() => setSplitScreenAi(false)}
+                onInsertScene={(fountainScene) => {
+                  setAiUndoSnapshot(scriptText);
+                  setScriptText((prev) => `${prev.trimEnd()}\n\n${fountainScene.trim()}\n`);
+                }}
+                onReplaceScript={(nextScript) => {
+                  setAiUndoSnapshot(scriptText);
+                  setScriptText(nextScript);
+                }}
+                canUndo={aiUndoSnapshot !== null}
+                onUndoLastAiEdit={() => {
+                  if (aiUndoSnapshot !== null) {
+                    setScriptText(aiUndoSnapshot);
+                    setAiUndoSnapshot(null);
+                  }
+                }}
+                onRefreshProject={onRefresh}
+              />
+            ) : (
+              <AiCopilotPanel
+                projectId={projectId}
+                currentText={scriptText}
+                geminiKey={geminiKey}
+                weakSpotTask={weakSpotTask}
+                onClearWeakSpot={onClearWeakSpot}
+                onApplyRewrite={(next) => {
+                  setAiUndoSnapshot(scriptText);
+                  setScriptText(next);
+                }}
+                disabled={onSetLock}
+              />
+            )}
 
             <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs">
               <h3 className="font-bold uppercase tracking-wider text-[var(--text-muted)]">Save & Revision</h3>
@@ -1335,7 +1397,14 @@ export function WriterAndBeatStudio({
                 Character Quick-Cue
               </h3>
               <div className="flex flex-wrap gap-1.5">
-                {characters.map((c) => (
+                {characters
+                  .filter(
+                    (c) =>
+                      !/\b(INT|EXT|I\/E|SCENE|SC|DAY|NIGHT|MORNING|EVENING|DUSK|DAWN|MONTAGE|TREATMENT)\b/i.test(
+                        c.name,
+                      ) && !/^(?:SC|SCENE|\d+)\b/i.test(c.name),
+                  )
+                  .map((c) => (
                   <button
                     key={c.id}
                     type="button"
