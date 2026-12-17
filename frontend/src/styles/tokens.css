@@ -197,3 +197,27 @@ body {
   background-image: radial-gradient(rgba(242, 239, 233, 0.04) 1px, transparent 0);
   background-size: 3px 3px;
 }
+
+/* Sleek Obsidian & Champagne Gold Custom Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hairline) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-hairline);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-amber-muted);
+}

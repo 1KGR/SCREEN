@@ -94,6 +94,7 @@ export function WriterAndBeatStudio({
   const [budgetTier, setBudgetTier] = useState<"indie" | "mid" | "studio">("mid");
   const [budgetData, setBudgetData] = useState<Awaited<ReturnType<typeof api.getShootBudget>> | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [activeFilmSceneIdx, setActiveFilmSceneIdx] = useState(0);
   const [cowriteLive, setCowriteLive] = useState(false);
   const [cowritePeers, setCowritePeers] = useState(1);
@@ -661,15 +662,111 @@ export function WriterAndBeatStudio({
           )}
           {subTab === "writer" && (
             <>
-              <button
-                type="button"
-                onClick={() => setTitleModalOpen(true)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 font-semibold text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
-              >
-                <FileText className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
-                + Title Page
-              </button>
-              <div className="inline-flex items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setToolsMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
+                >
+                  <Wand2 className="h-3.5 w-3.5 text-[var(--accent-teal)]" />
+                  Studio Tools ▾
+                </button>
+                {toolsMenuOpen && (
+                  <div className="absolute right-0 z-30 mt-1.5 w-56 space-y-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2 text-xs shadow-2xl">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTitleModalOpen(true);
+                        setToolsMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-[var(--accent-gold)]" /> + Title Page
+                    </button>
+                    <button
+                      type="button"
+                      disabled={onSetLock}
+                      onClick={() => {
+                        setWizardOpen((v) => !v);
+                        setToolsMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)] disabled:opacity-40"
+                    >
+                      <Wand2 className="h-3.5 w-3.5 text-[var(--accent-gold)]" /> {t("writer.sceneWizardBtn")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGuidedCoachOpen((v) => !v);
+                        setToolsMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--accent-gold)]" /> Guided Coach
+                    </button>
+                    <button
+                      type="button"
+                      disabled={voiceBusy}
+                      onClick={async () => {
+                        setToolsMenuOpen(false);
+                        setVoiceBusy(true);
+                        triggerReaction("thinking", "Auditing character voice distinctness...", 2500);
+                        try {
+                          const res = await api.voiceAudit(projectId, scriptText);
+                          setVoiceReport(res);
+                          triggerReaction("celebrate", "Voice Guard audit ready!", 2000);
+                        } finally {
+                          setVoiceBusy(false);
+                        }
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--accent-teal)] hover:bg-[var(--bg-pill)] disabled:opacity-40"
+                    >
+                      <Users className="h-3.5 w-3.5" /> {voiceBusy ? "Auditing..." : "Voice Guard"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCraftGuideOpen((v) => !v);
+                        setToolsMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
+                    >
+                      <BookOpen className="h-3.5 w-3.5 text-[var(--accent-teal)]" /> {t("writer.craftGuideToggle")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCowriteLive((v) => !v);
+                        setToolsMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
+                    >
+                      <Users className="h-3.5 w-3.5 text-emerald-400" /> {cowriteLive ? `Live Room (${cowritePeers})` : "Co-Write Live"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setArenaOpen(true);
+                        setToolsMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--accent-teal)]" /> Model Arena (A vs B)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShortcutsOpen(true);
+                        setToolsMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
+                    >
+                      <HelpCircle className="h-3.5 w-3.5 text-[var(--text-secondary)]" /> Keyboard Shortcuts
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="inline-flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)]">
                 <button
                   type="button"
                   aria-label="Zoom out"
@@ -678,7 +775,7 @@ export function WriterAndBeatStudio({
                     const idx = steps.indexOf(zoomPct);
                     setZoomPct(steps[Math.max(0, (idx === -1 ? 2 : idx) - 1)]);
                   }}
-                  className="px-2 py-1 text-[11px] font-bold hover:text-[var(--accent-amber)]"
+                  className="px-2 py-1 text-[11px] font-bold hover:text-[var(--accent-gold)]"
                 >
                   -
                 </button>
@@ -700,7 +797,7 @@ export function WriterAndBeatStudio({
                     const idx = steps.indexOf(zoomPct);
                     setZoomPct(steps[Math.min(steps.length - 1, (idx === -1 ? 2 : idx) + 1)]);
                   }}
-                  className="px-2 py-1 text-[11px] font-bold hover:text-[var(--accent-amber)]"
+                  className="px-2 py-1 text-[11px] font-bold hover:text-[var(--accent-gold)]"
                 >
                   +
                 </button>
@@ -708,45 +805,14 @@ export function WriterAndBeatStudio({
               <button
                 type="button"
                 onClick={() => setFocusMode((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
                   focusMode
-                    ? "border-[var(--accent-amber)] bg-amber-500/15 text-[var(--accent-amber)]"
-                    : "border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
+                    ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                    : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
                 }`}
               >
                 {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-                {focusMode ? "Exit Focus" : "Focus Mode"}
-              </button>
-              <button
-                type="button"
-                aria-label="Co-Write Live"
-                onClick={() => setCowriteLive((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold ${
-                  cowriteLive
-                    ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
-                    : "border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
-                }`}
-              >
-                <Users className="h-3.5 w-3.5" />
-                {cowriteLive ? `Live Room (${cowritePeers})` : "Co-Write Live"}
-              </button>
-              <button
-                type="button"
-                aria-label="Model Arena"
-                onClick={() => setArenaOpen(true)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 font-semibold text-[var(--accent-sky)] hover:border-[var(--accent-amber)]"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Model Arena (A vs B)
-              </button>
-              <button
-                type="button"
-                aria-label="Keyboard Shortcuts"
-                onClick={() => setShortcutsOpen(true)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-1 font-semibold text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
-              >
-                <HelpCircle className="h-3.5 w-3.5 text-[var(--accent-sky)]" />
-                ?
+                {focusMode ? "Exit Focus" : "Focus"}
               </button>
             </>
           )}
@@ -1026,58 +1092,6 @@ export function WriterAndBeatStudio({
                     </option>
                   ))}
                 </select>
-                <button
-                  type="button"
-                  disabled={onSetLock}
-                  onClick={() => setWizardOpen((v) => !v)}
-                  className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 disabled:opacity-40 ${
-                    wizardOpen ? "border-[var(--accent-gold)] text-[var(--accent-gold)]" : "border-[var(--border-hairline)] bg-[var(--bg-pill)]"
-                  }`}
-                >
-                  <Wand2 className="h-3.5 w-3.5" />
-                  {t("writer.sceneWizardBtn")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCraftGuideOpen((v) => !v)}
-                  className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 ${
-                    craftGuideOpen ? "border-[var(--accent-gold)] text-[var(--accent-gold)]" : "border-[var(--border-hairline)] bg-[var(--bg-pill)]"
-                  }`}
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  {t("writer.craftGuideToggle")}
-                </button>
-                <button
-                  type="button"
-                  disabled={voiceBusy}
-                  onClick={async () => {
-                    setVoiceBusy(true);
-                    triggerReaction("thinking", "Auditing character voice distinctness...", 2500);
-                    try {
-                      const res = await api.voiceAudit(projectId, scriptText);
-                      setVoiceReport(res);
-                      triggerReaction("celebrate", "Voice Guard audit ready!", 2000);
-                    } finally {
-                      setVoiceBusy(false);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1 rounded border border-[var(--accent-teal)]/50 bg-[var(--bg-pill)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-teal)] hover:border-[var(--accent-teal)] disabled:opacity-40"
-                >
-                  <Users className="h-3.5 w-3.5" />
-                  {voiceBusy ? "Auditing..." : "Voice Guard"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGuidedCoachOpen((v) => !v)}
-                  className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] font-medium ${
-                    guidedCoachOpen
-                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
-                      : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Guided Coach
-                </button>
                 <AtmospherePill
                   mode={atmosphereMode}
                   sceneText={scriptText}
