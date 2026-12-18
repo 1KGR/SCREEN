@@ -157,6 +157,7 @@ export function WriterAndBeatStudio({
   const [guidedCoachOpen, setGuidedCoachOpen] = useState(() => version.raw_text.trim().split(/\s+/).length < 80);
   const [atmosphereMode, setAtmosphereMode] = useState<SceneMood>("auto");
   const [editorMode, setEditorMode] = useState<"blocks" | "raw">("blocks");
+  const [autosaveState, setAutosaveState] = useState<"saved" | "saving">("saved");
   const { triggerReaction } = usePetReaction();
   const [arenaGoal, setArenaGoal] = useState("Sharpen visual subtext and pacing without exposition");
   const [arenaResult, setArenaResult] = useState<Awaited<ReturnType<typeof api.runModelArena>> | null>(null);
@@ -195,13 +196,18 @@ export function WriterAndBeatStudio({
   }, [externalFixText, onConsumeExternalFix]);
 
   useEffect(() => {
-    if (!scriptText || scriptText === version.raw_text) return;
+    if (!scriptText || scriptText === version.raw_text) {
+      setAutosaveState("saved");
+      return;
+    }
+    setAutosaveState("saving");
     const id = window.setTimeout(() => {
       try {
         localStorage.setItem(draftStorageKey, scriptText);
       } catch {
         // ignore storage quota errors
       }
+      setAutosaveState("saved");
     }, 500);
     return () => window.clearTimeout(id);
   }, [scriptText, version.raw_text, draftStorageKey]);
@@ -573,6 +579,15 @@ export function WriterAndBeatStudio({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+              autosaveState === "saving"
+                ? "border-[var(--accent-gold)]/50 text-[var(--accent-gold)]"
+                : "border-[var(--accent-teal)]/40 text-[var(--accent-teal)]"
+            }`}
+          >
+            {autosaveState === "saving" ? "Saving…" : "Saved ✓"}
+          </span>
           <span>{metrics.estPages} pages · ~{metrics.runtimeMin} min</span>
           <span
             title="Table-Read Pacing Estimator (~150 words/min)"

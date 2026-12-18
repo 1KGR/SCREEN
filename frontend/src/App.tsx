@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Aperture,
@@ -37,18 +37,22 @@ import type {
 } from "./lib/types";
 import { ProjectHub } from "./components/ProjectHub";
 import type { HubToolTab } from "./components/StoryLabAndVerifyModal";
-import { ScriptationLab } from "./components/ScriptationLab";
-import { VersionsCompareView } from "./components/VersionsCompareView";
-import { OpticsAnd3DStudio, type AiDpPreset } from "./components/OpticsAnd3DStudio";
-import { ShotListView } from "./components/ShotListView";
-import { WriterAndBeatStudio } from "./components/WriterAndBeatStudio";
-import { ProofScriptAnalyzer } from "./components/ProofScriptAnalyzer";
-import { VisualBibleView } from "./components/VisualBibleView";
 import { AiStudioDrawer } from "./components/AiStudioDrawer";
 import { AuthModal } from "./components/AuthModal";
-import { ReportsView } from "./components/ReportsView";
-import { KinoAiTab, type KinoIssue } from "./components/KinoAiTab";
+import { CommandPalette } from "./components/CommandPalette";
+import type { KinoIssue } from "./components/KinoAiTab";
 import { DrScreenplayPetDock, usePetReaction } from "./components/DrScreenplayPetDock";
+
+const ScriptationLab = lazy(() => import("./components/ScriptationLab").then((m) => ({ default: m.ScriptationLab })));
+const VersionsCompareView = lazy(() => import("./components/VersionsCompareView").then((m) => ({ default: m.VersionsCompareView })));
+const OpticsAnd3DStudio = lazy(() => import("./components/OpticsAnd3DStudio").then((m) => ({ default: m.OpticsAnd3DStudio })));
+const ShotListView = lazy(() => import("./components/ShotListView").then((m) => ({ default: m.ShotListView })));
+const WriterAndBeatStudio = lazy(() => import("./components/WriterAndBeatStudio").then((m) => ({ default: m.WriterAndBeatStudio })));
+const ProofScriptAnalyzer = lazy(() => import("./components/ProofScriptAnalyzer").then((m) => ({ default: m.ProofScriptAnalyzer })));
+const VisualBibleView = lazy(() => import("./components/VisualBibleView").then((m) => ({ default: m.VisualBibleView })));
+const ReportsView = lazy(() => import("./components/ReportsView").then((m) => ({ default: m.ReportsView })));
+const KinoAiTab = lazy(() => import("./components/KinoAiTab").then((m) => ({ default: m.KinoAiTab })));
+import type { AiDpPreset } from "./components/OpticsAnd3DStudio";
 
 type TabId = "scriptation" | "writer" | "proofscript" | "reports" | "kino" | "bible" | "versions" | "optics3d" | "shotlist";
 
@@ -59,6 +63,18 @@ export function App() {
     localStorage.getItem("papercraft_theme") === "light" ? "light" : "dark",
   );
   const [sfxEnabled, setSfxEnabled] = useState(() => isCinemaSfxEnabled());
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const [railExpanded, setRailExpanded] = useState(true);
   const [onSetLock, setOnSetLock] = useState(false);
   const [geminiKey, setGeminiKey] = useState(() => sessionStorage.getItem("papercraft_gemini_key") ?? "");
@@ -682,6 +698,13 @@ export function App() {
           </>
         ) : (
           <main key={activeTab} className={`pc-aperture-enter ${activeTab === "scriptation" ? "min-h-screen" : "mx-auto max-w-7xl px-5 py-5"}`}>
+            <Suspense
+              fallback={
+                <div className="flex min-h-[280px] items-center justify-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] text-xs text-[var(--text-secondary)]">
+                  Loading Studio Module...
+                </div>
+              }
+            >
             {activeTab === "scriptation" && (
               <ScriptationLab
                 projectId={activeProjectId}
@@ -830,6 +853,7 @@ export function App() {
                 isCurrentVersion={Boolean(versionDetail.version.is_current)}
               />
             )}
+            </Suspense>
           </main>
         )}
       </div>
@@ -1061,6 +1085,26 @@ export function App() {
           setCurrentUser(u);
           refreshHub();
         }}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        actions={[
+          { id: "hub", label: "Go to Project Hub", group: "Navigation", onRun: () => { setActiveProjectId(null); refreshHub(); } },
+          { id: "folio", label: "Open Folio (Annotations & Lining)", group: "WRITE", onRun: () => setActiveTab("scriptation") },
+          { id: "writer", label: "Open DraftRoom (Smart Block Editor)", group: "WRITE", onRun: () => setActiveTab("writer") },
+          { id: "ledger", label: "Open DraftLedger (Revisions)", group: "WRITE", onRun: () => setActiveTab("versions") },
+          { id: "pulse", label: "Open StoryPulse & Story Forge", group: "ANALYZE", onRun: () => setActiveTab("proofscript") },
+          { id: "bible", label: "Open WorldBook", group: "ANALYZE", onRun: () => setActiveTab("bible") },
+          { id: "reports", label: "Open Report File", group: "ANALYZE", onRun: () => setActiveTab("reports") },
+          { id: "optics", label: "Open OpticStage 3D", group: "DIRECT", onRun: () => setActiveTab("optics3d") },
+          { id: "shots", label: "Open ShotDeck & Kit", group: "DIRECT", onRun: () => setActiveTab("shotlist") },
+          { id: "kino", label: "Open Dr.Screenplay AI Workspace", group: "AI", onRun: () => setActiveTab("kino") },
+          { id: "theme", label: `Switch to ${theme === "dark" ? "Light" : "Dark"} Theme`, group: "Preferences", onRun: () => setTheme((prev) => (prev === "dark" ? "light" : "dark")) },
+          { id: "sfx", label: sfxEnabled ? "Mute Cinema SFX" : "Enable Cinema SFX", group: "Preferences", onRun: () => { const n = !sfxEnabled; setSfxEnabled(n); setCinemaSfxEnabled(n); if (n) playClapperSnap(); } },
+          { id: "llm", label: "Open AI / LLM Engine Settings", group: "AI", onRun: () => setAiKeyModal(true) },
+        ]}
       />
 
       {/* Floating Draggable 3D Cinema Pet Companion (Visible in Hub & Studio) */}

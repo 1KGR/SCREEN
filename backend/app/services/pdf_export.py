@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from fpdf import FPDF
+from fpdf.enums import XPos, YPos
 
 _TAMIL_FONT_PATH = Path(__file__).resolve().parents[1] / "fonts" / "NotoSansTamil-Regular.ttf"
 
@@ -87,10 +88,10 @@ def _write_section_banner(pdf: _ScreenplayPDF, label: str, title: str) -> None:
     pdf.add_page()
     pdf.set_font("Courier", "B", 10)
     pdf.set_xy(1.5, 1.0)
-    pdf.cell(6.0, 0.22, _safe_latin1(label.upper()), ln=1)
+    pdf.cell(6.0, 0.22, _safe_latin1(label.upper()), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_font("Courier", "B", 15)
     pdf.set_x(1.5)
-    pdf.cell(6.0, 0.32, _safe_latin1(title.upper()), ln=1)
+    pdf.cell(6.0, 0.32, _safe_latin1(title.upper()), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.ln(0.15)
     pdf.set_font("Courier", "", 11)
 
@@ -136,7 +137,7 @@ def generate_screenplay_pdf_bytes(
         pdf.set_font("Courier", "", 12)
         if director.strip():
             pdf.set_x(1.5)
-            pdf.cell(5.5, 0.25, _safe_latin1(f"Written & Directed by {director}"), align="C", ln=1)
+            pdf.cell(5.5, 0.25, _safe_latin1(f"Written & Directed by {director}"), align="C", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(0.25)
         pdf.set_x(1.5)
         pdf.cell(
@@ -144,11 +145,12 @@ def generate_screenplay_pdf_bytes(
             0.25,
             _safe_latin1(f"Draft v{version_number} ({revision_color}) · {pdf.paper_label}"),
             align="C",
-            ln=1,
+            new_x=XPos.LMARGIN,
+            new_y=YPos.NEXT,
         )
         pdf.set_xy(1.5, 9.5)
         pdf.set_font("Courier", "", 9)
-        pdf.cell(5.5, 0.2, _safe_latin1(f"Paper Stock: {pdf.paper_label} — {pdf.paper_reason}"), align="C", ln=1)
+        pdf.cell(5.5, 0.2, _safe_latin1(f"Paper Stock: {pdf.paper_label} — {pdf.paper_reason}"), align="C", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     # 2. Page 2 — Logline & Synopsis
     if include_logline and (logline.strip() or synopsis.strip()):
@@ -156,7 +158,7 @@ def generate_screenplay_pdf_bytes(
         if logline.strip():
             pdf.set_font("Courier", "B", 11)
             pdf.set_x(1.5)
-            pdf.cell(6.0, 0.24, "LOGLINE", ln=1)
+            pdf.cell(6.0, 0.24, "LOGLINE", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.set_font("Courier", "", 11)
             pdf.set_x(1.5)
             pdf.multi_cell(6.0, 0.22, _safe_script_text(logline.strip(), pdf.tamil_enabled))
@@ -164,7 +166,7 @@ def generate_screenplay_pdf_bytes(
         if synopsis.strip():
             pdf.set_font("Courier", "B", 11)
             pdf.set_x(1.5)
-            pdf.cell(6.0, 0.24, "SYNOPSIS", ln=1)
+            pdf.cell(6.0, 0.24, "SYNOPSIS", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.set_font("Courier", "", 11)
             pdf.set_x(1.5)
             pdf.multi_cell(6.0, 0.22, _safe_script_text(synopsis.strip(), pdf.tamil_enabled))
@@ -178,7 +180,7 @@ def generate_screenplay_pdf_bytes(
             arc = str(ch.get("arc_summary") or "").strip()
             pdf.set_font("Courier", "B", 12)
             pdf.set_x(1.5)
-            pdf.cell(6.0, 0.24, _safe_script_text(name, pdf.tamil_enabled), ln=1)
+            pdf.cell(6.0, 0.24, _safe_script_text(name, pdf.tamil_enabled), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.set_font("Courier", "", 10.5)
             if desc:
                 pdf.set_x(1.7)
