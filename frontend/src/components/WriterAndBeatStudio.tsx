@@ -33,6 +33,7 @@ import { BoundScriptModal } from "./BoundScriptModal";
 import { CraftAndStructureLab } from "./CraftAndStructureLab";
 import { GuidedScriptCoach } from "./GuidedScriptCoach";
 import { AtmospherePill, SceneAtmosphereStage, type SceneMood } from "./SceneAtmosphereStage";
+import { SmartBlockScreenplayEditor } from "./SmartBlockScreenplayEditor";
 import { WritingGamificationHud } from "./WritingGamificationHud";
 import { playTypewriterTick } from "../lib/cinemaSfx";
 import { usePetReaction } from "./DrScreenplayPetDock";
@@ -155,6 +156,7 @@ export function WriterAndBeatStudio({
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<string | null>(null);
   const [guidedCoachOpen, setGuidedCoachOpen] = useState(() => version.raw_text.trim().split(/\s+/).length < 80);
   const [atmosphereMode, setAtmosphereMode] = useState<SceneMood>("auto");
+  const [editorMode, setEditorMode] = useState<"blocks" | "raw">("blocks");
   const { triggerReaction } = usePetReaction();
   const [arenaGoal, setArenaGoal] = useState("Sharpen visual subtext and pacing without exposition");
   const [arenaResult, setArenaResult] = useState<Awaited<ReturnType<typeof api.runModelArena>> | null>(null);
@@ -1270,20 +1272,68 @@ export function WriterAndBeatStudio({
                   />
                 </svg>
 
-                <textarea
-                  ref={editorRef}
-                  rows={22}
-                  disabled={onSetLock}
-                  value={scriptText}
-                  onChange={(e) => {
-                    playTypewriterTick();
-                    setScriptText(transliterateLastWord(e.target.value, scriptLang));
-                  }}
-                  onKeyDown={handleEditorKeyDown}
-                  placeholder="1 INT. MONSOON TEA STALL - NIGHT..."
-                  style={{ fontSize: `${Math.round(14 * (zoomPct / 100))}px` }}
-                  className="font-screenplay w-full resize-y bg-transparent py-8 pl-10 pr-8 leading-relaxed text-[var(--text-primary)] outline-none"
-                />
+                {/* Visual Blocks / Raw Fountain Switcher */}
+                <div className="absolute right-6 top-2.5 z-20 flex gap-0.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/90 p-0.5 font-sans text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setEditorMode("blocks")}
+                    className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                      editorMode === "blocks"
+                        ? "bg-[var(--accent-gold)] text-[#06080B]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    Visual Blocks
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditorMode("raw")}
+                    className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                      editorMode === "raw"
+                        ? "bg-[var(--accent-gold)] text-[#06080B]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    Raw Fountain
+                  </button>
+                </div>
+
+                {editorMode === "blocks" ? (
+                  <SmartBlockScreenplayEditor
+                    value={scriptText}
+                    onChange={(next) => setScriptText(next)}
+                    characters={characters.map((c) => c.name)}
+                    locations={scenes.map((s) => s.location || "").filter(Boolean)}
+                    zoomPct={zoomPct}
+                    disabled={onSetLock}
+                    onSlashAiCommand={async (prompt, contextText) => {
+                      setAiUndoSnapshot(scriptText);
+                      triggerReaction("thinking", "Executing inline /slash AI command...", 3500);
+                      const res = await api.runAiDirector(
+                        projectId,
+                        { command: prompt, script_text: contextText, preserve_native_tone: true },
+                        geminiKey || undefined,
+                      );
+                      triggerReaction("celebrate", "Inline block generated!", 2000);
+                      return res.generated_text;
+                    }}
+                  />
+                ) : (
+                  <textarea
+                    ref={editorRef}
+                    rows={22}
+                    disabled={onSetLock}
+                    value={scriptText}
+                    onChange={(e) => {
+                      playTypewriterTick();
+                      setScriptText(transliterateLastWord(e.target.value, scriptLang));
+                    }}
+                    onKeyDown={handleEditorKeyDown}
+                    placeholder="1 INT. MONSOON TEA STALL - NIGHT..."
+                    style={{ fontSize: `${Math.round(14 * (zoomPct / 100))}px` }}
+                    className="font-screenplay w-full resize-y bg-transparent py-10 pl-10 pr-8 leading-relaxed text-[var(--text-primary)] outline-none"
+                  />
+                )}
               </div>
             </div>
             </SceneAtmosphereStage>
