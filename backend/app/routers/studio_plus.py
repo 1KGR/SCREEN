@@ -23,6 +23,7 @@ from app.db import get_connection
 from app.routers.auth import get_optional_user
 from app.routers.writer_ai import _load_project_bundle
 from app.services.deep_report import generate_dual_report_pdf
+from app.services.screenplay_parser import is_valid_character_name as _is_clean_char
 from app.services.llm_gateway import build_project_rag_context, check_ollama_available, generate_with_llm
 from app.services.pdf_export import _safe_latin1, generate_screenplay_pdf_bytes
 from app.services.proofscript_ai import generate_seal_certificate_pdf
@@ -140,10 +141,13 @@ def get_story_bible(project_id: int) -> dict:
             (project_id,),
         ).fetchone()
 
-        chars = conn.execute(
-            "SELECT id, name, description, arc_summary, color_hex FROM characters WHERE project_id = ? ORDER BY name",
-            (project_id,),
-        ).fetchall()
+        chars = [
+            c for c in conn.execute(
+                "SELECT id, name, description, arc_summary, color_hex FROM characters WHERE project_id = ? ORDER BY name",
+                (project_id,),
+            ).fetchall()
+            if _is_clean_char(c["name"])
+        ]
         locs = conn.execute(
             "SELECT id, name, int_ext, lighting_notes, palette_hex FROM locations WHERE project_id = ? ORDER BY name",
             (project_id,),

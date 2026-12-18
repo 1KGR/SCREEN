@@ -132,12 +132,14 @@ def run_proofscript_analysis(project_id: int, payload: AnalyzeRequest) -> dict:
                 (ver["id"],),
             ).fetchall()
         ]
+        from app.services.screenplay_parser import is_valid_character_name
         chars = [
             dict(r)
             for r in conn.execute(
                 "SELECT * FROM characters WHERE project_id = ? ORDER BY name",
                 (project_id,),
             ).fetchall()
+            if is_valid_character_name(r["name"])
         ]
         return {
             "version_id": ver["id"],
@@ -387,12 +389,14 @@ def get_visual_bible(project_id: int) -> dict:
         proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
         if not proj:
             raise HTTPException(status_code=404, detail="Project not found")
+        from app.services.screenplay_parser import is_valid_character_name
         chars = [
             dict(r)
             for r in conn.execute(
                 "SELECT * FROM characters WHERE project_id = ? ORDER BY name",
                 (project_id,),
             ).fetchall()
+            if is_valid_character_name(r["name"])
         ]
         locs = [
             dict(r)

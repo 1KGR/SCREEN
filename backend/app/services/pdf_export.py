@@ -47,7 +47,7 @@ class _ScreenplayPDF(FPDF):
     def __init__(self, watermark: str = "", paper_color: str = "white") -> None:
         super().__init__(orientation="P", unit="in", format="Letter")
         self.watermark_text = watermark.strip()
-        color_key = (paper_color or "white").strip().lower()
+        color_key = (paper_color or "white").strip().lower().replace("-", "_")
         label, rgb, reason = PAPER_COLOR_MAP.get(color_key, PAPER_COLOR_MAP["white"])
         self.paper_label = label
         self.paper_rgb = rgb

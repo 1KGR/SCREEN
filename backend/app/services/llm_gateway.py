@@ -85,15 +85,28 @@ def build_project_rag_context(conn: sqlite3.Connection, project_id: int) -> tupl
     return "\n\n".join(parts), summary
 
 
-def check_ollama_available(base_url: str = "http://127.0.0.1:11434") -> list[str]:
-    """Return installed Ollama model names if a local/self-hosted Ollama daemon is reachable."""
-    url = base_url.rstrip("/") + "/api/tags"
+_OLLAMA_CACHE: dict[str, tuple[float, list[str]]] = {}
+
+
+def check_ollama_available(base_url: str = "http://127.0.0.1:11434", ttl_seconds: float = 8.0) -> list[str]:
+    """Return installed Ollama model names if a local/self-hosted Ollama daemon is reachable.
+    Caches the probe result briefly so batch operations fail fast when Ollama is offline.
+    """
+    key = base_url.rstrip("/")
+    now = time.monotonic()
+    cached = _OLLAMA_CACHE.get(key)
+    if cached and (now - cached[0]) < ttl_seconds:
+        return list(cached[1])
+    url = key + "/api/tags"
     req = urllib.request.Request(url, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=1.5) as resp:
+        with urllib.request.urlopen(req, timeout=1.2) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            return [str(m.get("name", "")) for m in data.get("models", []) if m.get("name")]
+            models = [str(m.get("name", "")) for m in data.get("models", []) if m.get("name")]
+            _OLLAMA_CACHE[key] = (now, models)
+            return list(models)
     except Exception:
+        _OLLAMA_CACHE[key] = (now, [])
         return []
 
 

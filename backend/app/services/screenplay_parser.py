@@ -109,9 +109,57 @@ SCENE_HEADING_RE = re.compile(
 )
 
 TRANSITION_RE = re.compile(
-    r"^\s*(FADE\s+(?:IN|OUT|TO)|CUT\s+TO|DISSOLVE\s+TO|SMASH\s+CUT|MATCH\s+CUT|IRIS\s+(?:IN|OUT)).*$",
+    r"^\s*(?:WE\s+)?(FADE\s+(?:IN|OUT|TO)|CUT\s+TO|DISSOLVE\s+TO|SMASH\s+CUT|MATCH\s+CUT|IRIS\s+(?:IN|OUT)|BLACK\s*\.{0,3}|THE\s+END|CONTINUED).*$",
     re.IGNORECASE,
 )
+
+NON_CHARACTER_WORDS = {
+    "INT", "EXT", "I/E", "SCENE", "SC", "DAY", "NIGHT", "MORNING", "EVENING",
+    "DUSK", "DAWN", "CONTINUOUS", "MONTAGE", "FLASHBACK", "INTERCUT",
+    "TREATMENT", "TITLE", "LOGLINE", "SYNOPSIS", "OPENING", "IDEA", "RECOGNIZES",
+    "FADE", "CUT", "DISSOLVE", "SMASH", "MATCH", "BLACK", "END", "CONTINUED",
+    "OMITTED", "ANGLE", "CLOSE", "WIDE", "INSERT", "BACK", "LATER", "SUPER",
+}
+
+
+def is_valid_character_name(raw_name: str) -> bool:
+    """Return True if raw_name looks like a real screenplay character rather than a heading/transition/meta cue."""
+    name = (raw_name or "").strip()
+    if not name or len(name) < 2 or len(name) > 32:
+        return False
+    if not any(ch.isalpha() for ch in name):
+        return False
+    if name.startswith("(") or name.startswith("#") or name.endswith(":"):
+        return False
+    if SCENE_HEADING_RE.match(name) or TRANSITION_RE.match(name):
+        return False
+    if re.match(r"^(?:SC|SCENE|\d+)\b", name, re.IGNORECASE):
+        return False
+    if re.search(r"\b(?:INT\.?|EXT\.?|I/E\.?|OPENING\s+IDEA|STILL\s+TO\s+WRITE|WE\s+FADE|WE\s+CUT|FADE\s+OUT|FADE\s+IN|SMASH\s+CUT|MATCH\s+CUT)\b", name, re.IGNORECASE):
+        return False
+    if name.endswith(".") and not re.search(r"\b(?:MR|MRS|MS|DR|ST|JR|SR|PROF)\.$", name, re.IGNORECASE):
+        return False
+    tokens = [t.strip(".,-").upper() for t in name.split() if t.strip(".,-")]
+    if tokens and all(t in NON_CHARACTER_WORDS for t in tokens):
+        return False
+    if len(tokens) == 1 and tokens[0] in NON_CHARACTER_WORDS:
+        return False
+    if any(t in {"TREATMENT", "LOGLINE", "SYNOPSIS", "MONTAGE", "FLASHBACK", "EVENING", "MORNING", "NIGHT"} for t in tokens):
+        return False
+    return True
+
+
+def is_already_formatted_screenplay(raw_text: str) -> bool:
+    """Detect if pasted/uploaded text is already a formatted Fountain/WGA screenplay."""
+    if not raw_text or len(raw_text.strip()) < 120:
+        return False
+    heading_hits = 0
+    for ln in raw_text.splitlines():
+        if SCENE_HEADING_RE.match(ln):
+            heading_hits += 1
+            if heading_hits >= 4:
+                return True
+    return False
 
 CHARACTER_CUE_RE = re.compile(r"^[A-Z][A-Z0-9\s\.\-\'\/\(\)]{1,38}$")
 
@@ -188,9 +236,13 @@ def parse_screenplay(raw_text: str) -> ParsedScreenplay:
             flush_scene()
             ie_raw = match.group("ie").upper().rstrip(".")
             current_ie = "INT/EXT" if ("/" in ie_raw or "I/E" in ie_raw) else ie_raw
-            rest = match.group("rest").strip()
-            current_location, current_time = _split_location_and_time(rest)
             current_num = (match.group("num") or match.group("fnum") or "").strip()
+            rest = match.group("rest").strip()
+            # Strip trailing shooting-script scene numbers like "... - NIGHT     1" or "... - NIGHT   42A"
+            rest = re.sub(r"\s{2,}[0-9]+[A-Za-z]?\s*$", "", rest).strip()
+            if current_num and re.search(rf"\s+{re.escape(current_num)}\s*$", rest, re.IGNORECASE):
+                rest = re.sub(rf"\s+{re.escape(current_num)}\s*$", "", rest, flags=re.IGNORECASE).strip()
+            current_location, current_time = _split_location_and_time(rest)
             current_heading = f"{current_ie}. {rest}"
             continue
 
@@ -200,26 +252,14 @@ def parse_screenplay(raw_text: str) -> ParsedScreenplay:
             preamble.append(line)
 
         stripped = line.strip()
-        is_non_char_heading = bool(
-            re.search(
-                r"\b(INT|EXT|I/E|SCENE|SC|DAY|NIGHT|MORNING|EVENING|DUSK|DAWN|CONTINUOUS|MONTAGE|FLASHBACK|INTERCUT|TREATMENT|TITLE|LOGLINE)\b",
-                stripped,
-                re.IGNORECASE,
-            )
-            or re.match(r"^(?:SC|SCENE|\d+)\b", stripped, re.IGNORECASE)
-        )
         if (
             stripped
-            and not is_non_char_heading
-            and not TRANSITION_RE.match(stripped)
-            and not stripped.startswith("(")
-            and not stripped.startswith("#")
             and CHARACTER_CUE_RE.match(stripped)
             and i + 1 < len(lines)
             and lines[i + 1].strip()
         ):
             clean_char = re.sub(r"\s*\(.*?\)\s*", "", stripped).strip()
-            if clean_char and len(clean_char) <= 32 and any(ch.isalpha() for ch in clean_char):
+            if is_valid_character_name(clean_char):
                 characters_seen.setdefault(clean_char, None)
 
     flush_scene()
@@ -311,8 +351,15 @@ def extract_treatment_scenes(prose: str) -> list[dict]:
     if matched_markers >= 2 and chunks:
         return chunks
 
-    # Fallback: split by double newlines (paragraph-per-scene treatment)
-    paras = [p.strip() for p in re.split(r"\n\s*\n+", text) if p.strip()]
+    # Fallback: split by double newlines (paragraph-per-scene treatment), skipping meta lines
+    meta_re = re.compile(r"^(?:title|author|director|written\s+by|logline|synopsis|opening\s+idea)\s*:", re.IGNORECASE)
+    paras = [
+        p.strip()
+        for p in re.split(r"\n\s*\n+", text)
+        if p.strip() and not (len(p.splitlines()) == 1 and meta_re.match(p.strip()))
+    ]
+    if not paras:
+        paras = [p.strip() for p in re.split(r"\n\s*\n+", text) if p.strip()]
     return [
         {
             "scene_number": str(i + 1),
@@ -493,6 +540,25 @@ def prose_to_screenplay(
     cleanly to deterministic scene-by-scene formatting.
     """
     from app.services.llm_gateway import STYLE_FEW_SHOT_EXAMPLES, generate_with_llm
+
+    # Fast path: if the input is ALREADY a formatted Fountain/WGA screenplay (e.g. a real feature script like Whiplash),
+    # preserve its original scenes & dialogue intact instead of rewriting through the LLM and timing out.
+    if is_already_formatted_screenplay(prose):
+        header = f"Title: {title.strip()}\n\n" if title and not re.match(r"^\s*title\s*:", prose, re.IGNORECASE) else ""
+        cleaned_lines: list[str] = []
+        for ln in prose.replace("\r\n", "\n").splitlines():
+            m = SCENE_HEADING_RE.match(ln)
+            if m:
+                ie_raw = m.group("ie").upper().rstrip(".")
+                ie = "INT/EXT" if ("/" in ie_raw or "I/E" in ie_raw) else ie_raw
+                num = (m.group("num") or m.group("fnum") or "").strip()
+                rest = re.sub(r"\s{2,}[0-9]+[A-Za-z]?\s*$", "", m.group("rest").strip()).strip()
+                if num and re.search(rf"\s+{re.escape(num)}\s*$", rest, re.IGNORECASE):
+                    rest = re.sub(rf"\s+{re.escape(num)}\s*$", "", rest, flags=re.IGNORECASE).strip()
+                cleaned_lines.append(f"{ie}. {rest}")
+            else:
+                cleaned_lines.append(ln)
+        return (header + "\n".join(cleaned_lines)).strip() + "\n", "imported_fountain"
 
     scenes = extract_treatment_scenes(prose)
     if not scenes:
