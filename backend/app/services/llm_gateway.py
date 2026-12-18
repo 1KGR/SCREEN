@@ -235,15 +235,14 @@ def generate_with_llm(
     if prov == "auto":
         installed = check_ollama_available(ollama_url)
         if installed:
-            chosen = (
-                ollama_model
-                if ollama_model in installed
-                else (
-                    "dr-screenplay:latest"
-                    if "dr-screenplay:latest" in installed
-                    else ("qwen2.5:1.5b" if "qwen2.5:1.5b" in installed else installed[0])
-                )
-            )
+            preferred_order = [
+                ollama_model,
+                "dr-screenplay-pro:7b",
+                "dr-screenplay:latest",
+                "qwen2.5:7b",
+                "qwen2.5:1.5b",
+            ]
+            chosen = next((m for m in preferred_order if m and m in installed), installed[0])
             out = _call_ollama(full_prompt, ollama_url, chosen)
             if out:
                 return out, f"ollama:{chosen}"

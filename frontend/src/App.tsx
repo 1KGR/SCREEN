@@ -82,6 +82,8 @@ export function App() {
   const [aiModel, setAiModel] = useState(() => sessionStorage.getItem("drscreenplay_ai_model") ?? "dr-screenplay:latest");
   const [aiTestMsg, setAiTestMsg] = useState("");
   const [aiKeyModal, setAiKeyModal] = useState(false);
+  const [aiModalTab, setAiModalTab] = useState<"mode" | "style" | "rules">("mode");
+  const [showAdvancedAi, setShowAdvancedAi] = useState(false);
   const [memGenres, setMemGenres] = useState("Thriller, Drama");
   const [memVisual, setMemVisual] = useState("Naturalistic, anamorphic, motivated practical lighting");
   const [memTone, setMemTone] = useState("Subtext-rich, crisp, zero exposition dumps");
@@ -894,242 +896,328 @@ export function App() {
           <div className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold">Dr.Screenplay AI &amp; Local-First Workspace</h3>
-                <span className="inline-block rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                  Zero-Telemetry · Odysseus-Compatible Local Memory
-                </span>
+                <h3 className="text-base font-bold">Dr.Screenplay AI Assistant</h3>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Works automatically behind the scenes — no setup required.
+                </p>
               </div>
               <button type="button" onClick={() => setAiKeyModal(false)} aria-label="Close AI settings">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-xs text-[var(--text-muted)]">
-              Run 100% locally with Ollama (`qwen2.5:1.5b`), connect an Odysseus / vLLM / OpenAI-compatible runtime, or pair with Gemini.
-            </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[
-                {
-                  id: "fast",
-                  label: "⚡ Fast 1.5B",
-                  sub: "dr-screenplay:latest",
-                  provider: "ollama",
-                  endpoint: "http://127.0.0.1:11434",
-                  model: "dr-screenplay:latest",
-                },
-                {
-                  id: "pro",
-                  label: "🎬 Pro 7B",
-                  sub: "RTX 5050 Cinema",
-                  provider: "ollama",
-                  endpoint: "http://127.0.0.1:11434",
-                  model: "dr-screenplay-pro:7b",
-                },
-                {
-                  id: "odysseus",
-                  label: "🌐 Odysseus",
-                  sub: "OpenAI-compat",
-                  provider: "openai_compat",
-                  endpoint: "http://127.0.0.1:8080",
-                  model: "dr-screenplay-pro:7b",
-                },
-                {
-                  id: "gemini",
-                  label: "☁ Gemini",
-                  sub: "2.5 Flash Cloud",
-                  provider: "gemini",
-                  endpoint: "",
-                  model: "gemini-2.5-flash",
-                },
-              ].map((preset) => {
-                const active = aiProvider === preset.provider && (preset.provider !== "ollama" || aiModel === preset.model);
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => {
-                      setAiProvider(preset.provider);
-                      sessionStorage.setItem("drscreenplay_ai_provider", preset.provider);
-                      if (preset.endpoint) {
-                        setAiEndpoint(preset.endpoint);
-                        sessionStorage.setItem("drscreenplay_ai_endpoint", preset.endpoint);
-                      }
-                      setAiModel(preset.model);
-                      sessionStorage.setItem("drscreenplay_ai_model", preset.model);
-                      setAiTestMsg(`Selected preset: ${preset.label} (${preset.model})`);
-                    }}
-                    className={`rounded-xl border px-2.5 py-2 text-left transition ${
-                      active
-                        ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--text-primary)]"
-                        : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-teal)]"
-                    }`}
-                  >
-                    <div className="text-[11px] font-bold">{preset.label}</div>
-                    <div className="truncate text-[9px] text-[var(--text-muted)]">{preset.sub}</div>
-                  </button>
-                );
-              })}
-            </div>
-            <label className="block text-xs">
-              <span className="font-medium text-[var(--text-secondary)]">LLM Provider</span>
-              <select
-                value={aiProvider}
-                onChange={(e) => {
-                  setAiProvider(e.target.value);
-                  sessionStorage.setItem("drscreenplay_ai_provider", e.target.value);
-                }}
-                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
-              >
-                <option value="auto">Dual Hybrid: Gemini + Ollama + Built-in</option>
-                <option value="ollama">Self-Hosted Ollama LLM (Private)</option>
-                <option value="openai_compat">Odysseus / OpenAI-Compatible / vLLM</option>
-                <option value="gemini">Google Gemini 2.5 Flash</option>
-              </select>
-            </label>
-            {(aiProvider === "auto" || aiProvider === "ollama" || aiProvider === "openai_compat") && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input
-                  value={aiEndpoint}
-                  onChange={(e) => {
-                    setAiEndpoint(e.target.value);
-                    sessionStorage.setItem("drscreenplay_ai_endpoint", e.target.value);
-                  }}
-                  placeholder="http://localhost:11434"
-                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
-                />
-                <input
-                  value={aiModel}
-                  onChange={(e) => {
-                    setAiModel(e.target.value);
-                    sessionStorage.setItem("drscreenplay_ai_model", e.target.value);
-                  }}
-                  placeholder="qwen2.5:7b"
-                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
-                />
-              </div>
-            )}
-            <input
-              type="password"
-              value={geminiKey}
-              onChange={(e) => {
-                setGeminiKey(e.target.value);
-                sessionStorage.setItem("papercraft_gemini_key", e.target.value);
-              }}
-              placeholder="Optional API Key (Gemini AIza... or Bearer)"
-              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
-            />
-            {aiTestMsg && <p className="rounded bg-[var(--bg-canvas)] px-3 py-2 text-[11px] text-[var(--accent-sky)]">{aiTestMsg}</p>}
 
-            <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-bold uppercase tracking-wider text-[var(--accent-amber)]">
-                  Persistent Writer Memory (Applied to All AI)
-                </span>
-                {memSavedMsg && <span className="text-[11px] text-emerald-400">{memSavedMsg}</span>}
-              </div>
-              <input
-                value={memGenres}
-                onChange={(e) => setMemGenres(e.target.value)}
-                placeholder="Preferred genres (e.g. Tamil Neo-Noir, Thriller)"
-                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
-              />
-              <input
-                value={memVisual}
-                onChange={(e) => setMemVisual(e.target.value)}
-                placeholder="Visual grammar (e.g. Anamorphic 40mm, practical neon)"
-                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
-              />
-              <input
-                value={memTone}
-                onChange={(e) => setMemTone(e.target.value)}
-                placeholder="Dialogue tone (e.g. Crisp subtext, Tanglish realism)"
-                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
-              />
-              <input
-                value={memRules}
-                onChange={(e) => setMemRules(e.target.value)}
-                placeholder="Custom AI rules (e.g. Never explain emotions in dialogue)"
-                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
-              />
-              <button
-                type="button"
-                onClick={async () => {
-                  await api.saveWriterMemory({
-                    preferred_genres: memGenres,
-                    visual_style: memVisual,
-                    dialogue_tone: memTone,
-                    custom_rules: memRules,
-                  });
-                  setMemSavedMsg("Memory saved!");
-                  setTimeout(() => setMemSavedMsg(""), 2500);
-                }}
-                className="rounded-lg border border-[var(--border-strong)] px-3 py-1 font-semibold hover:border-[var(--accent-amber)]"
-              >
-                Save Writer Memory
-              </button>
-            </div>
-
-            <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs">
-              <span className="font-bold uppercase tracking-wider text-[var(--accent-sky)]">
-                Personal Cinema Vault (Private RAG Rules)
-              </span>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input
-                  value={vaultTitle}
-                  onChange={(e) => setVaultTitle(e.target.value)}
-                  placeholder="Rule / reference title (e.g. Interval Twist)"
-                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
-                />
-                <select
-                  value={vaultTag}
-                  onChange={(e) => setVaultTag(e.target.value)}
-                  className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
+            <div className="flex gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs">
+              {(
+                [
+                  ["mode", "AI Mode"],
+                  ["style", "Your Style"],
+                  ["rules", `Story Rules${vaultItems.length ? ` (${vaultItems.length})` : ""}`],
+                ] as const
+              ).map(([tabId, tabLabel]) => (
+                <button
+                  key={tabId}
+                  type="button"
+                  onClick={() => setAiModalTab(tabId)}
+                  className={`flex-1 rounded-lg px-2.5 py-1.5 font-semibold transition ${
+                    aiModalTab === tabId
+                      ? "bg-[var(--accent-gold)] text-[#0A0D12]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
                 >
-                  <option value="General Cinema">General Cinema</option>
-                  <option value="Tamil / South Indian Commercial">Tamil / South Indian Commercial</option>
-                  <option value="Tamil / Indian Indie & Neo-Noir">Tamil / Indian Indie &amp; Neo-Noir</option>
-                  <option value="Hollywood Thriller / Drama">Hollywood Thriller / Drama</option>
-                </select>
-              </div>
-              <div className="flex gap-2">
-                <input
-                  value={vaultNotes}
-                  onChange={(e) => setVaultNotes(e.target.value)}
-                  placeholder="Craft note injected into every AI call..."
-                  className="min-w-0 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5"
-                />
+                  {tabLabel}
+                </button>
+              ))}
+            </div>
+
+            {aiModalTab === "mode" && (
+              <div className="space-y-3">
                 <button
                   type="button"
-                  onClick={async () => {
-                    if (!vaultTitle.trim() || !vaultNotes.trim()) return;
-                    const created = await api.addCinemaVault({ title: vaultTitle, style_tag: vaultTag, notes: vaultNotes });
-                    setVaultItems((prev) => [created, ...prev]);
-                    setVaultTitle("");
-                    setVaultNotes("");
+                  onClick={() => {
+                    setAiProvider("auto");
+                    sessionStorage.setItem("drscreenplay_ai_provider", "auto");
+                    setAiTestMsg("Auto Mode enabled — Dr.Screenplay picks the best working AI automatically.");
                   }}
-                  className="rounded-lg border border-[var(--border-strong)] px-3 py-1 font-semibold hover:border-[var(--accent-sky)]"
+                  className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
+                    aiProvider === "auto"
+                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-teal)]"
+                  }`}
                 >
-                  + Add Vault Note
-                </button>
-              </div>
-              {vaultItems.length > 0 && (
-                <div className="max-h-28 space-y-1 overflow-y-auto pt-1">
-                  {vaultItems.map((v) => (
-                    <div key={v.id} className="flex items-center justify-between gap-2 rounded bg-[var(--bg-surface)] px-2.5 py-1">
-                      <span className="truncate">
-                        <strong className="text-[var(--accent-amber)]">[{v.style_tag}]</strong> {v.title}: {v.notes}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => api.deleteCinemaVault(v.id).then(() => setVaultItems((prev) => prev.filter((x) => x.id !== v.id)))}
-                        className="text-[var(--text-muted)] hover:text-red-400"
-                      >
-                        ×
-                      </button>
+                  <div>
+                    <div className="text-xs font-bold text-[var(--text-primary)]">✨ Auto Mode (Recommended)</div>
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      Automatically uses the best AI available — zero setup needed.
                     </div>
+                  </div>
+                  {aiProvider === "auto" && (
+                    <span className="rounded-full bg-[var(--accent-gold)] px-2 py-0.5 text-[10px] font-bold text-[#0A0D12]">
+                      Active
+                    </span>
+                  )}
+                </button>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {[
+                    {
+                      id: "fast",
+                      label: "⚡ Quick Assistant",
+                      sub: "Instant tips & formatting",
+                      provider: "ollama",
+                      endpoint: "http://127.0.0.1:11434",
+                      model: "dr-screenplay:latest",
+                    },
+                    {
+                      id: "pro",
+                      label: "🎬 Cinema Writer",
+                      sub: "Best scenes & dialogue (private)",
+                      provider: "ollama",
+                      endpoint: "http://127.0.0.1:11434",
+                      model: "dr-screenplay-pro:7b",
+                    },
+                    {
+                      id: "gemini",
+                      label: "☁ Cloud Boost",
+                      sub: "Optional Gemini key",
+                      provider: "gemini",
+                      endpoint: "",
+                      model: "gemini-2.5-flash",
+                    },
+                  ].map((preset) => {
+                    const active =
+                      aiProvider === preset.provider && (preset.provider !== "ollama" || aiModel === preset.model);
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          setAiProvider(preset.provider);
+                          sessionStorage.setItem("drscreenplay_ai_provider", preset.provider);
+                          if (preset.endpoint) {
+                            setAiEndpoint(preset.endpoint);
+                            sessionStorage.setItem("drscreenplay_ai_endpoint", preset.endpoint);
+                          }
+                          setAiModel(preset.model);
+                          sessionStorage.setItem("drscreenplay_ai_model", preset.model);
+                          setAiTestMsg(`Switched to ${preset.label}.`);
+                        }}
+                        className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                          active
+                            ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--text-primary)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-teal)]"
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold">{preset.label}</div>
+                        <div className="mt-0.5 text-[10px] text-[var(--text-muted)]">{preset.sub}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <input
+                  type="password"
+                  value={geminiKey}
+                  onChange={(e) => {
+                    setGeminiKey(e.target.value);
+                    sessionStorage.setItem("papercraft_gemini_key", e.target.value);
+                  }}
+                  placeholder="Optional: Paste free Gemini API key for Cloud Boost"
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedAi((v) => !v)}
+                  className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  {showAdvancedAi ? "▾ Hide Advanced Settings (Ollama / Odysseus)" : "▸ Advanced Settings (Ollama / Odysseus / Custom URL)"}
+                </button>
+
+                {showAdvancedAi && (
+                  <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
+                    <label className="block text-xs">
+                      <span className="font-medium text-[var(--text-secondary)]">LLM Provider</span>
+                      <select
+                        value={aiProvider}
+                        onChange={(e) => {
+                          setAiProvider(e.target.value);
+                          sessionStorage.setItem("drscreenplay_ai_provider", e.target.value);
+                        }}
+                        className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+                      >
+                        <option value="auto">Auto (Best Available: Gemini → Pro 7B → Built-in)</option>
+                        <option value="ollama">Self-Hosted Ollama LLM (Private)</option>
+                        <option value="openai_compat">Odysseus / OpenAI-Compatible / vLLM</option>
+                        <option value="gemini">Google Gemini 2.5 Flash</option>
+                      </select>
+                    </label>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        value={aiEndpoint}
+                        onChange={(e) => {
+                          setAiEndpoint(e.target.value);
+                          sessionStorage.setItem("drscreenplay_ai_endpoint", e.target.value);
+                        }}
+                        placeholder="http://127.0.0.1:11434"
+                        className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+                      />
+                      <input
+                        value={aiModel}
+                        onChange={(e) => {
+                          setAiModel(e.target.value);
+                          sessionStorage.setItem("drscreenplay_ai_model", e.target.value);
+                        }}
+                        placeholder="dr-screenplay-pro:7b"
+                        className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {aiTestMsg && (
+                  <p className="rounded-lg bg-[var(--bg-canvas)] px-3 py-2 text-[11px] text-[var(--accent-teal)]">
+                    {aiTestMsg}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {aiModalTab === "style" && (
+              <div className="space-y-2.5 text-xs">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Pick a quick filmmaking style (or customize below). All AI helpers follow your taste.
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: "Tamil Thriller", g: "Tamil Thriller, Mystery", v: "High-contrast night lighting, tight close-ups", t: "Sharp subtext, natural Tanglish cadence" },
+                    { label: "Emotional Drama", g: "Family Drama, Character Study", v: "Warm natural light, lingering frames", t: "Restrained, heartfelt, silence-driven" },
+                    { label: "Mass Commercial", g: "Action, Commercial Entertainer", v: "Wide hero frames, dynamic motion", t: "Punchy, crowd-pleasing rhythm" },
+                    { label: "Indie Realism", g: "Social Realism, Indie", v: "Handheld naturalistic, ambient practicals", t: "Authentic everyday speech, zero melodrama" },
+                  ].map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => {
+                        setMemGenres(chip.g);
+                        setMemVisual(chip.v);
+                        setMemTone(chip.t);
+                      }}
+                      className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
+                    >
+                      {chip.label}
+                    </button>
                   ))}
                 </div>
-              )}
-            </div>
+                <input
+                  value={memGenres}
+                  onChange={(e) => setMemGenres(e.target.value)}
+                  placeholder="Favorite genres (e.g. Tamil Neo-Noir, Thriller)"
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                />
+                <input
+                  value={memVisual}
+                  onChange={(e) => setMemVisual(e.target.value)}
+                  placeholder="Camera & lighting feel"
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                />
+                <input
+                  value={memTone}
+                  onChange={(e) => setMemTone(e.target.value)}
+                  placeholder="Dialogue style"
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                />
+                <input
+                  value={memRules}
+                  onChange={(e) => setMemRules(e.target.value)}
+                  placeholder="Personal rule (e.g. Never explain emotions in dialogue)"
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.saveWriterMemory({
+                        preferred_genres: memGenres,
+                        visual_style: memVisual,
+                        dialogue_tone: memTone,
+                        custom_rules: memRules,
+                      });
+                      setMemSavedMsg("Style saved!");
+                      setTimeout(() => setMemSavedMsg(""), 2500);
+                    }}
+                    className="rounded-lg border border-[var(--accent-gold)]/60 bg-[var(--accent-gold)]/10 px-3 py-1.5 font-semibold text-[var(--accent-gold)] hover:bg-[var(--accent-gold)]/20"
+                  >
+                    Save My Style
+                  </button>
+                  {memSavedMsg && <span className="text-[11px] text-emerald-400">{memSavedMsg}</span>}
+                </div>
+              </div>
+            )}
+
+            {aiModalTab === "rules" && (
+              <div className="space-y-2.5 text-xs">
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Optional notebook: save movie craft rules here and every AI suggestion keeps them in mind.
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    value={vaultTitle}
+                    onChange={(e) => setVaultTitle(e.target.value)}
+                    placeholder="Rule title (e.g. Interval Twist)"
+                    className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                  />
+                  <select
+                    value={vaultTag}
+                    onChange={(e) => setVaultTag(e.target.value)}
+                    className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                  >
+                    <option value="General Cinema">General Cinema</option>
+                    <option value="Tamil / South Indian Commercial">Tamil / South Indian Commercial</option>
+                    <option value="Tamil / Indian Indie & Neo-Noir">Tamil / Indian Indie &amp; Neo-Noir</option>
+                    <option value="Hollywood Thriller / Drama">Hollywood Thriller / Drama</option>
+                  </select>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={vaultNotes}
+                    onChange={(e) => setVaultNotes(e.target.value)}
+                    placeholder="Write your craft rule..."
+                    className="min-w-0 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!vaultTitle.trim() || !vaultNotes.trim()) return;
+                      const created = await api.addCinemaVault({ title: vaultTitle, style_tag: vaultTag, notes: vaultNotes });
+                      setVaultItems((prev) => [created, ...prev]);
+                      setVaultTitle("");
+                      setVaultNotes("");
+                    }}
+                    className="rounded-lg border border-[var(--border-strong)] px-3 py-1 font-semibold hover:border-[var(--accent-teal)]"
+                  >
+                    + Add Rule
+                  </button>
+                </div>
+                {vaultItems.length > 0 && (
+                  <div className="max-h-36 space-y-1 overflow-y-auto pt-1">
+                    {vaultItems.map((v) => (
+                      <div key={v.id} className="flex items-center justify-between gap-2 rounded bg-[var(--bg-canvas)] px-2.5 py-1.5">
+                        <span className="truncate">
+                          <strong className="text-[var(--accent-gold)]">[{v.style_tag}]</strong> {v.title}: {v.notes}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => api.deleteCinemaVault(v.id).then(() => setVaultItems((prev) => prev.filter((x) => x.id !== v.id)))}
+                          className="text-[var(--text-muted)] hover:text-red-400"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between pt-1">
               <button
@@ -1143,7 +1231,7 @@ export function App() {
                   });
                   setAiTestMsg(`${res.engine}: ${res.sample}`);
                 }}
-                className="rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs hover:border-[var(--accent-amber)]"
+                className="rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs hover:border-[var(--accent-gold)]"
               >
                 Test Connection
               </button>
