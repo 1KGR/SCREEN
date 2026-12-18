@@ -683,8 +683,10 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
     );
   }
 
-  const isTopAnchored = snappedEdge.startsWith("top");
-  const isLeftAnchored = snappedEdge.endsWith("left");
+  const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
+  const isTopAnchored = floating ? position.y < vh * 0.45 : snappedEdge.startsWith("top");
+  const isLeftAnchored = floating ? position.x < vw * 0.5 : snappedEdge.endsWith("left");
 
   return (
     <>
@@ -703,9 +705,9 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
       >
         {popoverOpen && (
           <div
-            className={`z-30 w-64 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)]/95 p-3 text-[var(--text-primary)] shadow-2xl backdrop-blur-md ${
-              isTopAnchored ? "mt-2 top-full" : "mb-2 bottom-full"
-            } ${isLeftAnchored ? "left-0" : "right-0"} absolute`}
+            className={`absolute z-30 w-64 max-w-[calc(100vw-24px)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)]/95 p-3 text-[var(--text-primary)] shadow-2xl backdrop-blur-md ${
+              isTopAnchored ? "top-full mt-2" : "bottom-full mb-2"
+            } ${isLeftAnchored ? "left-0" : "right-0"}`}
           >
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-gold)]">
