@@ -140,11 +140,18 @@ def _call_gemini(prompt: str, api_key: str, model: str = "gemini-2.5-flash") -> 
 
 def _call_ollama(prompt: str, endpoint: str, model: str, num_predict: int = 1400) -> str | None:
     url = endpoint.rstrip("/").replace("://localhost", "://127.0.0.1") + "/api/chat"
+    options: dict = {"num_predict": num_predict, "temperature": 0.65}
+    raw_gpu = os.environ.get("OLLAMA_NUM_GPU", "").strip()
+    if raw_gpu:
+        try:
+            options["num_gpu"] = int(raw_gpu)
+        except ValueError:
+            pass
     payload = json.dumps(
         {
-            "model": model or "qwen2.5:1.5b",
+            "model": model or "dr-screenplay:latest",
             "stream": False,
-            "options": {"num_gpu": 0, "num_predict": num_predict},
+            "options": options,
             "messages": [
                 {"role": "system", "content": CINEMA_SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
@@ -153,7 +160,7 @@ def _call_ollama(prompt: str, endpoint: str, model: str, num_predict: int = 1400
     ).encode("utf-8")
     req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=90) as resp:
+        with urllib.request.urlopen(req, timeout=45) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             msg = data.get("message") or {}
             content = msg.get("content", "")

@@ -744,7 +744,7 @@ export function WriterAndBeatStudio({
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         const prev = scriptText;
                         const upgraded = prev
                           .replace(/\r\n/g, "\n")
@@ -774,13 +774,24 @@ export function WriterAndBeatStudio({
                           .replace(/\n{3,}/g, "\n\n")
                           .trim();
                         setScriptText(upgraded);
-                        setStatusMsg("Upgraded headings, scene numbers & dialogue cues to Fountain format.");
                         setToolsMenuOpen(false);
-                        triggerReaction("celebrate", "Formatting upgraded!", 1800);
+                        try {
+                          const saved = await api.uploadVersion(projectId, {
+                            label: "Upgraded Fountain Formatting",
+                            raw_text: upgraded,
+                          });
+                          const newVid = saved?.version?.id;
+                          onRefresh(newVid);
+                          setStatusMsg("Upgraded & saved as a new clean version — Folio, WorldBook & StoryPulse synced.");
+                          triggerReaction("celebrate", "Clean version saved!", 2200);
+                        } catch {
+                          setStatusMsg("Upgraded in editor. Click 'Save as New Draft Version' to sync Folio & WorldBook.");
+                          triggerReaction("celebrate", "Formatting upgraded!", 1800);
+                        }
                       }}
                       className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--accent-gold)] hover:bg-[var(--bg-pill)]"
                     >
-                      <Wand2 className="h-3.5 w-3.5" /> Re-Parse &amp; Upgrade Formatting
+                      <Wand2 className="h-3.5 w-3.5" /> Re-Parse &amp; Save Clean Version
                     </button>
                     <button
                       type="button"
