@@ -121,15 +121,21 @@ export function ScriptPaperCanvas({
     return scene.body_text.split("\n").map((raw, idx) => {
       const trimmed = raw.trim();
       const isParen = trimmed.startsWith("(") && trimmed.endsWith(")");
-      const isTrans = /^(FADE|CUT TO|DISSOLVE|SMASH CUT|MATCH CUT)/i.test(trimmed);
-      const isCue = !isParen && !isTrans && /^[A-Z][A-Z0-9\s.'()-]{1,28}$/.test(trimmed);
+      const isHeading = /^(?:(?:SC|SCENE)\s*\.?\s*\d+[A-Za-z]?\s*[:.\-–]?\s*)?(?:INT\.?|EXT\.?|I\/E\.?)\b/i.test(trimmed);
+      const isTrans = !isHeading && /^(?:WE\s+)?(?:FADE|CUT TO|DISSOLVE|SMASH CUT|MATCH CUT|IRIS\s)/i.test(trimmed);
+      const isCue =
+        !isHeading &&
+        !isParen &&
+        !isTrans &&
+        /^[A-Z][A-Z0-9\s.'()-]{1,28}$/.test(trimmed) &&
+        !/\b(?:INT\.?|EXT\.?|DAY|NIGHT|EVENING|MORNING|MONTAGE)\b/i.test(trimmed);
       if (isCue) speaker = trimmed;
-      const isDialogue = Boolean(speaker && !isCue && !isTrans && trimmed);
-      if (!trimmed) speaker = "";
+      const isDialogue = Boolean(speaker && !isCue && !isTrans && !isHeading && trimmed);
+      if (!trimmed || isHeading || isTrans) speaker = "";
       const isCharMatch = Boolean(
         highlightChar && isDialogue && speaker.includes(highlightChar.toUpperCase()),
       );
-      return { raw, trimmed, idx, isCue, isParen, isTrans, isDialogue, isCharMatch };
+      return { raw, trimmed, idx, isHeading, isCue, isParen, isTrans, isDialogue, isCharMatch };
     });
   }, [scene.body_text, highlightChar]);
 
@@ -356,7 +362,7 @@ export function ScriptPaperCanvas({
 
         {/* Formatted Screenplay Lines */}
         <div ref={canvasRootRef} className="font-screenplay space-y-1 text-[13.5px] leading-[1.55]">
-          {lines.map(({ raw, trimmed, idx, isCue, isParen, isTrans, isDialogue, isCharMatch }) => {
+          {lines.map(({ raw, trimmed, idx, isHeading, isCue, isParen, isTrans, isDialogue, isCharMatch }) => {
             const matchedNote = textAnnotations.find(
               (a) => a.anchor_text && trimmed && trimmed.toLowerCase().includes(a.anchor_text.trim().toLowerCase()),
             );
@@ -368,15 +374,17 @@ export function ScriptPaperCanvas({
                 data-rehearsal-active={isSpeaking ? "true" : undefined}
                 onClick={() => trimmed && activeTool === "select" && onSelectLineAnchor(trimmed, idx)}
                 className={`relative rounded px-1 transition ${
-                  isCue
-                    ? "mx-auto mt-3 w-3/5 text-center font-bold tracking-wider"
-                    : isParen
-                      ? "mx-auto w-1/2 pl-6 italic"
-                      : isDialogue
-                        ? "mx-auto w-[68%]"
-                        : isTrans
-                          ? "text-right font-semibold uppercase"
-                          : ""
+                  isHeading
+                    ? "mt-4 mb-1 font-bold uppercase tracking-wide"
+                    : isCue
+                      ? "mx-auto mt-3 w-3/5 text-center font-bold tracking-wider"
+                      : isParen
+                        ? "mx-auto w-1/2 pl-6 italic"
+                        : isDialogue
+                          ? "mx-auto w-[68%]"
+                          : isTrans
+                            ? "text-right font-semibold uppercase"
+                            : ""
                 } ${isSpeaking ? "ring-2 ring-emerald-500 bg-emerald-500/20" : ""}`}
                 style={{
                   color: isCue ? paper.cue : paper.text,

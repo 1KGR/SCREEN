@@ -511,6 +511,28 @@ export function ProjectHub({
                   className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
                 />
               </label>
+              <div className="mb-1 flex flex-wrap gap-1.5">
+                {(
+                  [
+                    ["blank", "Write / Blank"],
+                    ["upload", "Upload Docs (.pdf/.docx/.txt)"],
+                    ["paste", "Paste Story / Treatment"],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setCreateSourceMode(mode)}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      createSourceMode === mode
+                        ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <label className="block">
                 <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.logline")}</span>
                 <input
@@ -698,28 +720,6 @@ export function ProjectHub({
                   )}
                 </div>
               )}
-            </div>
-            <div className="mb-1 mt-3 flex flex-wrap gap-1.5">
-              {(
-                [
-                  ["blank", "Write / Blank"],
-                  ["upload", "Upload Docs (.pdf/.docx/.txt)"],
-                  ["paste", "Paste Story / Treatment"],
-                ] as const
-              ).map(([mode, label]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setCreateSourceMode(mode)}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                    createSourceMode === mode
-                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
-                      : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
             </div>
             <div className="mt-4 flex justify-end gap-3">
               <button

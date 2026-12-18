@@ -338,16 +338,17 @@ export const Pet3DStage: React.FC<PetStageProps> = ({
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
         className="h-full w-full"
       >
-        <ambientLight intensity={0.7} />
+        <ambientLight intensity={1.15} />
+        <hemisphereLight intensity={0.75} color="#F2EFE9" groundColor="#1C222D" />
         <spotLight
           position={[3, 4, 4]}
           angle={0.45}
           penumbra={1}
-          intensity={1.65}
+          intensity={1.9}
           color="#F2EFE9"
         />
-        <directionalLight position={[-3, 2, -2]} intensity={1.85} color="#E5A93B" />
-        <directionalLight position={[3, -1, -1.5]} intensity={1.15} color="#38B2AC" />
+        <directionalLight position={[-3, 2, -2]} intensity={2.4} color="#E5A93B" />
+        <directionalLight position={[3, -1, -1.5]} intensity={1.35} color="#38B2AC" />
 
         <Environment resolution={128}>
           <Lightformer
@@ -696,7 +697,7 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
         }
         className={
           floating
-            ? "fixed z-50 w-[152px] select-none"
+            ? "fixed z-40 w-[108px] select-none"
             : "relative w-full px-1 pb-1.5 pt-1"
         }
       >
