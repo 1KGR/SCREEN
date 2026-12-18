@@ -213,7 +213,7 @@ def generate_with_llm(
     prov = (provider or "auto").strip().lower()
     gem_key = (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
     ollama_url = (endpoint or os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")).strip()
-    ollama_model = (model or os.environ.get("OLLAMA_MODEL", "dr-screenplay:latest")).strip()
+    ollama_model = (model or os.environ.get("OLLAMA_MODEL", "dr-screenplay-pro:7b")).strip()
 
     if prov == "ollama":
         out = _call_ollama(full_prompt, ollama_url, ollama_model)

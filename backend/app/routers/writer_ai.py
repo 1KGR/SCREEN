@@ -532,7 +532,12 @@ async def create_project_from_story_file(
     else:
         text = raw.decode("utf-8", errors="replace")
     if not text.strip():
-        raise HTTPException(status_code=400, detail="Uploaded story file is empty")
+        msg = (
+            "Could not extract selectable text from this PDF (scanned/image-based PDFs need OCR, or paste text / upload .txt or .docx)."
+            if is_pdf
+            else "Uploaded story file is empty"
+        )
+        raise HTTPException(status_code=400, detail=msg)
     return create_project_from_story(
         FromStoryRequest(
             title=title,
