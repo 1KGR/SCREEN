@@ -745,6 +745,46 @@ export function WriterAndBeatStudio({
                     <button
                       type="button"
                       onClick={() => {
+                        const prev = scriptText;
+                        const upgraded = prev
+                          .replace(/\r\n/g, "\n")
+                          .split("\n")
+                          .map((ln) => {
+                            const s = ln.trim();
+                            // Strip "SC 1." / "SCENE 2:" prefix before INT./EXT.
+                            const sc = s.match(/^(?:SC(?:ENE)?\s*\.?\s*\d+[A-Za-z]?\s*[:.\-–]?\s*)((?:INT\.?|EXT\.?|I\/E\.?)\b.+)$/i);
+                            if (sc) {
+                              return "\n" + sc[1].replace(/\s{2,}\d+[A-Za-z]?\s*$/, "").toUpperCase() + "\n";
+                            }
+                            // Strip trailing shooting-script scene numbers
+                            if (/^(?:INT\.?|EXT\.?|I\/E\.?)\b/i.test(s)) {
+                              return "\n" + s.replace(/\s{2,}\d+[A-Za-z]?\s*$/, "").toUpperCase() + "\n";
+                            }
+                            // Convert inline `VIKRAM: "Line"` or `VIKRAM: [Whispering] "Line"` -> WGA blocks
+                            const inline = s.match(/^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\s.'-]{1,22}):\s*(?:\[([^\]]+)\]\s*)?["“]?(.+?)["”]?$/);
+                            if (inline && !/^(title|author|director|credit|source|notes|draft date|revision|copyright)$/i.test(inline[1].trim())) {
+                              const cue = inline[1].trim().toUpperCase();
+                              const paren = inline[2] ? `\n(${inline[2].trim().toLowerCase()})` : "";
+                              const line = inline[3].trim();
+                              return `\n${cue}${paren}\n${line}\n`;
+                            }
+                            return ln;
+                          })
+                          .join("\n")
+                          .replace(/\n{3,}/g, "\n\n")
+                          .trim();
+                        setScriptText(upgraded);
+                        setStatusMsg("Upgraded headings, scene numbers & dialogue cues to Fountain format.");
+                        setToolsMenuOpen(false);
+                        triggerReaction("celebrate", "Formatting upgraded!", 1800);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--accent-gold)] hover:bg-[var(--bg-pill)]"
+                    >
+                      <Wand2 className="h-3.5 w-3.5" /> Re-Parse &amp; Upgrade Formatting
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
                         setCraftGuideOpen((v) => !v);
                         setToolsMenuOpen(false);
                       }}
