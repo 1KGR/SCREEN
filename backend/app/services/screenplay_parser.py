@@ -76,15 +76,84 @@ def export_screenplay_to_fdx(raw_text: str) -> bytes:
     return xml_bytes
 
 
+def _ocr_pdf_bytes_windows(pdf_bytes: bytes, max_pages: int = 40) -> str:
+    """Offline Windows WinRT OCR fallback for scanned/image-only PDFs using pypdfium2 + Windows.Media.Ocr."""
+    import subprocess
+    import sys
+    import tempfile
+
+    if sys.platform != "win32":
+        return ""
+    try:
+        import pypdfium2 as pdfium
+    except Exception:
+        return ""
+
+    try:
+        doc = pdfium.PdfDocument(io.BytesIO(pdf_bytes))
+    except Exception:
+        return ""
+
+    page_count = min(len(doc), max_pages)
+    if page_count <= 0:
+        return ""
+
+    ps_code = r"""
+param([string]$Dir)
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$null = [Windows.Storage.StorageFile, Windows.Storage, ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics.Imaging, ContentType=WindowsRuntime]
+$null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime]
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+function Await($op, $t) { $asTaskGeneric.MakeGenericMethod($t).Invoke($null, @($op)).GetAwaiter().GetResult() }
+$eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+if (-not $eng) { exit 0 }
+Get-ChildItem -Path $Dir -Filter '*.png' | Sort-Object Name | ForEach-Object {
+  $f = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($_.FullName)) ([Windows.Storage.StorageFile])
+  $s = Await ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+  $d = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($s)) ([Windows.Graphics.Imaging.BitmapDecoder])
+  $bmp = Await ($d.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+  $res = Await ($eng.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
+  Write-Output "===PAGE==="
+  Write-Output $res.Text
+}
+"""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        for i in range(page_count):
+            try:
+                img = doc[i].render(scale=1.75).to_pil()
+                img.save(os.path.join(tmpdir, f"p_{i:04d}.png"))
+            except Exception:
+                continue
+        ps_path = os.path.join(tmpdir, "run_ocr.ps1")
+        with open(ps_path, "w", encoding="utf-8") as f:
+            f.write(ps_code)
+        try:
+            out = subprocess.check_output(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps_path, "-Dir", tmpdir],
+                text=True,
+                timeout=90,
+                errors="replace",
+            )
+        except Exception:
+            return ""
+
+    pages = [p.strip() for p in out.split("===PAGE===") if p.strip()]
+    return "\n\n".join(pages).strip()
+
+
 def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> str:
-    """Extract clean page-by-page text from an uploaded screenplay PDF."""
+    """Extract clean page-by-page text from an uploaded screenplay PDF (with automatic offline OCR fallback for scanned PDFs)."""
     reader = PdfReader(io.BytesIO(pdf_bytes))
     pages_text: list[str] = []
     for page in reader.pages:
         txt = page.extract_text() or ""
         if txt.strip():
             pages_text.append(txt.strip())
-    return "\n\n".join(pages_text).strip()
+    extracted = "\n\n".join(pages_text).strip()
+    if extracted:
+        return extracted
+    return _ocr_pdf_bytes_windows(pdf_bytes)
 
 
 def extract_text_from_docx_bytes(docx_bytes: bytes) -> str:
@@ -103,8 +172,8 @@ def extract_text_from_docx_bytes(docx_bytes: bytes) -> str:
 
 SCENE_HEADING_RE = re.compile(
     r"^\s*(?:(?:SCENE|SC)\s*\.?\s*)?(?:(?P<num>[0-9]+[A-Za-z]?)\s*[.\-:]?\s+)?"
-    r"(?P<ie>INT\.?/EXT\.?|I/E\.?|INT\.?|EXT\.?)"
-    r"\s+(?P<rest>.+?)(?:\s*#(?P<fnum>[0-9A-Za-z.-]+)#)?\s*$",
+    r"(?P<ie>INT\.?/EXT\.?|EXT\.?\s*/\s*INT\.?|I/E\.?|INT\.?|EXT\.?|MONTAGE)"
+    r"\s*(?P<rest>.*?)(?:\s*#(?P<fnum>[0-9A-Za-z.-]+)#)?\s*$",
     re.IGNORECASE,
 )
 
