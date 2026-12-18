@@ -221,3 +221,28 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-amber-muted);
 }
+
+/* Infused AI Engine & Champagne Gold Polish */
+.pc-ai-pill {
+  box-shadow: 0 0 0 1px rgba(56, 178, 172, 0.08), inset 0 1px 0 rgba(242, 239, 233, 0.05);
+}
+
+.pc-ai-pill:hover {
+  box-shadow: 0 0 14px rgba(229, 169, 59, 0.16), inset 0 1px 0 rgba(229, 169, 59, 0.18);
+}
+
+@keyframes pcGoldShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.pc-gold-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(229, 169, 59, 0.06) 0%,
+    rgba(229, 169, 59, 0.22) 50%,
+    rgba(229, 169, 59, 0.06) 100%
+  );
+  background-size: 200% 100%;
+  animation: pcGoldShimmer 3.2s linear infinite;
+}

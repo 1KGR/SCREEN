@@ -8,7 +8,6 @@ import {
   FileText,
   GitBranch,
   Globe,
-  KeyRound,
   ListChecks,
   Lock,
   LogOut,
@@ -497,11 +496,26 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setAiKeyModal(true)}
-                title="AI & Custom LLM Engine"
-                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                title="AI & Custom LLM Engine (Click to switch Fast 1.5B / Pro 7B / Odysseus / Gemini)"
+                className="pc-ai-pill flex w-full items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-gold)]"
               >
-                <KeyRound className={`h-4 w-4 shrink-0 ${geminiKey || aiProvider !== "auto" ? "text-[var(--accent-emerald)]" : ""}`} />
-                {railExpanded && <span>{aiProvider === "ollama" ? "Local LLM" : geminiKey ? "LLM Connected" : "AI / LLM Engine"}</span>}
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-teal)] opacity-60" />
+                  <span className={`relative inline-flex h-2 w-2 rounded-full ${geminiKey || aiProvider !== "auto" ? "bg-emerald-400" : "bg-[var(--accent-teal)]"}`} />
+                </span>
+                {railExpanded && (
+                  <span className="truncate">
+                    {aiProvider === "ollama"
+                      ? aiModel.includes("7b")
+                        ? "Pro 7B · Live"
+                        : "Fast 1.5B · Live"
+                      : aiProvider === "openai_compat"
+                        ? "Odysseus · Live"
+                        : geminiKey || aiProvider === "gemini"
+                          ? "Gemini · Live"
+                          : "Hybrid AI · Auto"}
+                  </span>
+                )}
               </button>
             <button
               type="button"
