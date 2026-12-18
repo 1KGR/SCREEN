@@ -892,6 +892,69 @@ export function App() {
             <p className="text-xs text-[var(--text-muted)]">
               Run 100% locally with Ollama (`qwen2.5:1.5b`), connect an Odysseus / vLLM / OpenAI-compatible runtime, or pair with Gemini.
             </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                {
+                  id: "fast",
+                  label: "⚡ Fast 1.5B",
+                  sub: "dr-screenplay:latest",
+                  provider: "ollama",
+                  endpoint: "http://127.0.0.1:11434",
+                  model: "dr-screenplay:latest",
+                },
+                {
+                  id: "pro",
+                  label: "🎬 Pro 7B",
+                  sub: "RTX 5050 Cinema",
+                  provider: "ollama",
+                  endpoint: "http://127.0.0.1:11434",
+                  model: "dr-screenplay-pro:7b",
+                },
+                {
+                  id: "odysseus",
+                  label: "🌐 Odysseus",
+                  sub: "OpenAI-compat",
+                  provider: "openai_compat",
+                  endpoint: "http://127.0.0.1:8080",
+                  model: "dr-screenplay-pro:7b",
+                },
+                {
+                  id: "gemini",
+                  label: "☁ Gemini",
+                  sub: "2.5 Flash Cloud",
+                  provider: "gemini",
+                  endpoint: "",
+                  model: "gemini-2.5-flash",
+                },
+              ].map((preset) => {
+                const active = aiProvider === preset.provider && (preset.provider !== "ollama" || aiModel === preset.model);
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setAiProvider(preset.provider);
+                      sessionStorage.setItem("drscreenplay_ai_provider", preset.provider);
+                      if (preset.endpoint) {
+                        setAiEndpoint(preset.endpoint);
+                        sessionStorage.setItem("drscreenplay_ai_endpoint", preset.endpoint);
+                      }
+                      setAiModel(preset.model);
+                      sessionStorage.setItem("drscreenplay_ai_model", preset.model);
+                      setAiTestMsg(`Selected preset: ${preset.label} (${preset.model})`);
+                    }}
+                    className={`rounded-xl border px-2.5 py-2 text-left transition ${
+                      active
+                        ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--text-primary)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-teal)]"
+                    }`}
+                  >
+                    <div className="text-[11px] font-bold">{preset.label}</div>
+                    <div className="truncate text-[9px] text-[var(--text-muted)]">{preset.sub}</div>
+                  </button>
+                );
+              })}
+            </div>
             <label className="block text-xs">
               <span className="font-medium text-[var(--text-secondary)]">LLM Provider</span>
               <select
