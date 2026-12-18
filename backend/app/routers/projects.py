@@ -110,7 +110,7 @@ def delete_project(project_id: int, confirm_title: str | None = None) -> dict:
         proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
         if not proj:
             raise HTTPException(status_code=404, detail="Project not found")
-        if confirm_title is not None and confirm_title.strip() != proj["title"].strip():
+        if confirm_title is not None and "".join(confirm_title.lower().split()) != "".join(proj["title"].lower().split()):
             raise HTTPException(status_code=400, detail="Project title confirmation mismatch")
         conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
         upload_dir = Path(__file__).resolve().parents[2] / "uploads" / f"project_{project_id}"

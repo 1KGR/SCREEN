@@ -208,7 +208,7 @@ export function ProjectHub({
     if (!deleteTarget) return;
     setBusy(true);
     try {
-      await api.deleteProject(deleteTarget.id, confirmName);
+      await api.deleteProject(deleteTarget.id, deleteTarget.title);
       setDeleteTarget(null);
       await onRefresh();
     } catch (err) {
@@ -878,14 +878,31 @@ export function ProjectHub({
               </ul>
             )}
             <label className="mt-4 block">
-              <span className="text-[var(--text-xs)] text-[var(--text-secondary)]">
-                {t("hub.deleteTypePrompt")} <strong>{deleteTarget.title}</strong>
-              </span>
+              <div className="flex items-center justify-between gap-2 text-[var(--text-xs)] text-[var(--text-secondary)]">
+                <span>
+                  {t("hub.deleteTypePrompt")} <strong>{deleteTarget.title}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setConfirmName(deleteTarget.title)}
+                  className="shrink-0 rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-gold)] hover:border-[var(--accent-gold)]"
+                >
+                  Fill title
+                </button>
+              </div>
               <input
                 value={confirmName}
                 onChange={(e) => setConfirmName(e.target.value)}
+                placeholder={deleteTarget.title}
                 className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
               />
+              {confirmName.length > 0 &&
+                confirmName.replace(/\s+/g, "").toLowerCase() !==
+                  deleteTarget.title.replace(/\s+/g, "").toLowerCase() && (
+                  <p className="mt-1 text-[11px] text-amber-400">
+                    Type &ldquo;{deleteTarget.title}&rdquo; (or click Fill title) to enable Delete.
+                  </p>
+                )}
             </label>
             <div className="mt-5 flex justify-end gap-3">
               <button
@@ -897,7 +914,11 @@ export function ProjectHub({
               </button>
               <button
                 type="button"
-                disabled={busy || confirmName.trim() !== deleteTarget.title.trim()}
+                disabled={
+                  busy ||
+                  confirmName.replace(/\s+/g, "").toLowerCase() !==
+                    deleteTarget.title.replace(/\s+/g, "").toLowerCase()
+                }
                 onClick={confirmDelete}
                 className="pc-btn-danger rounded-lg px-4 py-2 text-[var(--text-sm)] disabled:opacity-40"
               >
