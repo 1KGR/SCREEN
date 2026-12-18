@@ -176,26 +176,10 @@ export function usePetReaction(): PetContextValue {
 // 3. GLB Availability Check + Error Boundary
 // ---------------------------------------------------------------------------
 
-function useModelExists(url: string): boolean | null {
-  const [exists, setExists] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch(url, { method: "HEAD" })
-      .then((res) => {
-        if (!active) return;
-        const ct = res.headers.get("content-type") || "";
-        setExists(res.ok && !ct.includes("text/html"));
-      })
-      .catch(() => {
-        if (active) setExists(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [url]);
-
-  return exists;
+function useModelExists(_url: string): boolean | null {
+  // Procedural 3D WebGL pets (ProceduralPets3D) are built-in, so skip failing HEAD probes
+  // when optional external .glb model files aren't bundled.
+  return false;
 }
 
 class CanvasErrorBoundary extends Component<
@@ -639,8 +623,8 @@ export interface DrScreenplayPetDockProps {
 }
 
 export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
-  streakDays = 12,
-  dailyProgressPercent = 82,
+  streakDays = 0,
+  dailyProgressPercent = 0,
   floating = true,
   onOpenKinoTab,
 }) => {

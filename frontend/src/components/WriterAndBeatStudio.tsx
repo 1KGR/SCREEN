@@ -184,9 +184,11 @@ export function WriterAndBeatStudio({
     }
   }, [version.id, version.raw_text, draftStorageKey]);
 
+  const onLiveTextChangeRef = useRef(onLiveTextChange);
+  onLiveTextChangeRef.current = onLiveTextChange;
   useEffect(() => {
-    onLiveTextChange?.(scriptText);
-  }, [scriptText, onLiveTextChange]);
+    onLiveTextChangeRef.current?.(scriptText);
+  }, [scriptText]);
 
   useEffect(() => {
     if (!externalFixText) return;
