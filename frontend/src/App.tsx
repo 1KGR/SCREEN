@@ -60,7 +60,23 @@ import { scanCrewElements } from "./studio/slateMarksEngine";
 import type { DraftBlock } from "./studio/scriptCraftEngine";
 const ReportsView = lazy(() => import("./components/ReportsView").then((m) => ({ default: m.ReportsView })));
 const KinoAiTab = lazy(() => import("./components/KinoAiTab").then((m) => ({ default: m.KinoAiTab })));
+const StoryPulseTab = lazy(() => import("./components/StoryPulseTab").then((m) => ({ default: m.StoryPulseTab })));
+const DraftLedgerTab = lazy(() => import("./components/DraftLedgerTab").then((m) => ({ default: m.DraftLedgerTab })));
+const AiDirectorSidekick = lazy(() => import("./components/AiDirectorSidekick").then((m) => ({ default: m.AiDirectorSidekick })));
 import type { AiDpPreset } from "./components/OpticsAnd3DStudio";
+
+function toDraftBlocks(rawText: string): DraftBlock[] {
+  let scNo = 0;
+  return parseFountainToBlocks(rawText || "").map((b, i) => {
+    if (b.type === "slugline") scNo += 1;
+    return {
+      id: `blk-${i}`,
+      kind: b.type,
+      text: b.text,
+      sceneNumber: String(Math.max(1, scNo)),
+    };
+  });
+}
 
 type TabId = "scriptation" | "writer" | "proofscript" | "reports" | "kino" | "bible" | "versions" | "optics3d" | "shotlist";
 
@@ -817,14 +833,17 @@ export function App() {
             )}
 
             {activeTab === "proofscript" && (
-              <ProofScriptAnalyzer
-                projectId={activeProjectId}
-                version={versionDetail.version}
-                onWorkOnWeakSpot={(area, finding, fix) => {
-                  setWorkOnWeakSpot({ area, finding, fix });
-                  setActiveTab("writer");
-                }}
-              />
+              <div className="space-y-6">
+                <StoryPulseTab blocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)} />
+                <ProofScriptAnalyzer
+                  projectId={activeProjectId}
+                  version={versionDetail.version}
+                  onWorkOnWeakSpot={(area, finding, fix) => {
+                    setWorkOnWeakSpot({ area, finding, fix });
+                    setActiveTab("writer");
+                  }}
+                />
+              </div>
             )}
 
             {activeTab === "reports" && (
@@ -838,47 +857,52 @@ export function App() {
             )}
 
             {activeTab === "kino" && (
-              <KinoAiTab
-                projectId={activeProjectId}
-                projectTitle={activeProject?.title}
-                stage={activeTab}
-                sceneText={liveDraftText || versionDetail.version.raw_text}
-                geminiKey={geminiKey}
-                persona={petPersona}
-                customPrompt={petCustomPrompt}
-                issues={kinoIssues}
-                stageTip={stageTip}
-                stageFact={stageFact}
-                onChangePersona={(nextP, nextC) => {
-                  setPetPersona(nextP);
-                  setPetCustomPrompt(nextC);
-                  api.savePetSettings({ persona: nextP, custom_prompt: nextC, hidden: petHidden }).catch(() => {});
-                }}
-                onDismissIssue={(id) => setKinoIssues((prev) => prev.filter((x) => x.id !== id))}
-                onApplyFix={(fixedText) => {
-                  setPendingPetFix(fixedText);
-                  setActiveTab("writer");
-                }}
-                onOpenMemoryModal={() => setAiKeyModal(true)}
-                onJumpStage={(tab) => setActiveTab(tab)}
-              />
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-8">
+                  <KinoAiTab
+                    projectId={activeProjectId}
+                    projectTitle={activeProject?.title}
+                    stage={activeTab}
+                    sceneText={liveDraftText || versionDetail.version.raw_text}
+                    geminiKey={geminiKey}
+                    persona={petPersona}
+                    customPrompt={petCustomPrompt}
+                    issues={kinoIssues}
+                    stageTip={stageTip}
+                    stageFact={stageFact}
+                    onChangePersona={(nextP, nextC) => {
+                      setPetPersona(nextP);
+                      setPetCustomPrompt(nextC);
+                      api.savePetSettings({ persona: nextP, custom_prompt: nextC, hidden: petHidden }).catch(() => {});
+                    }}
+                    onDismissIssue={(id) => setKinoIssues((prev) => prev.filter((x) => x.id !== id))}
+                    onApplyFix={(fixedText) => {
+                      setPendingPetFix(fixedText);
+                      setActiveTab("writer");
+                    }}
+                    onOpenMemoryModal={() => setAiKeyModal(true)}
+                    onJumpStage={(tab) => setActiveTab(tab)}
+                  />
+                </div>
+                <div className="lg:col-span-4">
+                  <AiDirectorSidekick
+                    selectedText={
+                      versionDetail.scenes.find((s) => s.id === selectedSceneId)?.heading ||
+                      (liveDraftText || versionDetail.version.raw_text).slice(0, 600)
+                    }
+                    onInsertText={(text) => {
+                      setPendingPetFix(text);
+                      setActiveTab("writer");
+                    }}
+                  />
+                </div>
+              </div>
             )}
 
             {activeTab === "bible" && (
               <div className="space-y-6">
                 {(() => {
-                  let scNo = 0;
-                  const activeBlocks: DraftBlock[] = parseFountainToBlocks(
-                    versionDetail.version.raw_text || "",
-                  ).map((b, i) => {
-                    if (b.type === "slugline") scNo += 1;
-                    return {
-                      id: `wb-${i}`,
-                      kind: b.type,
-                      text: b.text,
-                      sceneNumber: String(Math.max(1, scNo)),
-                    };
-                  });
+                  const activeBlocks = toDraftBlocks(versionDetail.version.raw_text || "");
                   const activeAnnotations = scanCrewElements(activeBlocks);
                   return (
                     <WorldBookTab
@@ -893,21 +917,33 @@ export function App() {
             )}
 
             {activeTab === "versions" && (
-              <VersionsCompareView
-                projectId={activeProjectId}
-                versions={versions}
-                activeVersionId={activeVersionId}
-                onInspectVersion={async (vid) => {
-                  await loadProjectWorkspace(activeProjectId, vid);
-                  setActiveTab("scriptation");
-                }}
-                onRestoreVersion={async (vid) => {
-                  const res = await api.restoreVersion(activeProjectId, vid);
-                  await loadProjectWorkspace(activeProjectId, res.version.id);
-                  setActiveTab("scriptation");
-                }}
-                onSetLock={onSetLock}
-              />
+              <div className="space-y-6">
+                <DraftLedgerTab
+                  projectTitle={activeProject?.title ?? "UNTITLED"}
+                  author={activeProject?.director ?? "Director"}
+                  currentBlocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)}
+                  onRestoreSnapshot={(blocks) => {
+                    const restoredText = blocks.map((b) => b.text).join("\n\n");
+                    setLiveDraftText(restoredText);
+                    setActiveTab("writer");
+                  }}
+                />
+                <VersionsCompareView
+                  projectId={activeProjectId}
+                  versions={versions}
+                  activeVersionId={activeVersionId}
+                  onInspectVersion={async (vid) => {
+                    await loadProjectWorkspace(activeProjectId, vid);
+                    setActiveTab("scriptation");
+                  }}
+                  onRestoreVersion={async (vid) => {
+                    const res = await api.restoreVersion(activeProjectId, vid);
+                    await loadProjectWorkspace(activeProjectId, res.version.id);
+                    setActiveTab("scriptation");
+                  }}
+                  onSetLock={onSetLock}
+                />
+              </div>
             )}
 
             {activeTab === "optics3d" && (
@@ -1386,18 +1422,7 @@ export function App() {
           writer={activeProject?.director ?? "Director"}
           director={activeProject?.director ?? "Director"}
           logline={activeProject?.logline ?? ""}
-          blocks={(() => {
-            let scNo = 0;
-            return parseFountainToBlocks(liveDraftText || versionDetail.version.raw_text || "").map((b, i) => {
-              if (b.type === "slugline") scNo += 1;
-              return {
-                id: `vb-${i}`,
-                kind: b.type,
-                text: b.text,
-                sceneNumber: String(Math.max(1, scNo)),
-              };
-            });
-          })()}
+          blocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)}
         />
       )}
 
