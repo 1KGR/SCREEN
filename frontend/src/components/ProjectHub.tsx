@@ -10,7 +10,7 @@ import { DirectorFrameHero } from "./DirectorFrameHero";
 
 interface Props {
   projects: ProjectSummary[];
-  onOpenProject: (id: number) => void;
+  onOpenProject: (id: number, initialTab?: "scriptation" | "writer") => void;
   onRefresh: () => Promise<void>;
   onSetLock: boolean;
   externalHubTool?: HubToolTab;
@@ -150,7 +150,7 @@ export function ProjectHub({
       setCreatePasteText("");
       setCreateSourceMode("blank");
       await onRefresh();
-      onOpenProject(createdId);
+      onOpenProject(createdId, "writer");
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -556,7 +556,7 @@ export function ProjectHub({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <form
             onSubmit={handleCreate}
-            className="w-full max-w-xl rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl"
           >
             <h2 className="text-[var(--text-xl)] font-bold">{t("hub.newProject")}</h2>
             <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">

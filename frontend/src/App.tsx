@@ -231,11 +231,15 @@ export function App() {
     [],
   );
 
-  async function openProject(id: number) {
+  async function openProject(id: number, initialTab: "scriptation" | "writer" = "scriptation") {
     setActiveProjectId(id);
-    setActiveTab("scriptation");
+    setActiveTab(initialTab);
     await loadProjectWorkspace(id);
   }
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [activeTab]);
 
   function toggleLanguage() {
     const next = i18n.language === "ta" ? "en" : "ta";
@@ -716,7 +720,7 @@ export function App() {
             ) : (
               <ProjectHub
                 projects={projects}
-                onOpenProject={openProject}
+                onOpenProject={(id, tab) => void openProject(id, tab)}
                 onRefresh={refreshHub}
                 onSetLock={onSetLock}
                 externalHubTool={hubTool}

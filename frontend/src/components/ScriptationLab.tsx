@@ -28,11 +28,22 @@ import { REVISION_COLOR_HEX } from "../lib/optics";
 import type {
   AnnotationItem,
   AnnotationLayer,
+  BreakdownElement,
   CharacterItem,
   SceneItem,
   ScreenplayVersion,
   ShotCard,
 } from "../lib/types";
+
+const FOLIO_TAG_PALETTE: Array<{ category: string; color: string }> = [
+  { category: "Props", color: "#eab308" },
+  { category: "Wardrobe", color: "#f472b6" },
+  { category: "VFX / Rain / Weather", color: "#38bdf8" },
+  { category: "Vehicles", color: "#f59e0b" },
+  { category: "Sound / Music", color: "#34d399" },
+  { category: "Stunts / Action", color: "#ef4444" },
+  { category: "Cast", color: "#a855f7" },
+];
 import { FacingPageStudio } from "./FacingPageStudio";
 import { AnnotationDock } from "./scriptation/AnnotationDock";
 import { PageManagerModal, ScriptationSettingsModal } from "./scriptation/ScriptationModals";
@@ -129,9 +140,14 @@ export function ScriptationLab({
   const [voiceRate, setVoiceRate] = useState<0.85 | 1.0 | 1.25>(1.0);
   const [facingDrawerOpen, setFacingDrawerOpen] = useState(true);
 
+  const [folioTags, setFolioTags] = useState<BreakdownElement[]>([]);
+  const [selectedScriptPhrase, setSelectedScriptPhrase] = useState("");
+  const [tagStatus, setTagStatus] = useState("");
+
   useEffect(() => {
     setPdfMode(Boolean(version.pdf_path));
     setPdfPage(1);
+    api.listBreakdown(version.id).then(setFolioTags).catch(() => {});
   }, [version.id, version.pdf_path]);
   const [actorBarOpen, setActorBarOpen] = useState(false);
   const [highlightChar, setHighlightChar] = useState("");
@@ -959,7 +975,91 @@ export function ScriptationLab({
       )}
 
       {/* CENTER STAGE: Single Script Sheet or Two-Page Book Spread */}
-      <div className="mx-auto mt-4 max-w-7xl px-4">
+      <div
+        className="mx-auto mt-4 max-w-7xl px-4"
+        onMouseUp={() => {
+          const sel = window.getSelection()?.toString().trim() ?? "";
+          if (sel.length >= 2 && sel.length <= 60) {
+            setSelectedScriptPhrase(sel);
+            setTagStatus("");
+          }
+        }}
+      >
+        {activeScene && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
+            {selectedScriptPhrase ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[var(--text-primary)]">
+                  Highlight <strong className="text-[var(--accent-gold)]">&ldquo;{selectedScriptPhrase}&rdquo;</strong> → Tag to Sc {activeScene.scene_number}:
+                </span>
+                {FOLIO_TAG_PALETTE.map((item) => (
+                  <button
+                    key={item.category}
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const created = await api.addBreakdown({
+                          version_id: version.id,
+                          scene_id: activeScene.id,
+                          category: item.category,
+                          name: selectedScriptPhrase,
+                          notes: "Highlighted in Folio",
+                          color_hex: item.color,
+                        });
+                        setFolioTags((prev) => [...prev, created]);
+                        setTagStatus(`Added "${selectedScriptPhrase}" to ${item.category}`);
+                        setSelectedScriptPhrase("");
+                        triggerReaction("celebrate", `Tagged "${created.name}" to ${item.category}!`, 2200);
+                      } catch (e) {
+                        setErr((e as Error).message);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition hover:brightness-110"
+                    style={{
+                      borderColor: `${item.color}66`,
+                      backgroundColor: `${item.color}20`,
+                      color: item.color,
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: item.color }} />
+                    {item.category.split(" / ")[0]}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setSelectedScriptPhrase("")}
+                  className="px-1.5 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  Clear
+                </button>
+              </div>
+            ) : (
+              <span className="text-[11px] text-[var(--text-muted)]">
+                <strong className="text-[var(--accent-teal)]">Crew Tagging:</strong> Select any word on the page to color-tag it straight into Scene {activeScene.scene_number}&apos;s Props / Crew list.
+                {tagStatus && <span className="ml-2 font-semibold text-[var(--accent-gold)]">✓ {tagStatus}</span>}
+              </span>
+            )}
+            <div className="flex flex-wrap items-center gap-1">
+              {folioTags
+                .filter((t) => t.scene_id === activeScene.id)
+                .slice(0, 6)
+                .map((tag) => (
+                  <span
+                    key={tag.id}
+                    className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                    style={{
+                      borderColor: `${tag.color_hex}66`,
+                      backgroundColor: `${tag.color_hex}20`,
+                      color: tag.color_hex,
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tag.color_hex }} />
+                    {tag.name}
+                  </span>
+                ))}
+            </div>
+          </div>
+        )}
         {activeScene ? (
           pageMode === "spread" ? (
             <div className="space-y-2">
