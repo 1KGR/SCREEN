@@ -15,6 +15,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PenLine,
+  Printer,
   Sparkles,
   Sun,
   Unlock,
@@ -43,6 +44,7 @@ import type { KinoIssue } from "./components/KinoAiTab";
 import { DrScreenplayPetDock, usePetReaction } from "./components/DrScreenplayPetDock";
 import { PhoneMonitorView } from "./components/PhoneMonitorView";
 import { StudioCommandPalette } from "./components/StudioCommandPalette";
+import { VaultBindExportModal } from "./components/VaultBindExportModal";
 
 const ScriptationLab = lazy(() => import("./components/ScriptationLab").then((m) => ({ default: m.ScriptationLab })));
 const SlateMarksStudio = lazy(() => import("./components/SlateMarksStudio").then((m) => ({ default: m.SlateMarksStudio })));
@@ -90,6 +92,7 @@ export function App() {
   const [aiTestMsg, setAiTestMsg] = useState("");
   const [aiKeyModal, setAiKeyModal] = useState(false);
   const [slateMarksOpen, setSlateMarksOpen] = useState(false);
+  const [vaultBindOpen, setVaultBindOpen] = useState(false);
   const [aiModalTab, setAiModalTab] = useState<"mode" | "style" | "rules">("mode");
   const [showAdvancedAi, setShowAdvancedAi] = useState(false);
   const [memGenres, setMemGenres] = useState("Thriller, Drama");
@@ -453,15 +456,28 @@ export function App() {
                     );
                   })}
                   {group === "WRITE" && (
-                    <button
-                      type="button"
-                      title="SlateMarks Studio (FirstTake & VaultBind)"
-                      onClick={() => setSlateMarksOpen(true)}
-                      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-[var(--accent-teal)] transition hover:bg-[var(--bg-pill)]/60"
-                    >
-                      <Sparkles className="h-4 w-4 shrink-0" />
-                      {railExpanded && <span className="truncate">SlateMarks</span>}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        title="SlateMarks Studio (FirstTake & VaultBind)"
+                        onClick={() => setSlateMarksOpen(true)}
+                        className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-[var(--accent-teal)] transition hover:bg-[var(--bg-pill)]/60"
+                      >
+                        <Sparkles className="h-4 w-4 shrink-0" />
+                        {railExpanded && <span className="truncate">SlateMarks</span>}
+                      </button>
+                      {activeProjectId && versionDetail && (
+                        <button
+                          type="button"
+                          title="Export 6-Part Bound Script PDF (VaultBind)"
+                          onClick={() => setVaultBindOpen(true)}
+                          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-[var(--accent-gold)] transition hover:bg-[var(--bg-pill)]/60"
+                        >
+                          <Printer className="h-4 w-4 shrink-0" />
+                          {railExpanded && <span className="truncate">Bound Script PDF</span>}
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               ))}
@@ -1327,6 +1343,9 @@ export function App() {
           { id: "folio", label: "Open Folio & SlateMarks Pro", group: "Write & Markup", run: () => setActiveTab("scriptation") },
           { id: "ledger", label: "Open DraftLedger (Revisions & Diff-Transfer)", group: "Write & Markup", run: () => setActiveTab("versions") },
           { id: "slatemarks", label: "Open SlateMarks Studio & VaultBind", group: "Export", run: () => setSlateMarksOpen(true) },
+          ...(activeProjectId && versionDetail
+            ? [{ id: "vaultbind-modal", label: "Compile 6-Part Bound Script PDF (Nolan Red / Watermark)", group: "Export" as const, run: () => setVaultBindOpen(true) }]
+            : []),
           { id: "pulse", label: "Open StoryPulse & Story Forge", group: "Production", run: () => setActiveTab("proofscript") },
           { id: "bible", label: "Open WorldBook & Continuity Matrix", group: "Production", run: () => setActiveTab("bible") },
           { id: "optics", label: "Open OpticStage 3D & MarkStage", group: "Production", run: () => setActiveTab("optics3d") },
@@ -1346,6 +1365,9 @@ export function App() {
           { id: "pulse", label: "Open StoryPulse & Story Forge", group: "ANALYZE", onRun: () => setActiveTab("proofscript") },
           { id: "bible", label: "Open WorldBook", group: "ANALYZE", onRun: () => setActiveTab("bible") },
           { id: "slatemarks", label: "Open SlateMarks Studio (FirstTake & VaultBind)", group: "WRITE", onRun: () => setSlateMarksOpen(true) },
+          ...(activeProjectId && versionDetail
+            ? [{ id: "vaultbind-modal", label: "Compile 6-Part Bound Script PDF (VaultBind)", group: "WRITE", onRun: () => setVaultBindOpen(true) }]
+            : []),
           { id: "reports", label: "Open Report File", group: "ANALYZE", onRun: () => setActiveTab("reports") },
           { id: "optics", label: "Open OpticStage 3D", group: "DIRECT", onRun: () => setActiveTab("optics3d") },
           { id: "shots", label: "Open ShotDeck & Kit", group: "DIRECT", onRun: () => setActiveTab("shotlist") },
@@ -1355,6 +1377,29 @@ export function App() {
           { id: "llm", label: "Open AI / LLM Engine Settings", group: "AI", onRun: () => setAiKeyModal(true) },
         ]}
       />
+
+      {activeProjectId && versionDetail && (
+        <VaultBindExportModal
+          open={vaultBindOpen}
+          onClose={() => setVaultBindOpen(false)}
+          title={activeProject?.title ?? "UNTITLED"}
+          writer={activeProject?.director ?? "Director"}
+          director={activeProject?.director ?? "Director"}
+          logline={activeProject?.logline ?? ""}
+          blocks={(() => {
+            let scNo = 0;
+            return parseFountainToBlocks(liveDraftText || versionDetail.version.raw_text || "").map((b, i) => {
+              if (b.type === "slugline") scNo += 1;
+              return {
+                id: `vb-${i}`,
+                kind: b.type,
+                text: b.text,
+                sceneNumber: String(Math.max(1, scNo)),
+              };
+            });
+          })()}
+        />
+      )}
 
       {/* Floating Draggable 3D Cinema Pet Companion (Visible in Hub & Studio) */}
       <DrScreenplayPetDock
