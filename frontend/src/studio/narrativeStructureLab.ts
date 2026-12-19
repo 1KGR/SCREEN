@@ -75,17 +75,22 @@ export function extractSceneUnits(blocks: DraftBlock[]): ParsedSceneUnit[] {
     });
   };
 
+  const hasAnySlugline = blocks.some((b) => b.kind === "slugline");
+
   for (const b of blocks) {
-    if (b.kind === "slugline" && current.length > 0) {
-      flush();
-      current = [];
+    if (b.kind === "slugline") {
+      if (current.length > 0 && current.some((x) => x.kind === "slugline")) {
+        flush();
+      }
+      current = [b];
       currentNo = b.sceneNumber || String(units.length + 1);
-    } else if (b.kind === "slugline") {
-      currentNo = b.sceneNumber || "1";
+      continue;
     }
-    current.push(b);
+    if (!hasAnySlugline || current.some((x) => x.kind === "slugline")) {
+      current.push(b);
+    }
   }
-  flush();
+  if (current.length > 0) flush();
 
   return units;
 }

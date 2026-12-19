@@ -225,10 +225,30 @@ export function parseFountainToBlocks(fountainText: string): ScreenplayBlock[] {
       continue;
     }
 
-    if (/^(INT\.?|EXT\.?|I\/E\.?)\b/i.test(trimmed) || /^\.[^.\s]/.test(trimmed)) {
+    const isSceneHeader =
+      /^(INT\.?|EXT\.?|I\/E\.?)\b/i.test(trimmed) ||
+      /^\.[^.\s]/.test(trimmed) ||
+      /^(?:SC(?:ENE)?\s*#?\s*\d+\b[\s.:-]*|காட்சி\s*\d+\b[\s.:-]*)/i.test(trimmed) ||
+      /^\d{1,3}[\s.)\-]+(?:INT\.?|EXT\.?|I\/E\.?)\b/i.test(trimmed);
+
+    if (isSceneHeader) {
       const cleanSlug = trimmed.replace(/^\./, "").toUpperCase();
       blocks.push({ type: "slugline", text: cleanSlug });
       expectDialogueNext = false;
+      continue;
+    }
+
+    // Inline treatment dialogue ("Name: spoken line")
+    const inlineDial = trimmed.match(/^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\u0B80-\u0BFF\s.']{1,23}):\s+(.+)$/);
+    if (
+      inlineDial &&
+      !/^(TITLE|LOGLINE|SYNOPSIS|AUTHOR|NOTE|SCENE|SC\s*\d*|MATCH\s*CUT|CUT\s*TO|FADE|DAY|NIGHT|HTTP|HTTPS)$/i.test(
+        inlineDial[1].trim(),
+      )
+    ) {
+      blocks.push({ type: "character", text: inlineDial[1].trim().toUpperCase() });
+      blocks.push({ type: "dialogue", text: inlineDial[2].trim() });
+      expectDialogueNext = true;
       continue;
     }
 

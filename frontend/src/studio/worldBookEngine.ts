@@ -22,11 +22,11 @@ export interface ContinuityRow {
 
 // Strict filter so sluglines, transitions, or scene headers NEVER leak into WorldBook
 const NON_CHARACTER_RX =
-  /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\b|NIGHT\b|MORNING\b|EVENING\b|MONTAGE|FLASHBACK|CUT TO|FADE IN|FADE OUT|SMASH CUT|MATCH CUT|TITLE CARD|SUPER:|INTERCUT)/i;
+  /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\b|NIGHT\b|MORNING\b|EVENING\b|MONTAGE|FLASHBACK|CUT TO|FADE IN|FADE OUT|SMASH CUT|MATCH CUT|TITLE\b|LOGLINE\b|SYNOPSIS\b|AUTHOR\b|NOTE\b|SUPER:|INTERCUT)/i;
 
 function normalizeCharName(raw: string): string | null {
   const cleaned = raw
-    .replace(/\s*\((V\.O\.|O\.S\.|CONT'D|FILTERED|ON PHONE)\)\s*/gi, "")
+    .replace(/\s*\((?:V\.O\.|O\.S\.|CONT'D|FILTERED|ON PHONE|\d{1,3}(?:\s*YRS?)?)\)\s*/gi, "")
     .replace(/[:\-–]+$/, "")
     .trim()
     .toUpperCase();
@@ -73,6 +73,25 @@ export function buildWorldBookCharacters(blocks: DraftBlock[]): CharacterProfile
         if (!entry.sampleLine) entry.sampleLine = nextBlock.text.slice(0, 90);
       }
       map.set(name, entry);
+      continue;
+    }
+
+    if (b.kind === "action") {
+      const inline = b.text.match(/^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\u0B80-\u0BFF\s.']{1,23}):\s+(.+)$/);
+      if (inline) {
+        const name = normalizeCharName(inline[1]);
+        if (name) {
+          const entry = map.get(name) ?? {
+            dialogueCount: 0,
+            scenes: new Set<string>(),
+            sampleLine: "",
+          };
+          entry.scenes.add(currentScene);
+          entry.dialogueCount += 1;
+          if (!entry.sampleLine) entry.sampleLine = inline[2].trim().slice(0, 90);
+          map.set(name, entry);
+        }
+      }
     }
   }
 
