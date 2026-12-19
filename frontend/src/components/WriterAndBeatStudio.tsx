@@ -162,7 +162,13 @@ export function WriterAndBeatStudio({
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<string | null>(null);
   const [guidedCoachOpen, setGuidedCoachOpen] = useState(() => version.raw_text.trim().split(/\s+/).length < 80);
   const [atmosphereMode, setAtmosphereMode] = useState<SceneMood>("auto");
-  const [editorMode, setEditorMode] = useState<"blocks" | "beginner" | "raw">("blocks");
+  const [editorMode, setEditorMode] = useState<"blocks" | "beginner" | "raw">(() => {
+    if (typeof window !== "undefined" && window.localStorage.getItem("dr_screenplay_editor_mode") === "beginner") {
+      window.localStorage.removeItem("dr_screenplay_editor_mode");
+      return "beginner";
+    }
+    return "blocks";
+  });
   const [beginnerMode, setBeginnerMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem("dr_screenplay_beginner_mode") === "1";

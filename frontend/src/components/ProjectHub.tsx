@@ -8,6 +8,7 @@ import { StoryLabAndVerifyModal, type HubToolTab } from "./StoryLabAndVerifyModa
 import { parseRawTreatment, type TreatmentParseResult } from "../utils/treatmentParser";
 import { DirectorFrameHero } from "./DirectorFrameHero";
 import { HeroLanding } from "./HeroLanding";
+import { blocksToFountain } from "../cinema/cinemaStudioEngine";
 
 interface Props {
   projects: ProjectSummary[];
@@ -256,6 +257,36 @@ export function ProjectHub({
       <HeroLanding
         logoSrc="/logo-dark.png"
         onReplayIntro={() => setShowCinemaIntro(true)}
+        onCompleteWizard={async (res) => {
+          setBusy(true);
+          setError("");
+          try {
+            const langCode =
+              res.language === "Tamil" ? "ta" : res.language === "Tanglish" ? "tanglish" : "en";
+            const fountain = blocksToFountain(
+              res.blocks.map((b) => ({ type: b.kind, text: b.text })),
+            );
+            const created = await api.createProject({
+              title: res.title,
+              director: "Writer",
+              logline: res.logline,
+              language: langCode,
+              cinema_style: res.genre,
+              initial_screenplay: fountain,
+            });
+            if (typeof window !== "undefined") {
+              window.localStorage.setItem("dr_screenplay_editor_mode", "beginner");
+              window.sessionStorage.setItem("dr_screenplay_landing_seen", "1");
+            }
+            setShowHeroLanding(false);
+            await onRefresh();
+            onOpenProject(created.id, "writer");
+          } catch (err) {
+            setError((err as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
         onStartGuided={() => {
           if (typeof window !== "undefined") {
             window.sessionStorage.setItem("dr_screenplay_landing_seen", "1");

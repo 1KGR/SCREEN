@@ -1,9 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { IdeaToScriptWizard, type WizardOutput } from "./IdeaToScriptWizard";
 
 interface HeroLandingProps {
   logoSrc?: string;
   onStartGuided?: () => void;
+  onCompleteWizard?: (result: WizardOutput) => void | Promise<void>;
   onStartBlank?: () => void;
   onReplayIntro?: () => void;
 }
@@ -11,9 +13,11 @@ interface HeroLandingProps {
 export const HeroLanding: React.FC<HeroLandingProps> = ({
   logoSrc = "/logo-dark.png",
   onStartGuided,
+  onCompleteWizard,
   onStartBlank,
   onReplayIntro,
 }) => {
+  const [wizardOpen, setWizardOpen] = useState(false);
   return (
     <div className="fixed inset-0 z-40 flex min-h-screen flex-col justify-between overflow-y-auto bg-[#06080B] text-[#F2EFE9] selection:bg-[#E5A93B] selection:text-[#06080B]">
       {/* Minimal Top Navigation */}
@@ -81,7 +85,13 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
         <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row">
           <button
             type="button"
-            onClick={onStartGuided}
+            onClick={() => {
+              if (onCompleteWizard) {
+                setWizardOpen(true);
+              } else {
+                onStartGuided?.();
+              }
+            }}
             className="inline-flex items-center gap-2.5 rounded-md bg-[#F2EFE9] px-6 py-3 text-sm font-medium text-[#06080B] transition hover:bg-[#E5A93B]"
           >
             Start With an Idea
@@ -119,6 +129,16 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
           </p>
         </div>
       </footer>
+
+      {wizardOpen && (
+        <IdeaToScriptWizard
+          onCancel={() => setWizardOpen(false)}
+          onComplete={(res) => {
+            setWizardOpen(false);
+            void onCompleteWizard?.(res);
+          }}
+        />
+      )}
     </div>
   );
 };
