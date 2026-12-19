@@ -41,7 +41,10 @@ import { SmartBlockScreenplayEditor } from "./SmartBlockScreenplayEditor";
 import { BeginnerHighlightEditor } from "./BeginnerHighlightEditor";
 import { ShotDeckStripboard } from "./ShotDeckStripboard";
 import { ShootBudgetEstimator } from "./ShootBudgetEstimator";
-import { parseFountainToBlocks } from "../cinema/cinemaStudioEngine";
+import { StructureLabTab } from "./StructureLabTab";
+import { GuidedDraftStudio } from "./GuidedDraftStudio";
+import { blocksToFountain, parseFountainToBlocks } from "../cinema/cinemaStudioEngine";
+import type { DraftBlock } from "../studio/scriptCraftEngine";
 import { scanCrewElements, type ScriptBlockItem } from "../studio/slateMarksEngine";
 import { buildAutoStripboard } from "../studio/stripboardEngine";
 import { WritingGamificationHud } from "./WritingGamificationHud";
@@ -2073,7 +2076,35 @@ export function WriterAndBeatStudio({
 
       {/* 2B. INTERACTIVE CRAFT & STRUCTURE LAB (Story vs Scene vs Structure vs Screenplay + AI Arena) */}
       {subTab === "craft" && (
-        <CraftAndStructureLab
+        <div className="space-y-6">
+          {(() => {
+            let scNo = 0;
+            const draftBlocks: DraftBlock[] = parseFountainToBlocks(scriptText).map((b, i) => {
+              if (b.type === "slugline") scNo += 1;
+              return {
+                id: `sc-${i}`,
+                kind: b.type,
+                text: b.text,
+                sceneNumber: String(Math.max(1, scNo)),
+              };
+            });
+            return (
+              <StructureLabTab
+                blocks={draftBlocks}
+                onApplyOrder={(reordered, structureName) => {
+                  setAiUndoSnapshot(scriptText);
+                  setScriptText(
+                    blocksToFountain(
+                      reordered.map((b) => ({ type: b.kind, text: b.text })),
+                    ),
+                  );
+                  setStatusMsg(`Applied "${structureName}" scene order to DraftRoom (Undo available).`);
+                }}
+              />
+            );
+          })()}
+          <GuidedDraftStudio />
+          <CraftAndStructureLab
           projectId={projectId}
           scriptText={scriptText}
           geminiKey={geminiKey}
@@ -2089,6 +2120,7 @@ export function WriterAndBeatStudio({
             setStatusMsg(`Adopted ${fwName} — click Generate Beats to map your scenes!`);
           }}
         />
+        </div>
       )}
 
       {/* 3. STUDIOBINDER-STYLE ELEMENT BREAKDOWN & STRIPBOARD */}
