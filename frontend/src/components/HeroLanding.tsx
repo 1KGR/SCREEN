@@ -71,8 +71,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
         </p>
 
         <h1
-          style={{ fontFamily: '"Fraunces", Georgia, serif' }}
-          className="max-w-2xl text-4xl font-normal leading-[1.12] tracking-tight text-[#F2EFE9] sm:text-6xl"
+          className="font-hero-headline max-w-2xl text-4xl tracking-tight text-[#F2EFE9] sm:text-6xl"
         >
           Turn a raw story idea into a shooting script.
         </h1>

@@ -315,7 +315,7 @@ export function ProjectHub({
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--accent-gold)]">
               Dr.Screenplay · Cinema Writing Studio
             </p>
-            <h2 className="font-cinema mt-2 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+            <h2 className="font-hero-headline mt-2 text-2xl text-[var(--text-primary)] sm:text-3xl">
               Start with an idea. Leave with a shooting script.
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
