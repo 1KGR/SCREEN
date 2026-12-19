@@ -38,6 +38,7 @@ import { CraftAndStructureLab } from "./CraftAndStructureLab";
 import { GuidedScriptCoach } from "./GuidedScriptCoach";
 import { AtmospherePill, SceneAtmosphereStage, type SceneMood } from "./SceneAtmosphereStage";
 import { SmartBlockScreenplayEditor } from "./SmartBlockScreenplayEditor";
+import { BeginnerHighlightEditor } from "./BeginnerHighlightEditor";
 import { WritingGamificationHud } from "./WritingGamificationHud";
 import { ScreenplayAcademyModal } from "./ScreenplayAcademyModal";
 import { playTypewriterTick } from "../lib/cinemaSfx";
@@ -161,7 +162,7 @@ export function WriterAndBeatStudio({
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<string | null>(null);
   const [guidedCoachOpen, setGuidedCoachOpen] = useState(() => version.raw_text.trim().split(/\s+/).length < 80);
   const [atmosphereMode, setAtmosphereMode] = useState<SceneMood>("auto");
-  const [editorMode, setEditorMode] = useState<"blocks" | "raw">("blocks");
+  const [editorMode, setEditorMode] = useState<"blocks" | "beginner" | "raw">("blocks");
   const [beginnerMode, setBeginnerMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem("dr_screenplay_beginner_mode") === "1";
@@ -1539,6 +1540,17 @@ export function WriterAndBeatStudio({
                   </button>
                   <button
                     type="button"
+                    onClick={() => setEditorMode("beginner")}
+                    className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                      editorMode === "beginner"
+                        ? "bg-[var(--accent-teal)] text-[#06080B]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    Beginner + Crew
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setEditorMode("raw")}
                     className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
                       editorMode === "raw"
@@ -1550,7 +1562,36 @@ export function WriterAndBeatStudio({
                   </button>
                 </div>
 
-                {editorMode === "blocks" ? (
+                {editorMode === "beginner" ? (
+                  <BeginnerHighlightEditor
+                    value={scriptText}
+                    onChange={(next) => setScriptText(next)}
+                    breakdownTags={elements}
+                    disabled={onSetLock}
+                    onTagWord={async (word, category, colorHex, sceneIndex) => {
+                      const targetSceneId = scenes[sceneIndex]?.id ?? scenes[0]?.id;
+                      if (!targetSceneId) {
+                        setStatusMsg(`Save draft once to create Scene 1 before tagging "${word}".`);
+                        return;
+                      }
+                      const created = await api.addBreakdown({
+                        version_id: version.id,
+                        scene_id: targetSceneId,
+                        category,
+                        name: word,
+                        notes: "Highlighted in Beginner Mode",
+                        color_hex: colorHex,
+                      });
+                      setElements((prev) => [...prev, created]);
+                      setStatusMsg(`Tagged "${word}" → ${category} (added to Crew Breakdown).`);
+                      triggerReaction("celebrate", `Tagged "${word}" to ${category}!`, 2200);
+                    }}
+                    onRemoveTag={async (tagId) => {
+                      await api.deleteBreakdown(tagId);
+                      setElements((prev) => prev.filter((x) => x.id !== tagId));
+                    }}
+                  />
+                ) : editorMode === "blocks" ? (
                   <SmartBlockScreenplayEditor
                     value={scriptText}
                     onChange={(next) => setScriptText(next)}
