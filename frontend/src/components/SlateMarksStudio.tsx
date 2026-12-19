@@ -9,7 +9,8 @@ import {
 import { loadWriterMemory, runCelluloidVerdict } from '../studio/pulseArcEngine';
 import { buildWorldBookCharacters, type CharacterProfile } from '../studio/worldBookEngine';
 import { downloadTextFile, exportToFdxXml, exportToFountain } from '../studio/fountainFdxCodec';
-import type { DraftBlock } from '../studio/scriptCraftEngine';
+import { createHistory, type DraftBlock } from '../studio/scriptCraftEngine';
+import { downloadProjectBackup } from '../studio/studioImportBackup';
 import { SlateMarksProWorkspace } from './SlateMarksProWorkspace';
 
 export const SlateMarksStudio: React.FC = () => {
@@ -233,6 +234,27 @@ export const SlateMarksStudio: React.FC = () => {
               className="rounded-lg border border-[#E5A93B]/50 bg-[#0C0F14] px-4 py-2 text-xs font-semibold text-[#E5A93B]"
             >
               Export .fdx
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const draftBlocks: DraftBlock[] = project.blocks.map((b) => ({
+                  id: b.id,
+                  kind: b.kind === 'slate-note' ? 'action' : b.kind,
+                  text: b.text,
+                  sceneNumber: b.sceneRef,
+                }));
+                downloadProjectBackup({
+                  id: `proj-${Date.now()}`,
+                  title: project.title,
+                  author: project.writer,
+                  updatedAt: Date.now(),
+                  history: createHistory(draftBlocks),
+                });
+              }}
+              className="rounded-lg border border-[#1E2530] bg-[#0C0F14] px-4 py-2 text-xs font-semibold text-[#F2EFE9]"
+            >
+              Backup .drsp.json
             </button>
           </div>
         </div>
