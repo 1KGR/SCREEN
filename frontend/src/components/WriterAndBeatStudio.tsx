@@ -9,6 +9,7 @@ import {
   FileDown,
   FilePlus2,
   FileText,
+  GraduationCap,
   HelpCircle,
   LayoutGrid,
   Maximize2,
@@ -38,6 +39,7 @@ import { GuidedScriptCoach } from "./GuidedScriptCoach";
 import { AtmospherePill, SceneAtmosphereStage, type SceneMood } from "./SceneAtmosphereStage";
 import { SmartBlockScreenplayEditor } from "./SmartBlockScreenplayEditor";
 import { WritingGamificationHud } from "./WritingGamificationHud";
+import { ScreenplayAcademyModal } from "./ScreenplayAcademyModal";
 import { playTypewriterTick } from "../lib/cinemaSfx";
 import { usePetReaction } from "./DrScreenplayPetDock";
 
@@ -160,6 +162,14 @@ export function WriterAndBeatStudio({
   const [guidedCoachOpen, setGuidedCoachOpen] = useState(() => version.raw_text.trim().split(/\s+/).length < 80);
   const [atmosphereMode, setAtmosphereMode] = useState<SceneMood>("auto");
   const [editorMode, setEditorMode] = useState<"blocks" | "raw">("blocks");
+  const [beginnerMode, setBeginnerMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("dr_screenplay_beginner_mode") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [academyOpen, setAcademyOpen] = useState(false);
   const [tableReading, setTableReading] = useState(false);
   const tableReadStopRef = useRef(false);
 
@@ -628,7 +638,9 @@ export function WriterAndBeatStudio({
               ["schedule", t("writer.tabSchedule"), CalendarDays],
               ["budget", "Shoot Budget", Wallet],
             ] as const
-          ).map(([id, label, Icon]) => (
+          )
+            .filter(([id]) => !beginnerMode || !["breakdown", "schedule", "budget"].includes(id))
+            .map(([id, label, Icon]) => (
             <button
               key={id}
               type="button"
@@ -658,6 +670,35 @@ export function WriterAndBeatStudio({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
+          <button
+            type="button"
+            onClick={() => {
+              const next = !beginnerMode;
+              setBeginnerMode(next);
+              if (next && ["breakdown", "schedule", "budget"].includes(subTab)) {
+                setSubTab("writer");
+              }
+              try {
+                localStorage.setItem("dr_screenplay_beginner_mode", next ? "1" : "0");
+              } catch { /* ignore */ }
+            }}
+            title="Beginner Mode hides heavy production crew tabs so new writers can focus cleanly"
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition ${
+              beginnerMode
+                ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:border-[var(--accent-gold)]"
+            }`}
+          >
+            {beginnerMode ? "🌱 Beginner Mode: ON" : "Beginner Mode"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setAcademyOpen(true)}
+            title="Open Interactive Film-School Practice Lessons"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent-gold)] hover:bg-[var(--accent-gold)]/20"
+          >
+            <GraduationCap className="h-3 w-3" /> Practice
+          </button>
           <span
             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
               autosaveState === "saving"
@@ -2332,6 +2373,7 @@ export function WriterAndBeatStudio({
         characters={characters}
         onClose={() => setBoundModalOpen(false)}
       />
+      <ScreenplayAcademyModal open={academyOpen} onClose={() => setAcademyOpen(false)} />
     </div>
   );
 }
