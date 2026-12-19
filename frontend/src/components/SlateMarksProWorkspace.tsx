@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   calculateSceneEighths,
   scanCrewElements,
@@ -7,6 +7,7 @@ import {
   type ScriptBlockItem,
   type SlateAnnotation,
 } from "../studio/slateMarksEngine";
+import { pushMonitorState } from "../studio/liveMonitorSync";
 
 const CAT_COLORS: Record<CrewCategory, string> = {
   PROP: "#E5A93B",
@@ -40,9 +41,27 @@ export const SlateMarksProWorkspace: React.FC = () => {
     "35mm low angle on Dharun. Backlight the rain with tungsten rim."
   );
   const [penColor, setPenColor] = useState("#E5A93B");
+  const [monitorCopied, setMonitorCopied] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
+
+  const syncToMonitor = useCallback(() => {
+    const sketchDataUrl = canvasRef.current?.toDataURL("image/png") ?? "";
+    void pushMonitorState({
+      projectTitle: "MANDAPAM",
+      draftLabel: "ON-SET LIVE",
+      updatedAt: Date.now(),
+      blocks,
+      annotations,
+      directorNotes,
+      sketchDataUrl,
+    });
+  }, [blocks, annotations, directorNotes]);
+
+  useEffect(() => {
+    syncToMonitor();
+  }, [syncToMonitor]);
 
   const eighths = useMemo(() => calculateSceneEighths(blocks), [blocks]);
   const characters = useMemo(
@@ -76,11 +95,13 @@ export const SlateMarksProWorkspace: React.FC = () => {
 
   const endDraw = () => {
     drawingRef.current = false;
+    syncToMonitor();
   };
 
   const clearSketch = () => {
     const c = canvasRef.current;
     c?.getContext("2d")?.clearRect(0, 0, c.width, c.height);
+    syncToMonitor();
   };
 
   const handleAutoScan = () => {
@@ -153,6 +174,20 @@ export const SlateMarksProWorkspace: React.FC = () => {
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            onClick={() => {
+              const url = `${window.location.origin}/?monitor=1`;
+              void navigator.clipboard?.writeText(url);
+              syncToMonitor();
+              setMonitorCopied(true);
+              window.setTimeout(() => setMonitorCopied(false), 2000);
+            }}
+            className="rounded-md border border-[#E5A93B]/50 bg-[#0C0F14] px-3 py-1.5 text-xs font-medium text-[#E5A93B] hover:bg-[#E5A93B]/15"
+          >
+            {monitorCopied ? "✓ Link Copied" : "Phone Monitor Link"}
+          </button>
 
           <button
             type="button"

@@ -41,6 +41,7 @@ import { AuthModal } from "./components/AuthModal";
 import { CommandPalette } from "./components/CommandPalette";
 import type { KinoIssue } from "./components/KinoAiTab";
 import { DrScreenplayPetDock, usePetReaction } from "./components/DrScreenplayPetDock";
+import { PhoneMonitorView } from "./components/PhoneMonitorView";
 
 const ScriptationLab = lazy(() => import("./components/ScriptationLab").then((m) => ({ default: m.ScriptationLab })));
 const SlateMarksStudio = lazy(() => import("./components/SlateMarksStudio").then((m) => ({ default: m.SlateMarksStudio })));
@@ -248,6 +249,10 @@ export function App() {
   }
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
+
+  if (typeof window !== "undefined" && window.location.search.includes("monitor=1")) {
+    return <PhoneMonitorView />;
+  }
 
   if (shareToken) {
     return (
