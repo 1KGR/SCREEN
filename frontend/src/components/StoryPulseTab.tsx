@@ -148,8 +148,8 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
             />
           )}
 
-          {svgCoords.map((c) => (
-            <g key={c.point.sceneNumber}>
+          {svgCoords.map((c, idx) => (
+            <g key={`${c.point.sceneNumber}-${idx}`}>
               <circle
                 cx={c.x}
                 cy={c.y}
@@ -172,7 +172,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
                 fontSize="10"
                 fontFamily="monospace"
               >
-                SC {c.point.sceneNumber}
+                SC {idx + 1}
               </text>
             </g>
           ))}

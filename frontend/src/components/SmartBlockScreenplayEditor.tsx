@@ -144,14 +144,21 @@ export function SmartBlockScreenplayEditor({
     setBlocks(parsed.length > 0 ? parsed : [{ type: "slugline", text: "" }]);
   }, [value]);
 
-  // Auto-size every textarea to fit wrapped lines neatly
+  // Auto-size textareas: resize all on zoom/external load, or just active block on typing
   useEffect(() => {
     Object.values(inputRefs.current).forEach((el) => {
       if (!el) return;
       el.style.height = "auto";
       el.style.height = `${el.scrollHeight}px`;
     });
-  }, [blocks, zoomPct]);
+  }, [zoomPct, blocks.length]);
+
+  useEffect(() => {
+    const el = inputRefs.current[activeIdx];
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [blocks, activeIdx]);
 
   function commit(nextBlocks: ScreenplayBlock[], focusIndex?: number) {
     setBlocks(nextBlocks);

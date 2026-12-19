@@ -268,7 +268,10 @@ export function WriterAndBeatStudio({
   const [tagCategory, setTagCategory] = useState("Props");
   const [tagName, setTagName] = useState("");
 
+  const lastLocalEditRef = useRef<string | null>(null);
+
   useEffect(() => {
+    if (version.raw_text === lastLocalEditRef.current) return;
     setScriptText(version.raw_text);
     try {
       const saved = localStorage.getItem(draftStorageKey);
@@ -285,6 +288,7 @@ export function WriterAndBeatStudio({
   const onLiveTextChangeRef = useRef(onLiveTextChange);
   onLiveTextChangeRef.current = onLiveTextChange;
   useEffect(() => {
+    lastLocalEditRef.current = scriptText;
     onLiveTextChangeRef.current?.(scriptText);
   }, [scriptText]);
 
@@ -1590,7 +1594,10 @@ export function WriterAndBeatStudio({
                 {editorMode === "beginner" ? (
                   <BeginnerHighlightEditor
                     value={scriptText}
-                    onChange={(next) => setScriptText(next)}
+                    onChange={(next) => {
+                      markTyping();
+                      setScriptText(next);
+                    }}
                     breakdownTags={elements}
                     disabled={onSetLock}
                     onTagWord={async (word, category, colorHex, sceneIndex) => {
@@ -1619,7 +1626,10 @@ export function WriterAndBeatStudio({
                 ) : editorMode === "blocks" ? (
                   <SmartBlockScreenplayEditor
                     value={scriptText}
-                    onChange={(next) => setScriptText(next)}
+                    onChange={(next) => {
+                      markTyping();
+                      setScriptText(next);
+                    }}
                     characters={characters.map((c) => c.name)}
                     locations={scenes.map((s) => s.location || "").filter(Boolean)}
                     zoomPct={zoomPct}

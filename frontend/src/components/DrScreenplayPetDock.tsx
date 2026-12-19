@@ -641,7 +641,7 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
       edgePadding: 16,
       elementSize: { width: 152, height: 164 },
       safeBottomOffset: 24,
-      initialEdge: "bottom-left",
+      initialEdge: "bottom-right",
     });
 
   useEffect(() => {
