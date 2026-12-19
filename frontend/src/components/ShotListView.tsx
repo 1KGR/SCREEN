@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Lock, Printer, Sparkles, Trash2 } from "lucide-react";
+import { Camera, Download, LayoutGrid, List, Lock, Printer, Sparkles, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
 import type { SceneItem, ShotCard } from "../lib/types";
 
@@ -17,6 +17,7 @@ export function ShotListView({ versionId, scenes, shots, onRefresh, onSetLock, i
   const { t } = useTranslation();
   const [aiSceneId, setAiSceneId] = useState<number>(scenes[0]?.id ?? 0);
   const [busy, setBusy] = useState(false);
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
 
   const gearSummary = useMemo(() => {
     const bodies = new Set<string>();
@@ -90,6 +91,22 @@ export function ShotListView({ versionId, scenes, shots, onRefresh, onSetLock, i
               </button>
             </>
           )}
+          <div className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              className={`inline-flex items-center gap-1 rounded px-2 py-1 font-medium ${viewMode === "cards" ? "bg-[var(--accent-gold)] text-[#0A0D12]" : "text-[var(--text-secondary)]"}`}
+            >
+              <LayoutGrid className="h-3 w-3" /> Storyboard
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={`inline-flex items-center gap-1 rounded px-2 py-1 font-medium ${viewMode === "table" ? "bg-[var(--accent-gold)] text-[#0A0D12]" : "text-[var(--text-secondary)]"}`}
+            >
+              <List className="h-3 w-3" /> Table
+            </button>
+          </div>
           <button
             type="button"
             onClick={exportCsv}
@@ -128,6 +145,67 @@ export function ShotListView({ versionId, scenes, shots, onRefresh, onSetLock, i
         </div>
       </div>
 
+      {viewMode === "cards" ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {shots.map((sh) => {
+            const sizeScale =
+              /CU|ECU|MCU/i.test(sh.shot_size) ? "scale-125" : /WS|ELS|WIDE/i.test(sh.shot_size) ? "scale-75" : "scale-100";
+            return (
+              <div
+                key={sh.id}
+                className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] transition hover:border-[var(--accent-gold)]"
+              >
+                {/* 16:9 Viewfinder Storyboard Frame */}
+                <div className="relative aspect-video bg-gradient-to-br from-[#0D131D] via-[#090C11] to-[#151821] p-3">
+                  {/* Rule of Thirds Grid */}
+                  <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-20">
+                    <div className="border-r border-b border-[var(--accent-gold)]" />
+                    <div className="border-r border-b border-[var(--accent-gold)]" />
+                    <div className="border-b border-[var(--accent-gold)]" />
+                    <div className="border-r border-b border-[var(--accent-gold)]" />
+                    <div className="border-r border-b border-[var(--accent-gold)]" />
+                    <div className="border-b border-[var(--accent-gold)]" />
+                  </div>
+                  {/* Framing Silhouette */}
+                  <div className={`flex h-full items-center justify-center ${sizeScale}`}>
+                    <div className="flex flex-col items-center gap-1 rounded-lg border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/10 px-4 py-2 text-center">
+                      <Camera className="h-4 w-4 text-[var(--accent-gold)]" />
+                      <span className="text-[10px] font-bold tracking-widest text-[var(--accent-gold)]">{sh.shot_size}</span>
+                    </div>
+                  </div>
+                  <span className="absolute left-2.5 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-gold)]">
+                    SC {sh.scene_number} · {sh.shot_number}
+                  </span>
+                  <span className="absolute right-2.5 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-teal)]">
+                    {sh.focal_length_mm}mm · f/{sh.aperture_f}
+                  </span>
+                  {sh.optics && (
+                    <span className="absolute bottom-2 left-2.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                      DoF: {sh.optics.near_limit_m}m–{sh.optics.far_limit_m ?? "∞"}m
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-1.5 p-3 text-xs">
+                  <div className="flex items-center justify-between font-semibold text-[var(--text-primary)]">
+                    <span>{sh.camera_body}</span>
+                    {!onSetLock && isCurrentVersion && !sh.scene_locked && (
+                      <button
+                        type="button"
+                        aria-label={`Delete shot ${sh.shot_number}`}
+                        onClick={() => api.deleteShot(sh.id).then(onRefresh)}
+                        className="text-[var(--text-muted)] hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <p className="line-clamp-2 text-[11px] text-[var(--text-secondary)]">{sh.description}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
       <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <table className="w-full text-left text-[var(--text-xs)] tabular-nums">
           <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)]">
@@ -172,6 +250,7 @@ export function ShotListView({ versionId, scenes, shots, onRefresh, onSetLock, i
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }

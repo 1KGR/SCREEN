@@ -438,6 +438,17 @@ export function App() {
                       </button>
                     );
                   })}
+                  {group === "WRITE" && (
+                    <button
+                      type="button"
+                      title="SlateMarks Studio (FirstTake & VaultBind)"
+                      onClick={() => setSlateMarksOpen(true)}
+                      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-[var(--accent-teal)] transition hover:bg-[var(--bg-pill)]/60"
+                    >
+                      <Sparkles className="h-4 w-4 shrink-0" />
+                      {railExpanded && <span className="truncate">SlateMarks</span>}
+                    </button>
+                  )}
                 </div>
               ))}
             </nav>

@@ -14,9 +14,11 @@ import {
   Maximize2,
   Minimize2,
   PenLine,
+  Play,
   Plus,
   Save,
   Sparkles,
+  Square,
   Tag,
   Trash2,
   Users,
@@ -158,6 +160,66 @@ export function WriterAndBeatStudio({
   const [guidedCoachOpen, setGuidedCoachOpen] = useState(() => version.raw_text.trim().split(/\s+/).length < 80);
   const [atmosphereMode, setAtmosphereMode] = useState<SceneMood>("auto");
   const [editorMode, setEditorMode] = useState<"blocks" | "raw">("blocks");
+  const [tableReading, setTableReading] = useState(false);
+  const tableReadStopRef = useRef(false);
+
+  function toggleTableReadAudio() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setStatusMsg("Browser speech synthesis is unavailable in this environment.");
+      return;
+    }
+    if (tableReading) {
+      tableReadStopRef.current = true;
+      window.speechSynthesis.cancel();
+      setTableReading(false);
+      setStatusMsg("Table-Read stopped.");
+      return;
+    }
+    const lines = scriptText
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#"))
+      .slice(0, 60);
+    if (lines.length === 0) return;
+
+    tableReadStopRef.current = false;
+    setTableReading(true);
+    window.speechSynthesis.cancel();
+
+    let idx = 0;
+    let currentSpeaker = "";
+    const speakNext = () => {
+      if (tableReadStopRef.current || idx >= lines.length) {
+        setTableReading(false);
+        return;
+      }
+      const line = lines[idx++];
+      const isCue = /^[A-Z][A-Z0-9\s.'()-]{1,28}$/.test(line) && !/^(INT\.|EXT\.|I\/E\.)/i.test(line);
+      if (isCue) {
+        currentSpeaker = line;
+        speakNext();
+        return;
+      }
+      const utt = new SpeechSynthesisUtterance(line);
+      // Vary pitch slightly per character so dialogue sounds distinct from narration
+      if (currentSpeaker) {
+        let hash = 0;
+        for (let c = 0; c < currentSpeaker.length; c++) hash += currentSpeaker.charCodeAt(c);
+        utt.pitch = 0.85 + (hash % 5) * 0.1;
+        utt.rate = 1.03;
+      } else {
+        utt.pitch = 0.95;
+        utt.rate = 1.0;
+      }
+      utt.onend = () => {
+        if (!line.trim()) currentSpeaker = "";
+        speakNext();
+      };
+      utt.onerror = () => setTableReading(false);
+      window.speechSynthesis.speak(utt);
+    };
+    speakNext();
+  }
   const [autosaveState, setAutosaveState] = useState<"saved" | "saving">("saved");
   const { triggerReaction } = usePetReaction();
   const [arenaGoal, setArenaGoal] = useState("Sharpen visual subtext and pacing without exposition");
@@ -612,6 +674,19 @@ export function WriterAndBeatStudio({
           >
             Table-Read: {Math.floor((metrics.words * 60) / 150 / 60)}m {Math.round(((metrics.words * 60) / 150) % 60)}s
           </span>
+          <button
+            type="button"
+            onClick={toggleTableReadAudio}
+            title="Play/Stop AI Voice Table-Read"
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+              tableReading
+                ? "border-[var(--accent-coral)] bg-[var(--accent-coral)]/15 text-[var(--accent-coral)]"
+                : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--accent-teal)] hover:border-[var(--accent-gold)]"
+            }`}
+          >
+            {tableReading ? <Square className="h-2.5 w-2.5" /> : <Play className="h-2.5 w-2.5" />}
+            {tableReading ? "Stop Audio" : "Play Table-Read"}
+          </button>
           <span>Action {metrics.actionPct}% / Dialogue {metrics.dialoguePct}%</span>
           <span
             title={
