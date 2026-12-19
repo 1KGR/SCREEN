@@ -11,6 +11,7 @@ import { buildWorldBookCharacters, type CharacterProfile } from '../studio/world
 import { downloadTextFile, exportToFdxXml, exportToFountain } from '../studio/fountainFdxCodec';
 import { createHistory, type DraftBlock } from '../studio/scriptCraftEngine';
 import { downloadProjectBackup } from '../studio/studioImportBackup';
+import { buildVaultBindHtml, type PaperStock } from '../studio/vaultBindEngine';
 import { SlateMarksProWorkspace } from './SlateMarksProWorkspace';
 
 export const SlateMarksStudio: React.FC = () => {
@@ -197,6 +198,45 @@ export const SlateMarksStudio: React.FC = () => {
               className="rounded-lg bg-[#E5A93B] px-4 py-2 text-xs font-semibold text-[#06080B]"
             >
               Open 6-Part VaultBind Print/PDF Preview
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const stockMap: Record<VaultPaperStock, PaperStock> = {
+                  'crimson-vault': 'nolan-red',
+                  'ivory-master': 'white',
+                  'cobalt-rev': 'blue',
+                  'rose-rev': 'pink',
+                  'ochre-rev': 'white',
+                  'sage-rev': 'white',
+                };
+                const draftBlocks: DraftBlock[] = project.blocks.map((b) => ({
+                  id: b.id,
+                  kind: b.kind === 'slate-note' ? 'action' : b.kind,
+                  text: b.text,
+                  sceneNumber: b.sceneRef,
+                }));
+                const html = buildVaultBindHtml({
+                  title: project.title,
+                  director: project.director,
+                  writer: project.writer,
+                  productionBanner: 'DR.SCREENPLAY STUDIO',
+                  logline: project.logline,
+                  synopsis: project.synopsis,
+                  treatmentSummary: project.treatmentBeats.map((t) => `SC ${t.sceneNo}: ${t.prose}`).join('\n\n'),
+                  blocks: draftBlocks,
+                  paperStock: stockMap[stock],
+                  watermarkRecipient: 'CONFIDENTIAL · UNIT COPY',
+                });
+                const w = window.open('', '_blank');
+                if (w) {
+                  w.document.write(html);
+                  w.document.close();
+                }
+              }}
+              className="rounded-lg border border-[#E5A93B]/60 bg-[#E5A93B]/15 px-4 py-2 text-xs font-semibold text-[#E5A93B]"
+            >
+              WGA Letter Print (Nolan Red / Watermark)
             </button>
             <button
               type="button"
