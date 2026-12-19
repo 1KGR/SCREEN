@@ -230,55 +230,129 @@ export function ProjectHub({
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
-      {/* Cinematic Director's Welcome Hero */}
-      <div className="pc-cinema-backdrop mb-7 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-amber)]/40 bg-amber-500/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-amber)]">
-              Cinema Pre-Production &amp; Story Intelligence
+      {/* Flagship Hero Landing Page Section */}
+      <div className="pc-cinema-backdrop relative mb-8 overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl sm:p-8">
+        <div className="grid items-center gap-7 lg:grid-cols-[1.25fr_0.95fr]">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[var(--accent-gold)]">
+              Dr.Screenplay OS · Beginner-Guided &amp; Director-Grade
             </span>
-            <h2 className="font-cinema mt-2 text-2xl font-bold leading-tight sm:text-3xl">
-              Write, Break Down &amp; Pitch Like a Working Director.
+            <h2 className="font-cinema mt-3 text-3xl font-bold leading-tight tracking-tight text-[var(--text-primary)] sm:text-4xl">
+              From First Idea to{" "}
+              <span className="text-[var(--accent-gold)]">Camera-Ready</span>{" "}
+              Bound Script.
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-              Turn raw stories (.txt, .docx, .pdf, .fdx) into Fountain screenplays, Save the Cat 15-beat decks, 20-section StoryPulse coverage, and 3D optical blocking — in English, Tamil &amp; 8 more Indian languages.
+            <p className="mt-2.5 max-w-xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+              Never written a screenplay? Start fresh with Kino&apos;s step-by-step Workshop, or drop in a raw story / 34-scene treatment (.txt, .pdf, .docx). Format Action vs. Dialogue visually, color-tag Props straight to crew lists, block lenses in 3D, and export Nolan Red Bound PDFs — in English, Tamil &amp; Tanglish.
             </p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={busy || onSetLock}
+                onClick={() => {
+                  setCreateSourceMode("blank");
+                  setFreshGuideMode("guided");
+                  setShowCreate(true);
+                }}
+                className="pc-btn-primary rounded-xl px-4 py-2.5 text-xs font-bold shadow-lg transition hover:brightness-110"
+              >
+                + Start Fresh (Kino Guided)
+              </button>
+              <button
+                type="button"
+                disabled={busy || onSetLock}
+                onClick={() => setShowAiStoryModal(true)}
+                className="rounded-xl border border-[var(--accent-teal)]/60 bg-[var(--accent-teal)]/15 px-4 py-2.5 text-xs font-bold text-[var(--accent-teal)] transition hover:bg-[var(--accent-teal)]/25"
+              >
+                Story → Full Script AI
+              </button>
+              <button
+                type="button"
+                disabled={busy || onSetLock}
+                onClick={handleSeedSample}
+                className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-gold)]"
+              >
+                Load Sample Feature
+              </button>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-4 text-[11px] text-[var(--text-muted)]">
+              <span>✓ Visual WGA Action &amp; Dialogue Blocks</span>
+              <span>✓ Scriptation Color Highlight → Prop List</span>
+              <span>✓ 6-Part Bound PDF &amp; .FDX</span>
+            </div>
           </div>
-          <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-3">
-            <button
-              type="button"
-              disabled={busy || onSetLock}
-              onClick={() => setShowAiStoryModal(true)}
-              className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-amber)]"
-            >
-              <span className="block text-[10px] font-bold uppercase text-[var(--accent-amber)]">1-Click Start</span>
-              <span className="text-xs font-semibold text-[var(--text-primary)]">Story → Full Script</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setHubTool("lab")}
-              className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-sky)]"
-            >
-              <span className="block text-[10px] font-bold uppercase text-[var(--accent-sky)]">Instant AI</span>
-              <span className="text-xs font-semibold text-[var(--text-primary)]">StoryLab 5 Tools</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setHubTool("showcase")}
-              className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-amber)]"
-            >
-              <span className="block text-[10px] font-bold uppercase text-[var(--accent-amber)]">Benchmark</span>
-              <span className="text-xs font-semibold text-[var(--text-primary)]">Midnight Convoy</span>
-            </button>
-            <a
-              href="/promo.html"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-teal)]"
-            >
-              <span className="block text-[10px] font-bold uppercase text-[var(--accent-teal)]">Odysseus × AI</span>
-              <span className="text-xs font-semibold text-[var(--text-primary)]">Promo Showcase ↗</span>
-            </a>
+
+          {/* Right: Tactile Mini Script & Studio Preview Card + Quick Launch */}
+          <div className="space-y-3">
+            <div className="relative rounded-xl border border-[var(--border-hairline)] bg-[#06080B] p-4 font-mono text-[11px] shadow-xl">
+              <span aria-hidden="true" className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-[var(--accent-gold)]" />
+              <span aria-hidden="true" className="pointer-events-none absolute right-2 top-2 h-3 w-3 border-r-2 border-t-2 border-[var(--accent-gold)]" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b-2 border-l-2 border-[var(--accent-gold)]" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-2 right-2 h-3 w-3 border-b-2 border-r-2 border-[var(--accent-gold)]" />
+
+              <div className="mb-2 flex items-center justify-between font-sans text-[10px]">
+                <span className="font-bold uppercase tracking-wider text-[var(--accent-gold)]">Live Visual WGA + Crew Tag</span>
+                <span className="rounded-full bg-[var(--accent-teal)]/15 px-2 py-0.5 text-[9px] font-semibold text-[var(--accent-teal)]">Beginner Friendly</span>
+              </div>
+              <div className="space-y-1.5 px-1">
+                <div className="border-l-2 border-[var(--accent-gold)] bg-[#10141B] px-2 py-1 font-bold text-[var(--accent-gold)]">
+                  1 INT. HARBOR PIER - NIGHT
+                </div>
+                <p className="text-[10px] leading-relaxed text-[#F2EFE9]">
+                  Rain lashes the dock. KATHIR grips a{" "}
+                  <span className="rounded bg-[#eab308]/25 px-1 font-semibold text-[#eab308]">
+                    brass pocket watch
+                  </span>{" "}
+                  near the{" "}
+                  <span className="rounded bg-[#38bdf8]/25 px-1 font-semibold text-[#38bdf8]">
+                    foggy lens flare
+                  </span>
+                  .
+                </p>
+                <div className="ml-[26%] pt-0.5 font-bold text-[#F2EFE9]">KATHIR</div>
+                <div className="ml-[14%] border-l-2 border-[var(--accent-teal)]/50 pl-2 text-[10px] text-[#F2EFE9]">
+                  We leave before the tide turns.
+                </div>
+                <div className="flex flex-wrap gap-1 pt-1 font-sans text-[9px]">
+                  <span className="rounded-full border border-[#eab308]/50 bg-[#eab308]/15 px-2 py-0.5 text-[#eab308]">
+                    ● brass pocket watch · Props
+                  </span>
+                  <span className="rounded-full border border-[#38bdf8]/50 bg-[#38bdf8]/15 px-2 py-0.5 text-[#38bdf8]">
+                    ● foggy lens flare · VFX
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setHubTool("lab")}
+                className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-sky)]"
+              >
+                <span className="block text-[9px] font-bold uppercase text-[var(--accent-sky)]">Instant AI</span>
+                <span className="text-[11px] font-semibold text-[var(--text-primary)]">StoryLab 5 Tools</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setHubTool("showcase")}
+                className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-amber)]"
+              >
+                <span className="block text-[9px] font-bold uppercase text-[var(--accent-amber)]">Benchmark</span>
+                <span className="text-[11px] font-semibold text-[var(--text-primary)]">Midnight Convoy</span>
+              </button>
+              <a
+                href="/promo.html"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-teal)]"
+              >
+                <span className="block text-[9px] font-bold uppercase text-[var(--accent-teal)]">Odysseus × AI</span>
+                <span className="text-[11px] font-semibold text-[var(--text-primary)]">Promo Showcase ↗</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>

@@ -8,6 +8,23 @@ import {
 } from "../cinema/cinemaStudioEngine";
 import { playTypewriterTick } from "../lib/cinemaSfx";
 
+interface BreakdownTagPill {
+  id?: number;
+  name: string;
+  category: string;
+  color_hex: string;
+}
+
+const HIGHLIGHT_TAG_PALETTE: Array<{ category: string; color: string }> = [
+  { category: "Props", color: "#eab308" },
+  { category: "Wardrobe", color: "#f472b6" },
+  { category: "VFX / Rain / Weather", color: "#38bdf8" },
+  { category: "Vehicles", color: "#f59e0b" },
+  { category: "Sound / Music", color: "#34d399" },
+  { category: "Stunts / Action", color: "#ef4444" },
+  { category: "Cast", color: "#a855f7" },
+];
+
 interface Props {
   value: string;
   onChange: (nextFountain: string) => void;
@@ -15,6 +32,8 @@ interface Props {
   locations: string[];
   zoomPct?: number;
   disabled?: boolean;
+  breakdownTags?: BreakdownTagPill[];
+  onTagSelection?: (text: string, category: string, colorHex: string, sceneIndex: number) => void;
   onSlashAiCommand?: (command: string, contextText: string, blockIndex: number) => Promise<string | null>;
 }
 
@@ -99,6 +118,8 @@ export function SmartBlockScreenplayEditor({
   locations,
   zoomPct = 100,
   disabled = false,
+  breakdownTags = [],
+  onTagSelection,
   onSlashAiCommand,
 }: Props) {
   const [blocks, setBlocks] = useState<ScreenplayBlock[]>(() => {
@@ -107,6 +128,11 @@ export function SmartBlockScreenplayEditor({
   });
   const [activeIdx, setActiveIdx] = useState<number>(0);
   const [slashBusy, setSlashBusy] = useState(false);
+  const [selectedHighlight, setSelectedHighlight] = useState<{
+    text: string;
+    blockIdx: number;
+    sceneIndex: number;
+  } | null>(null);
   const lastEmittedRef = useRef<string>(value);
   const inputRefs = useRef<Record<number, HTMLTextAreaElement | null>>({});
 
@@ -284,6 +310,56 @@ export function SmartBlockScreenplayEditor({
         </span>
       </div>
 
+      {/* Scriptation-Style Selection -> Color Highlight -> Auto Breakdown Bar */}
+      {onTagSelection && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-2.5 py-1.5 font-sans text-[11px]">
+          {selectedHighlight ? (
+            <>
+              <span className="text-[var(--text-primary)]">
+                Highlight <strong className="text-[var(--accent-gold)]">&ldquo;{selectedHighlight.text}&rdquo;</strong> → Tag to Breakdown:
+              </span>
+              <div className="flex flex-wrap items-center gap-1">
+                {HIGHLIGHT_TAG_PALETTE.map((item) => (
+                  <button
+                    key={item.category}
+                    type="button"
+                    onClick={() => {
+                      onTagSelection(
+                        selectedHighlight.text,
+                        item.category,
+                        item.color,
+                        selectedHighlight.sceneIndex,
+                      );
+                      setSelectedHighlight(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition hover:brightness-110"
+                    style={{
+                      borderColor: `${item.color}66`,
+                      backgroundColor: `${item.color}1f`,
+                      color: item.color,
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: item.color }} />
+                    {item.category.split(" / ")[0]}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setSelectedHighlight(null)}
+                  className="ml-1 rounded px-1.5 py-0.5 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  Clear
+                </button>
+              </div>
+            </>
+          ) : (
+            <span className="text-[10px] text-[var(--text-muted)]">
+              <strong className="text-[var(--accent-teal)]">Crew Tag Tip:</strong> Highlight any word (e.g. a prop, vehicle, or costume) to color-tag it straight into your <strong>SceneBreakdown</strong> list.
+            </span>
+          )}
+        </div>
+      )}
+
       {/* True Visual WGA Block Stream */}
       {blocks.map((block, idx) => {
         if (block.type === "slugline") {
@@ -303,6 +379,11 @@ export function SmartBlockScreenplayEditor({
         const isActive = activeIdx === idx;
         const isSlash = isActive && block.text.trim().startsWith("/");
 
+        const currentSceneIdx = Math.max(0, sceneCounter - 1);
+        const matchedTags = breakdownTags.filter(
+          (tag) => tag.name && block.text.toLowerCase().includes(tag.name.toLowerCase()),
+        );
+
         const layoutClass =
           block.type === "slugline"
             ? "mt-5 border-l-2 border-[var(--accent-gold)] bg-[var(--bg-pill)]/50 pl-3 pr-2 py-1.5 font-bold uppercase tracking-wide text-[var(--accent-gold)]"
@@ -311,17 +392,36 @@ export function SmartBlockScreenplayEditor({
               : block.type === "parenthetical"
                 ? "ml-[24%] mr-[22%] italic text-[var(--text-secondary)]"
                 : block.type === "dialogue"
-                  ? "ml-[14%] mr-[14%] text-[var(--text-primary)]"
+                  ? "ml-[14%] mr-[14%] border-l-2 border-[var(--accent-teal)]/35 pl-3 text-[var(--text-primary)]"
                   : block.type === "transition"
                     ? "mt-3 ml-[50%] text-right font-bold uppercase tracking-wide text-[var(--accent-teal)]"
                     : "text-[var(--text-primary)]";
 
+        function captureSelection(el: HTMLTextAreaElement) {
+          const start = el.selectionStart ?? 0;
+          const end = el.selectionEnd ?? 0;
+          if (end > start) {
+            const snippet = el.value.slice(start, end).trim();
+            if (snippet.length >= 2 && snippet.length <= 60) {
+              setSelectedHighlight({ text: snippet, blockIdx: idx, sceneIndex: currentSceneIdx });
+            }
+          }
+        }
+
         return (
           <div key={idx} className="group relative">
             {/* Scene Number Badge on Left Margin */}
-            {block.type === "slugline" && (
+            {block.type === "slugline" ? (
               <span className="pointer-events-none absolute -left-8 top-1.5 hidden w-6 text-right font-mono text-[10px] font-bold text-[var(--text-secondary)] sm:inline-block">
                 {sceneCounter}
+              </span>
+            ) : (
+              <span
+                className={`pointer-events-none absolute -left-10 top-1 hidden w-8 text-right font-sans text-[8px] font-bold uppercase tracking-wider transition sm:inline-block ${
+                  isActive ? "text-[var(--accent-gold)] opacity-90" : "text-[var(--text-muted)] opacity-0 group-hover:opacity-70"
+                }`}
+              >
+                {BLOCK_LABELS[block.type]}
               </span>
             )}
 
@@ -334,6 +434,8 @@ export function SmartBlockScreenplayEditor({
                 disabled={disabled}
                 value={block.text}
                 onFocus={() => setActiveIdx(idx)}
+                onMouseUp={(e) => captureSelection(e.currentTarget)}
+                onKeyUp={(e) => captureSelection(e.currentTarget)}
                 onChange={(e) => updateBlock(idx, { text: e.target.value })}
                 onKeyDown={(e) => handleKeyDown(e, idx)}
                 placeholder={BLOCK_PLACEHOLDERS[block.type]}
@@ -345,6 +447,26 @@ export function SmartBlockScreenplayEditor({
                 </span>
               )}
             </div>
+
+            {/* Inline Scriptation Color-Tagged Crew Pills */}
+            {matchedTags.length > 0 && (
+              <div className={`mt-1 flex flex-wrap gap-1 font-sans ${block.type === "dialogue" ? "ml-[14%]" : ""}`}>
+                {matchedTags.map((tag, tIdx) => (
+                  <span
+                    key={`${tag.name}-${tIdx}`}
+                    className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-semibold"
+                    style={{
+                      borderColor: `${tag.color_hex}66`,
+                      backgroundColor: `${tag.color_hex}20`,
+                      color: tag.color_hex,
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tag.color_hex }} />
+                    {tag.name} · {tag.category.split(" / ")[0]}
+                  </span>
+                ))}
+              </div>
+            )}
 
             {/* Live Action/Pacing Lint Pill */}
             {lint && (

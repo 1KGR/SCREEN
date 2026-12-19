@@ -1374,12 +1374,51 @@ export function WriterAndBeatStudio({
             )}
 
             {craftGuideOpen && (
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+              <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+                {/* Beginner Zero-to-FADE OUT 4-Step Guided Flow */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-teal)]">
+                    Beginner Journey (Start → End)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setSubTab("beats")}
+                      className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 font-semibold text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
+                    >
+                      1. Plan Beats
+                    </button>
+                    <span className="text-[var(--text-muted)]">→</span>
+                    <button
+                      type="button"
+                      onClick={() => setWizardOpen(true)}
+                      className="rounded-full border border-[var(--accent-gold)]/50 bg-[var(--accent-gold)]/10 px-2.5 py-0.5 font-semibold text-[var(--accent-gold)]"
+                    >
+                      2. Write Scene (Wizard)
+                    </button>
+                    <span className="text-[var(--text-muted)]">→</span>
+                    <button
+                      type="button"
+                      onClick={() => setSubTab("breakdown")}
+                      className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 font-semibold text-[var(--text-primary)] hover:border-[var(--accent-teal)]"
+                    >
+                      3. Tag Props &amp; Crew ({elements.length})
+                    </button>
+                    <span className="text-[var(--text-muted)]">→</span>
+                    <button
+                      type="button"
+                      onClick={() => setExportMenuOpen(true)}
+                      className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 font-semibold text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
+                    >
+                      4. Export Bound Script
+                    </button>
+                  </div>
+                </div>
                 <p className="font-semibold text-[var(--text-primary)]">{t("writer.craftGuideHint")}</p>
-                <div className="mt-1.5 grid gap-1.5 text-[11px] text-[var(--text-muted)] sm:grid-cols-3">
-                  <span><strong className="text-[var(--accent-amber)]">Scene Heading (Ctrl+1):</strong> Where &amp; when (`INT. ROOM - NIGHT`)</span>
-                  <span><strong className="text-[var(--accent-amber)]">Action (Ctrl+2):</strong> Only what camera &amp; mic can see/hear</span>
-                  <span><strong className="text-[var(--accent-amber)]">Dialogue (Ctrl+3/5):</strong> Subtext first — let props carry emotion</span>
+                <div className="grid gap-1.5 text-[11px] text-[var(--text-muted)] sm:grid-cols-3">
+                  <span><strong className="text-[var(--accent-amber)]">Scene Heading (Tab/Ctrl+1):</strong> Where &amp; when (`INT. ROOM - NIGHT`)</span>
+                  <span><strong className="text-[var(--accent-amber)]">Action (Full Width):</strong> Only what camera &amp; mic can see/hear</span>
+                  <span><strong className="text-[var(--accent-amber)]">Dialogue (Centered):</strong> Spoken lines — select any word to tag Props/Crew</span>
                 </div>
               </div>
             )}
@@ -1519,6 +1558,29 @@ export function WriterAndBeatStudio({
                     locations={scenes.map((s) => s.location || "").filter(Boolean)}
                     zoomPct={zoomPct}
                     disabled={onSetLock}
+                    breakdownTags={elements}
+                    onTagSelection={async (selectedText, category, colorHex, sceneIndex) => {
+                      const targetSceneId = scenes[sceneIndex]?.id ?? scenes[0]?.id;
+                      if (!targetSceneId) {
+                        setStatusMsg(`Save draft once to create Scene 1 before tagging "${selectedText}".`);
+                        return;
+                      }
+                      try {
+                        const created = await api.addBreakdown({
+                          version_id: version.id,
+                          scene_id: targetSceneId,
+                          category,
+                          name: selectedText,
+                          notes: "Highlighted in DraftRoom",
+                          color_hex: colorHex,
+                        });
+                        setElements((prev) => [...prev, created]);
+                        setStatusMsg(`Tagged "${selectedText}" → ${category} (added to SceneBreakdown).`);
+                        triggerReaction("celebrate", `Tagged "${selectedText}" to ${category}!`, 2200);
+                      } catch (err) {
+                        setStatusMsg((err as Error).message);
+                      }
+                    }}
                     onSlashAiCommand={async (prompt, contextText) => {
                       setAiUndoSnapshot(scriptText);
                       triggerReaction("thinking", "Executing inline /slash AI command...", 3500);
