@@ -42,6 +42,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import type { KinoIssue } from "./components/KinoAiTab";
 import { DrScreenplayPetDock, usePetReaction } from "./components/DrScreenplayPetDock";
 import { PhoneMonitorView } from "./components/PhoneMonitorView";
+import { StudioCommandPalette } from "./components/StudioCommandPalette";
 
 const ScriptationLab = lazy(() => import("./components/ScriptationLab").then((m) => ({ default: m.ScriptationLab })));
 const SlateMarksStudio = lazy(() => import("./components/SlateMarksStudio").then((m) => ({ default: m.SlateMarksStudio })));
@@ -1318,6 +1319,21 @@ export function App() {
           </Suspense>
         </div>
       )}
+
+      <StudioCommandPalette
+        actions={[
+          { id: "hub", label: "Go to Project Hub", group: "Navigate", run: () => { setActiveProjectId(null); refreshHub(); } },
+          { id: "writer", label: "Open DraftRoom (Editor & StructureLab)", group: "Write & Markup", run: () => setActiveTab("writer") },
+          { id: "folio", label: "Open Folio & SlateMarks Pro", group: "Write & Markup", run: () => setActiveTab("scriptation") },
+          { id: "ledger", label: "Open DraftLedger (Revisions & Diff-Transfer)", group: "Write & Markup", run: () => setActiveTab("versions") },
+          { id: "slatemarks", label: "Open SlateMarks Studio & VaultBind", group: "Export", run: () => setSlateMarksOpen(true) },
+          { id: "pulse", label: "Open StoryPulse & Story Forge", group: "Production", run: () => setActiveTab("proofscript") },
+          { id: "bible", label: "Open WorldBook & Continuity Matrix", group: "Production", run: () => setActiveTab("bible") },
+          { id: "optics", label: "Open OpticStage 3D & MarkStage", group: "Production", run: () => setActiveTab("optics3d") },
+          { id: "shots", label: "Open ShotDeck & Kit", group: "Production", run: () => setActiveTab("shotlist") },
+          { id: "reports", label: "Open Report File", group: "Export", run: () => setActiveTab("reports") },
+        ]}
+      />
 
       <CommandPalette
         open={paletteOpen}
