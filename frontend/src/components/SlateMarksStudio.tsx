@@ -7,6 +7,7 @@ import {
   VAULT_STOCK_PALETTE,
 } from '../studio/firstTakePipeline';
 import { loadWriterMemory, runCelluloidVerdict } from '../studio/pulseArcEngine';
+import { SlateMarksProWorkspace } from './SlateMarksProWorkspace';
 
 export const SlateMarksStudio: React.FC = () => {
   const [rawInput, setRawInput] = useState(
@@ -19,7 +20,7 @@ export const SlateMarksStudio: React.FC = () => {
   const [stock, setStock] = useState<VaultPaperStock>('crimson-vault');
   const [easyRead, setEasyRead] = useState(true);
   const [activeRail, setActiveRail] = useState<'A' | 'B' | 'C' | 'ALL'>('ALL');
-  const [tab, setTab] = useState<'editor' | 'verdict' | 'vaultbind'>('editor');
+  const [tab, setTab] = useState<'editor' | 'pro' | 'verdict' | 'vaultbind'>('editor');
 
   const memory = useMemo(() => loadWriterMemory(), [project]);
   const verdict = useMemo(() => runCelluloidVerdict(project.blocks, memory), [project.blocks, memory]);
@@ -54,8 +55,8 @@ export const SlateMarksStudio: React.FC = () => {
           </h1>
           <p className="text-xs text-[#38B2AC]">{firstTimeHint}</p>
         </div>
-        <div className="flex items-center gap-2">
-          {(['editor', 'verdict', 'vaultbind'] as const).map((t) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {(['editor', 'pro', 'verdict', 'vaultbind'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -63,7 +64,13 @@ export const SlateMarksStudio: React.FC = () => {
                 tab === t ? 'border-[#E5A93B] bg-[#E5A93B]/15 text-[#E5A93B]' : 'border-[#1E2530] bg-[#0C0F14]'
               }`}
             >
-              {t === 'editor' ? 'SlateMarks Editor' : t === 'verdict' ? 'CelluloidVerdict' : 'VaultBind Export'}
+              {t === 'editor'
+                ? 'SlateMarks Editor'
+                : t === 'pro'
+                ? 'Facing Page & Phone Pack'
+                : t === 'verdict'
+                ? 'CelluloidVerdict'
+                : 'VaultBind Export'}
             </button>
           ))}
         </div>
@@ -171,6 +178,8 @@ export const SlateMarksStudio: React.FC = () => {
           </button>
         </div>
       )}
+
+      {tab === 'pro' && <SlateMarksProWorkspace />}
     </div>
   );
 };
