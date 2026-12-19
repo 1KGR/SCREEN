@@ -40,8 +40,10 @@ import { AtmospherePill, SceneAtmosphereStage, type SceneMood } from "./SceneAtm
 import { SmartBlockScreenplayEditor } from "./SmartBlockScreenplayEditor";
 import { BeginnerHighlightEditor } from "./BeginnerHighlightEditor";
 import { ShotDeckStripboard } from "./ShotDeckStripboard";
+import { ShootBudgetEstimator } from "./ShootBudgetEstimator";
 import { parseFountainToBlocks } from "../cinema/cinemaStudioEngine";
 import { scanCrewElements, type ScriptBlockItem } from "../studio/slateMarksEngine";
+import { buildAutoStripboard } from "../studio/stripboardEngine";
 import { WritingGamificationHud } from "./WritingGamificationHud";
 import { ScreenplayAcademyModal } from "./ScreenplayAcademyModal";
 import { playTypewriterTick } from "../lib/cinemaSfx";
@@ -2407,6 +2409,25 @@ export function WriterAndBeatStudio({
       {/* 6. SHOOT BUDGET & COST ESTIMATOR */}
       {subTab === "budget" && (
         <div className="space-y-4 text-xs">
+          {(() => {
+            let scNo = 0;
+            const stripBlocks: ScriptBlockItem[] = parseFountainToBlocks(scriptText).map((b, i) => {
+              if (b.type === "slugline") scNo += 1;
+              return {
+                id: `bd-${i}`,
+                kind: b.type,
+                text: b.text,
+                sceneNumber: String(Math.max(1, scNo)),
+              };
+            });
+            const strips = buildAutoStripboard(stripBlocks, scanCrewElements(stripBlocks));
+            return (
+              <ShootBudgetEstimator
+                projectTitle={tpTitle || "DR.SCREENPLAY"}
+                strips={strips}
+              />
+            );
+          })()}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
             <div>
               <h3 className="text-base font-bold">Shoot Budget &amp; Cost Estimator</h3>
