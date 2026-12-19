@@ -6,6 +6,7 @@ import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { ProjectSummary } from "../lib/types";
 import { StoryLabAndVerifyModal, type HubToolTab } from "./StoryLabAndVerifyModal";
 import { parseRawTreatment, type TreatmentParseResult } from "../utils/treatmentParser";
+import { DirectorFrameHero } from "./DirectorFrameHero";
 
 interface Props {
   projects: ProjectSummary[];
@@ -67,6 +68,10 @@ export function ProjectHub({
   const [engineStatus, setEngineStatus] = useState<Awaited<ReturnType<typeof api.getAiEngineStatus>> | null>(null);
   const [engineSample, setEngineSample] = useState<string>("");
   const [testingEngine, setTestingEngine] = useState(false);
+  const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.sessionStorage.getItem("dr_screenplay_intro_seen") !== "1";
+  });
 
   useEffect(() => {
     api.getWritingStats().then(setWritingStats).catch(() => {});
@@ -228,6 +233,20 @@ export function ProjectHub({
     ? Object.entries(deleteTarget.counts).filter(([, count]) => count > 0)
     : [];
 
+  if (showCinemaIntro) {
+    return (
+      <DirectorFrameHero
+        logoSrc="/logo-dark.png"
+        onEnterStudio={() => {
+          if (typeof window !== "undefined") {
+            window.sessionStorage.setItem("dr_screenplay_intro_seen", "1");
+          }
+          setShowCinemaIntro(false);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
       {/* Flagship Hero Landing Page Section */}
@@ -274,6 +293,13 @@ export function ProjectHub({
                 className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent-gold)]"
               >
                 Load Sample Feature
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCinemaIntro(true)}
+                className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs font-semibold text-[var(--accent-gold)] transition hover:border-[var(--accent-gold)]"
+              >
+                ▶ Replay Intro
               </button>
             </div>
 
