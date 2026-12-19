@@ -7,6 +7,7 @@ import type { ProjectSummary } from "../lib/types";
 import { StoryLabAndVerifyModal, type HubToolTab } from "./StoryLabAndVerifyModal";
 import { parseRawTreatment, type TreatmentParseResult } from "../utils/treatmentParser";
 import { DirectorFrameHero } from "./DirectorFrameHero";
+import { HeroLanding } from "./HeroLanding";
 
 interface Props {
   projects: ProjectSummary[];
@@ -71,6 +72,10 @@ export function ProjectHub({
   const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     return window.sessionStorage.getItem("dr_screenplay_intro_seen") !== "1";
+  });
+  const [showHeroLanding, setShowHeroLanding] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.sessionStorage.getItem("dr_screenplay_landing_seen") !== "1";
   });
 
   useEffect(() => {
@@ -241,6 +246,30 @@ export function ProjectHub({
             window.sessionStorage.setItem("dr_screenplay_intro_seen", "1");
           }
           setShowCinemaIntro(false);
+        }}
+      />
+    );
+  }
+
+  if (showHeroLanding) {
+    return (
+      <HeroLanding
+        logoSrc="/logo-dark.png"
+        onReplayIntro={() => setShowCinemaIntro(true)}
+        onStartGuided={() => {
+          if (typeof window !== "undefined") {
+            window.sessionStorage.setItem("dr_screenplay_landing_seen", "1");
+          }
+          setShowHeroLanding(false);
+          setCreateSourceMode("blank");
+          setFreshGuideMode("guided");
+          setShowCreate(true);
+        }}
+        onStartBlank={() => {
+          if (typeof window !== "undefined") {
+            window.sessionStorage.setItem("dr_screenplay_landing_seen", "1");
+          }
+          setShowHeroLanding(false);
         }}
       />
     );
