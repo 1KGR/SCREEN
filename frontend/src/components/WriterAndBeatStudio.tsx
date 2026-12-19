@@ -1416,9 +1416,9 @@ export function WriterAndBeatStudio({
                 </div>
                 <p className="font-semibold text-[var(--text-primary)]">{t("writer.craftGuideHint")}</p>
                 <div className="grid gap-1.5 text-[11px] text-[var(--text-muted)] sm:grid-cols-3">
-                  <span><strong className="text-[var(--accent-amber)]">Scene Heading (Tab/Ctrl+1):</strong> Where &amp; when (`INT. ROOM - NIGHT`)</span>
-                  <span><strong className="text-[var(--accent-amber)]">Action (Full Width):</strong> Only what camera &amp; mic can see/hear</span>
-                  <span><strong className="text-[var(--accent-amber)]">Dialogue (Centered):</strong> Spoken lines — select any word to tag Props/Crew</span>
+                  <span><strong className="text-[var(--accent-amber)]">1. Beginning (Act I):</strong> Hero&apos;s normal life → 1 event flips it</span>
+                  <span><strong className="text-[var(--accent-amber)]">2. Middle (Act II):</strong> Tries, fails, midpoint twist, lowest point</span>
+                  <span><strong className="text-[var(--accent-amber)]">3. End (Act III):</strong> Final choice, climax, then <code className="text-[var(--accent-teal)]">FADE OUT.</code></span>
                 </div>
               </div>
             )}

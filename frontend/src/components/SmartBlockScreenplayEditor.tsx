@@ -303,11 +303,41 @@ export function SmartBlockScreenplayEditor({
             );
           })}
         </div>
-        <span className="text-[10px] opacity-80">
-          <kbd className="rounded bg-[var(--bg-pill)] px-1">Tab</kbd> cycle ·{" "}
-          <kbd className="rounded bg-[var(--bg-pill)] px-1">Enter</kbd> next ·{" "}
-          <kbd className="rounded bg-[var(--bg-pill)] px-1">/</kbd> AI command
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              const next = [...blocks];
+              next.splice(activeIdx + 1, 0, { type: "action", text: "" });
+              commit(next, activeIdx + 1);
+            }}
+            className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
+          >
+            + Action
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              const next = [...blocks];
+              next.splice(
+                activeIdx + 1,
+                0,
+                { type: "character", text: "" },
+                { type: "dialogue", text: "" },
+              );
+              commit(next, activeIdx + 1);
+            }}
+            className="rounded border border-[var(--accent-teal)]/50 bg-[var(--accent-teal)]/15 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-teal)] hover:brightness-110"
+          >
+            + Char &amp; Dialogue
+          </button>
+          <span className="hidden text-[10px] opacity-80 sm:inline">
+            <kbd className="rounded bg-[var(--bg-pill)] px-1">Tab</kbd> cycle ·{" "}
+            <kbd className="rounded bg-[var(--bg-pill)] px-1">/</kbd> AI
+          </span>
+        </div>
       </div>
 
       {/* Scriptation-Style Selection -> Color Highlight -> Auto Breakdown Bar */}
