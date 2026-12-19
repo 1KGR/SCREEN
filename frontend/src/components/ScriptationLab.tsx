@@ -52,6 +52,7 @@ const FOLIO_TAG_PALETTE: Array<{ category: string; color: string }> = [
   { category: "Cast", color: "#a855f7" },
 ];
 import { FacingPageStudio } from "./FacingPageStudio";
+import { SlateMarksProWorkspace } from "./SlateMarksProWorkspace";
 import { AnnotationDock } from "./scriptation/AnnotationDock";
 import { PageManagerModal, ScriptationSettingsModal } from "./scriptation/ScriptationModals";
 import { usePetReaction } from "./DrScreenplayPetDock";
@@ -174,6 +175,7 @@ export function ScriptationLab({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [spotlightMode, setSpotlightMode] = useState(false);
+  const [slateMarksOpen, setSlateMarksOpen] = useState(false);
   const [directorBrief, setDirectorBrief] = useState<{
     focal_length_mm: number;
     aperture_f: number;
@@ -732,6 +734,17 @@ export function ScriptationLab({
               )}
               <button
                 type="button"
+                onClick={() => setSlateMarksOpen((v) => !v)}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  slateMarksOpen
+                    ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                    : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                SlateMarks Pro
+              </button>
+              <button
+                type="button"
                 title={t("scriptation.settingsTitle")}
                 aria-label={t("scriptation.settingsTitle")}
                 onClick={() => setSettingsOpen(true)}
@@ -1126,7 +1139,11 @@ export function ScriptationLab({
             </div>
           </div>
         )}
-        {activeScene ? (
+        {slateMarksOpen ? (
+          <div className="rounded-2xl border border-[var(--border-hairline)] overflow-hidden">
+            <SlateMarksProWorkspace />
+          </div>
+        ) : activeScene ? (
           pageMode === "spread" ? (
             <div className="space-y-2">
               <div className="flex justify-end lg:hidden">

@@ -4,6 +4,12 @@ import { GitCompare, History, Printer, RotateCcw, Sparkles } from "lucide-react"
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { CompareResponse, ScreenplayVersion } from "../lib/types";
+import { parseFountainToBlocks } from "../cinema/cinemaStudioEngine";
+import {
+  scanCrewElements,
+  transferNotesAcrossRevisions,
+  type ScriptBlockItem,
+} from "../studio/slateMarksEngine";
 
 interface Props {
   projectId: number;
@@ -29,6 +35,7 @@ export function VersionsCompareView({
   const [diff, setDiff] = useState<CompareResponse | null>(null);
   const [aiDiffSummary, setAiDiffSummary] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
+  const [transferSummary, setTransferSummary] = useState("");
 
   useEffect(() => {
     if (versions.length >= 2) {
@@ -187,6 +194,32 @@ export function VersionsCompareView({
 
             <button
               type="button"
+              disabled={!fromId || !toId || fromId === toId}
+              onClick={() => {
+                const fromVer = versions.find((v) => v.id === fromId);
+                const toVer = versions.find((v) => v.id === toId);
+                if (!fromVer || !toVer) return;
+                const toItems = (txt: string, prefix: string): ScriptBlockItem[] =>
+                  parseFountainToBlocks(txt).map((b, i) => ({
+                    id: `${prefix}-${i}`,
+                    kind: b.type,
+                    text: b.text,
+                  }));
+                const oldBlocks = toItems(fromVer.raw_text || "", "old");
+                const newBlocks = toItems(toVer.raw_text || "", "new");
+                const oldNotes = scanCrewElements(oldBlocks);
+                const result = transferNotesAcrossRevisions(oldBlocks, newBlocks, oldNotes);
+                setTransferSummary(
+                  `0-LLM Note Transfer (v${fromVer.version_number} → v${toVer.version_number}): ${result.transferred.length} crew tags/notes matched cleanly, ${result.orphanedCount} orphaned in deleted/rewritten lines.`
+                );
+              }}
+              className="inline-flex items-center gap-1 rounded border border-[var(--accent-teal)]/50 bg-[var(--accent-teal)]/10 px-2.5 py-1 text-[var(--accent-teal)] hover:brightness-110 disabled:opacity-40"
+            >
+              Transfer Notes (0-LLM)
+            </button>
+
+            <button
+              type="button"
               onClick={() => window.print()}
               className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] px-2 py-1"
             >
@@ -198,6 +231,11 @@ export function VersionsCompareView({
         {aiDiffSummary && (
           <div className="rounded-lg border border-[var(--accent-amber)]/40 bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-primary)]">
             <strong className="text-[var(--accent-amber)]">CraftMind Revision Summary:</strong> {aiDiffSummary}
+          </div>
+        )}
+        {transferSummary && (
+          <div className="rounded-lg border border-[var(--accent-teal)]/40 bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-primary)]">
+            <strong className="text-[var(--accent-teal)]">SlateMarks Diff-Transfer:</strong> {transferSummary}
           </div>
         )}
 
