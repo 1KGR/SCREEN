@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { api } from "../lib/api";
 import { SmpteTimecodeHud } from "./SmpteTimecodeHud";
+import { StoryCanvasBeats } from "./StoryCanvasBeats";
 import { auditScriptCompleteness } from "../ai/hybridStudioRouter";
 import { SCRIPT_LANG_OPTIONS, transliterateLastWord, type ScriptLangMode } from "../lib/phonetic";
 import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVersion } from "../lib/types";
@@ -2082,6 +2083,30 @@ export function WriterAndBeatStudio({
               </button>
             </form>
           </div>
+
+          <StoryCanvasBeats
+            blocks={(() => {
+              let scNo = 0;
+              return parseFountainToBlocks(scriptText).map((b, i) => {
+                if (b.type === "slugline") scNo += 1;
+                return {
+                  id: `scb-${i}`,
+                  kind: b.type,
+                  text: b.text,
+                  sceneNumber: String(Math.max(1, scNo)),
+                };
+              });
+            })()}
+            onReorderBlocks={(nextBlocks) => {
+              setAiUndoSnapshot(scriptText);
+              setScriptText(
+                blocksToFountain(
+                  nextBlocks.map((b) => ({ type: b.kind, text: b.text })),
+                ),
+              );
+            }}
+            onJumpToScene={() => setSubTab("writer")}
+          />
         </div>
       )}
 
