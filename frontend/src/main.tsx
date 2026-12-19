@@ -5,11 +5,14 @@ import "./styles/cinemaTokens.css";
 import "./styles/tokens.css";
 import { App } from "./App";
 import { PetReactionProvider } from "./components/DrScreenplayPetDock";
+import { StudioErrorBoundary } from "./components/StudioErrorBoundary";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <PetReactionProvider>
-      <App />
-    </PetReactionProvider>
+    <StudioErrorBoundary>
+      <PetReactionProvider>
+        <App />
+      </PetReactionProvider>
+    </StudioErrorBoundary>
   </StrictMode>,
 );

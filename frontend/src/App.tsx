@@ -59,6 +59,8 @@ import { parseFountainToBlocks } from "./cinema/cinemaStudioEngine";
 import { scanCrewElements } from "./studio/slateMarksEngine";
 import type { DraftBlock } from "./studio/scriptCraftEngine";
 const ReportsView = lazy(() => import("./components/ReportsView").then((m) => ({ default: m.ReportsView })));
+const ReportFileTab = lazy(() => import("./components/ReportFileTab").then((m) => ({ default: m.ReportFileTab })));
+const FolioTab = lazy(() => import("./components/FolioTab").then((m) => ({ default: m.FolioTab })));
 const KinoAiTab = lazy(() => import("./components/KinoAiTab").then((m) => ({ default: m.KinoAiTab })));
 const StoryPulseTab = lazy(() => import("./components/StoryPulseTab").then((m) => ({ default: m.StoryPulseTab })));
 const DraftLedgerTab = lazy(() => import("./components/DraftLedgerTab").then((m) => ({ default: m.DraftLedgerTab })));
@@ -109,6 +111,17 @@ export function App() {
   const [aiKeyModal, setAiKeyModal] = useState(false);
   const [slateMarksOpen, setSlateMarksOpen] = useState(false);
   const [vaultBindOpen, setVaultBindOpen] = useState(false);
+  const [folioPatch, setFolioPatch] = useState<{
+    title?: string;
+    writer?: string;
+    director?: string;
+    genre?: string;
+    language?: "English" | "Tamil" | "Tanglish";
+    logline?: string;
+    productionBanner?: string;
+    synopsis?: string;
+    treatmentSummary?: string;
+  }>({});
   const [aiModalTab, setAiModalTab] = useState<"mode" | "style" | "rules">("mode");
   const [showAdvancedAi, setShowAdvancedAi] = useState(false);
   const [memGenres, setMemGenres] = useState("Thriller, Drama");
@@ -781,34 +794,57 @@ export function App() {
               }
             >
             {activeTab === "scriptation" && (
-              <ScriptationLab
-                projectId={activeProjectId}
-                projectTitle={activeProject?.title ?? ""}
-                versions={versions}
-                version={versionDetail.version}
-                scenes={versionDetail.scenes}
-                characters={versionDetail.characters}
-                layers={layers}
-                annotations={annotations}
-                shots={shots}
-                selectedSceneId={selectedSceneId}
-                onSelectScene={setSelectedSceneId}
-                onSwitchVersion={(vid) => loadProjectWorkspace(activeProjectId, vid)}
-                onBackToHub={() => {
-                  setActiveProjectId(null);
-                  refreshHub();
-                }}
-                onRefresh={() => loadProjectWorkspace(activeProjectId, activeVersionId)}
-                onOpenShotInOpticsLab={(shot) => {
-                  setSelectedSceneId(shot.scene_id);
-                  setShotPresetFor3D(shot);
-                  setActiveTab("optics3d");
-                }}
-                onNavigateAppTab={(tab) => setActiveTab(tab)}
-                onToggleLanguage={toggleLanguage}
-                onToggleOnSetLock={() => setOnSetLock((v) => !v)}
-                onSetLock={onSetLock}
-              />
+              <div className="space-y-6">
+                <ScriptationLab
+                  projectId={activeProjectId}
+                  projectTitle={activeProject?.title ?? ""}
+                  versions={versions}
+                  version={versionDetail.version}
+                  scenes={versionDetail.scenes}
+                  characters={versionDetail.characters}
+                  layers={layers}
+                  annotations={annotations}
+                  shots={shots}
+                  selectedSceneId={selectedSceneId}
+                  onSelectScene={setSelectedSceneId}
+                  onSwitchVersion={(vid) => loadProjectWorkspace(activeProjectId, vid)}
+                  onBackToHub={() => {
+                    setActiveProjectId(null);
+                    refreshHub();
+                  }}
+                  onRefresh={() => loadProjectWorkspace(activeProjectId, activeVersionId)}
+                  onOpenShotInOpticsLab={(shot) => {
+                    setSelectedSceneId(shot.scene_id);
+                    setShotPresetFor3D(shot);
+                    setActiveTab("optics3d");
+                  }}
+                  onNavigateAppTab={(tab) => setActiveTab(tab)}
+                  onToggleLanguage={toggleLanguage}
+                  onToggleOnSetLock={() => setOnSetLock((v) => !v)}
+                  onSetLock={onSetLock}
+                />
+                <div className="mx-auto max-w-7xl px-5 pb-8">
+                  <FolioTab
+                    project={{
+                      title: folioPatch.title ?? activeProject?.title ?? "UNTITLED",
+                      writer: folioPatch.writer ?? activeProject?.director ?? "Director",
+                      director: folioPatch.director ?? activeProject?.director ?? "Director",
+                      genre: folioPatch.genre ?? activeProject?.cinema_style ?? "Drama",
+                      language: folioPatch.language ?? "Tanglish",
+                      logline: folioPatch.logline ?? activeProject?.logline ?? "",
+                      productionBanner: folioPatch.productionBanner,
+                      synopsis: folioPatch.synopsis,
+                      treatmentSummary: folioPatch.treatmentSummary,
+                      history: {
+                        present: toDraftBlocks(liveDraftText || versionDetail.version.raw_text),
+                      },
+                    }}
+                    onUpdateMeta={(patch) => setFolioPatch((prev) => ({ ...prev, ...patch }))}
+                    onOpenDraftRoom={() => setActiveTab("writer")}
+                    onOpenVaultBind={() => setVaultBindOpen(true)}
+                  />
+                </div>
+              </div>
             )}
 
             {activeTab === "writer" && (
@@ -847,13 +883,22 @@ export function App() {
             )}
 
             {activeTab === "reports" && (
-              <ReportsView
-                projectId={activeProjectId}
-                onWorkOnWeakSpot={(area, finding, fix) => {
-                  setWorkOnWeakSpot({ area, finding, fix });
-                  setActiveTab("writer");
-                }}
-              />
+              <div className="space-y-6">
+                <ReportFileTab
+                  title={folioPatch.title ?? activeProject?.title ?? "UNTITLED"}
+                  writer={folioPatch.writer ?? activeProject?.director ?? "Director"}
+                  genre={folioPatch.genre ?? activeProject?.cinema_style ?? "Drama"}
+                  logline={folioPatch.logline ?? activeProject?.logline ?? ""}
+                  blocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)}
+                />
+                <ReportsView
+                  projectId={activeProjectId}
+                  onWorkOnWeakSpot={(area, finding, fix) => {
+                    setWorkOnWeakSpot({ area, finding, fix });
+                    setActiveTab("writer");
+                  }}
+                />
+              </div>
             )}
 
             {activeTab === "kino" && (

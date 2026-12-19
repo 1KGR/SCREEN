@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CinemaLearnTab } from "./CinemaLearnTab";
 import { BookOpen, FlaskConical, ShieldCheck, Sparkles, X } from "lucide-react";
 import { api, type StoryMentorReport } from "../lib/api";
 import { Deep20SectionView } from "./StoryPulseCharts";
@@ -297,6 +298,7 @@ export function StoryLabAndVerifyModal({ activeTab, onClose }: Props) {
 
           {tab === "learn" && (
             <div className="space-y-4">
+              <CinemaLearnTab />
               <div className="flex flex-wrap gap-1.5">
                 {(["All", "Guide", "Craft", "Industry", "Tools"] as const).map((cat) => (
                   <button
