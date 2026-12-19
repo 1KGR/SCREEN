@@ -632,7 +632,7 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
   const { selectedPet, reaction, tipMessage, triggerReaction } = usePetReaction();
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(true);
   const mouseTargetRef = useRef({ x: 0, y: 0 });
   const dockRef = useRef<HTMLDivElement>(null);
 
@@ -640,8 +640,8 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
     useDraggableEdgeSnap({
       edgePadding: 16,
       elementSize: { width: 152, height: 164 },
-      safeBottomOffset: 92,
-      initialEdge: "bottom-right",
+      safeBottomOffset: 24,
+      initialEdge: "bottom-left",
     });
 
   useEffect(() => {
@@ -673,7 +673,7 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
         <button
           type="button"
           onClick={() => setHidden(false)}
-          className="fixed right-4 bottom-4 z-50 inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-panel)]/95 px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-2xl backdrop-blur transition hover:border-[var(--accent-gold)]"
+          className="fixed left-4 bottom-4 z-50 inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-panel)]/95 px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-2xl backdrop-blur transition hover:border-[var(--accent-gold)]"
         >
           <Eye className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
           <span>{selectedPet.name}</span>

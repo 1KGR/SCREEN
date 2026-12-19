@@ -148,7 +148,7 @@ export function WriterAndBeatStudio({
   const [tpRevision, setTpRevision] = useState("Blue pages");
   const [tpCopyright, setTpCopyright] = useState("");
   const [tpNotes, setTpNotes] = useState("");
-  const [craftGuideOpen, setCraftGuideOpen] = useState(true);
+  const [craftGuideOpen, setCraftGuideOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizIntExt, setWizIntExt] = useState("INT.");
   const [wizLoc, setWizLoc] = useState("TEA STALL");
