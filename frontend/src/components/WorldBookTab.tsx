@@ -1,0 +1,208 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { ShieldCheck, Users } from "lucide-react";
+import type { DraftBlock } from "../studio/scriptCraftEngine";
+import type { SlateAnnotation } from "../studio/slateMarksEngine";
+import {
+  buildContinuityMatrix,
+  buildWorldBookCharacters,
+  type CharacterProfile,
+} from "../studio/worldBookEngine";
+
+interface WorldBookTabProps {
+  projectId?: number;
+  blocks: DraftBlock[];
+  annotations: SlateAnnotation[];
+  onProfilesChange?: (profiles: CharacterProfile[]) => void;
+}
+
+export const WorldBookTab: React.FC<WorldBookTabProps> = ({
+  projectId,
+  blocks,
+  annotations,
+  onProfilesChange,
+}) => {
+  const extracted = useMemo(() => buildWorldBookCharacters(blocks), [blocks]);
+  const storageKey = projectId ? `dr_screenplay_worldbook_v1:${projectId}` : null;
+
+  const [overrides, setOverrides] = useState<Record<string, Partial<CharacterProfile>>>(() => {
+    if (!storageKey || typeof window === "undefined") return {};
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      return raw ? (JSON.parse(raw) as Record<string, Partial<CharacterProfile>>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [view, setView] = useState<"characters" | "continuity">("characters");
+
+  const characters = useMemo(
+    () => extracted.map((c) => ({ ...c, ...(overrides[c.id] ?? {}) })),
+    [extracted, overrides]
+  );
+
+  useEffect(() => {
+    if (storageKey && typeof window !== "undefined") {
+      window.localStorage.setItem(storageKey, JSON.stringify(overrides));
+    }
+    onProfilesChange?.(characters);
+  }, [characters, overrides, storageKey, onProfilesChange]);
+
+  const continuity = useMemo(
+    () => buildContinuityMatrix(blocks, annotations),
+    [blocks, annotations]
+  );
+
+  const updateField = (id: string, field: keyof CharacterProfile, value: string) => {
+    setOverrides((prev) => ({
+      ...prev,
+      [id]: { ...(prev[id] ?? {}), [field]: value },
+    }));
+  };
+
+  return (
+    <div className="space-y-5 rounded-2xl border border-[#1E2530] bg-[#06080B] p-6 text-[#F2EFE9]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] pb-4">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#38B2AC]">
+            WorldBook · Bible &amp; Continuity
+          </p>
+          <h2 className="mt-1 text-lg font-semibold text-[#F2EFE9]">
+            Verified Cast ({characters.length}) &amp; Scene Continuity
+          </h2>
+        </div>
+
+        <div className="flex rounded-md border border-[#1E2530] bg-[#0C0F14] p-0.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setView("characters")}
+            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 ${
+              view === "characters"
+                ? "bg-[#E5A93B] font-semibold text-[#06080B]"
+                : "text-[#8E98A8]"
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" /> Character Bible
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("continuity")}
+            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 ${
+              view === "continuity"
+                ? "bg-[#E5A93B] font-semibold text-[#06080B]"
+                : "text-[#8E98A8]"
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" /> Continuity Matrix ({continuity.rows.length})
+          </button>
+        </div>
+      </header>
+
+      {view === "characters" ? (
+        characters.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#1E2530] p-10 text-center text-xs text-[#667085]">
+            No speaking characters detected yet. Add dialogue in DraftRoom (e.g., &quot;Dharun: Nee yen vandha?&quot;) to auto-build your Character Bible.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {characters.map((c) => (
+              <div
+                key={c.id}
+                className="space-y-3 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-4"
+              >
+                <div className="flex items-start justify-between gap-2 border-b border-[#1E2530] pb-2.5">
+                  <div>
+                    <h3 className="font-mono text-base font-bold text-[#E5A93B]">{c.name}</h3>
+                    <div className="mt-0.5 font-mono text-[11px] text-[#8E98A8]">
+                      {c.dialogueCount} lines · Scenes: {c.scenesAppeared.map((s) => `SC ${s}`).join(", ")}
+                    </div>
+                  </div>
+                  <select
+                    value={c.role}
+                    onChange={(e) => updateField(c.id, "role", e.target.value)}
+                    className="rounded border border-[#1E2530] bg-[#06080B] px-2 py-1 text-[11px] text-[#38B2AC]"
+                  >
+                    {(["Protagonist", "Antagonist", "Supporting", "Ensemble"] as const).map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <p className="rounded bg-[#06080B] px-3 py-2 font-mono text-[11px] italic text-[#CBD5E1]">
+                  &ldquo;{c.sampleLine}&rdquo;
+                </p>
+
+                <div className="grid grid-cols-1 gap-2 text-xs">
+                  <input
+                    value={c.objective}
+                    onChange={(e) => updateField(c.id, "objective", e.target.value)}
+                    placeholder="Core Objective (What do they desperately want?)"
+                    className="w-full rounded border border-[#1E2530] bg-[#06080B] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                  />
+                  <input
+                    value={c.flawOrSecret}
+                    onChange={(e) => updateField(c.id, "flawOrSecret", e.target.value)}
+                    placeholder="Flaw / Hidden Secret (What holds them back?)"
+                    className="w-full rounded border border-[#1E2530] bg-[#06080B] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                  />
+                  <input
+                    value={c.castingNote}
+                    onChange={(e) => updateField(c.id, "castingNote", e.target.value)}
+                    placeholder="Casting / Look / Voice Reference"
+                    className="w-full rounded border border-[#1E2530] bg-[#06080B] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-[#1E2530] bg-[#0C0F14]">
+          {continuity.rows.length === 0 ? (
+            <div className="p-8 text-center text-xs text-[#667085]">
+              Highlight props, wardrobe, or vehicles in SlateMarks (or click Auto-Scan Crew) to populate your scene-by-scene Continuity Matrix.
+            </div>
+          ) : (
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#1E2530] bg-[#10141C] font-mono text-[10px] uppercase text-[#8E98A8]">
+                <tr>
+                  <th className="px-4 py-3">Element</th>
+                  <th className="px-4 py-3">Dept</th>
+                  {continuity.allScenes.map((sc) => (
+                    <th key={sc} className="px-3 py-3 text-center">
+                      SC {sc}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1E2530]/60">
+                {continuity.rows.map((row) => (
+                  <tr key={`${row.category}-${row.item}`}>
+                    <td className="px-4 py-2.5 font-medium capitalize text-[#F2EFE9]">
+                      {row.item}
+                    </td>
+                    <td className="px-4 py-2.5 font-mono text-[10px] text-[#38B2AC]">
+                      {row.category}
+                    </td>
+                    {continuity.allScenes.map((sc) => (
+                      <td key={sc} className="px-3 py-2.5 text-center">
+                        {row.scenes.includes(sc) ? (
+                          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#E5A93B]" />
+                        ) : (
+                          <span className="text-[#2A3240]">·</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default WorldBookTab;

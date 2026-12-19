@@ -7,6 +7,7 @@ import {
   VAULT_STOCK_PALETTE,
 } from '../studio/firstTakePipeline';
 import { loadWriterMemory, runCelluloidVerdict } from '../studio/pulseArcEngine';
+import { buildWorldBookCharacters, type CharacterProfile } from '../studio/worldBookEngine';
 import { SlateMarksProWorkspace } from './SlateMarksProWorkspace';
 
 export const SlateMarksStudio: React.FC = () => {
@@ -31,7 +32,23 @@ export const SlateMarksStudio: React.FC = () => {
       : 'FirstTake Coach: Use CoverageRails (A/B/C) to separate director notes from dialogue lining.';
 
   const openVaultBindPreview = () => {
-    const html = renderVaultBindHtml(project, stock, {
+    const syncedChars =
+      project.characters.length > 0
+        ? project.characters
+        : buildWorldBookCharacters(
+            project.blocks.map((b) => ({
+              id: b.id,
+              kind: b.kind === 'slate-note' ? 'action' : b.kind,
+              text: b.text,
+              sceneNumber: b.sceneRef,
+            }))
+          ).map((c: CharacterProfile) => ({
+            name: c.name,
+            role: c.role,
+            objective: c.objective || c.sampleLine,
+            voiceRule: c.castingNote || `${c.dialogueCount} lines`,
+          }));
+    const html = renderVaultBindHtml({ ...project, characters: syncedChars }, stock, {
       easyReadScreen: easyRead,
       recipientTag: 'UNIT-01',
     });

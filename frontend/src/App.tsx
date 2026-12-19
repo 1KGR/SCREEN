@@ -51,6 +51,10 @@ const ShotListView = lazy(() => import("./components/ShotListView").then((m) => 
 const WriterAndBeatStudio = lazy(() => import("./components/WriterAndBeatStudio").then((m) => ({ default: m.WriterAndBeatStudio })));
 const ProofScriptAnalyzer = lazy(() => import("./components/ProofScriptAnalyzer").then((m) => ({ default: m.ProofScriptAnalyzer })));
 const VisualBibleView = lazy(() => import("./components/VisualBibleView").then((m) => ({ default: m.VisualBibleView })));
+const WorldBookTab = lazy(() => import("./components/WorldBookTab"));
+import { parseFountainToBlocks } from "./cinema/cinemaStudioEngine";
+import { scanCrewElements } from "./studio/slateMarksEngine";
+import type { DraftBlock } from "./studio/scriptCraftEngine";
 const ReportsView = lazy(() => import("./components/ReportsView").then((m) => ({ default: m.ReportsView })));
 const KinoAiTab = lazy(() => import("./components/KinoAiTab").then((m) => ({ default: m.KinoAiTab })));
 import type { AiDpPreset } from "./components/OpticsAnd3DStudio";
@@ -844,7 +848,31 @@ export function App() {
             )}
 
             {activeTab === "bible" && (
-              <VisualBibleView projectId={activeProjectId} scenes={versionDetail.scenes} onSetLock={onSetLock} />
+              <div className="space-y-6">
+                {(() => {
+                  let scNo = 0;
+                  const activeBlocks: DraftBlock[] = parseFountainToBlocks(
+                    versionDetail.version.raw_text || "",
+                  ).map((b, i) => {
+                    if (b.type === "slugline") scNo += 1;
+                    return {
+                      id: `wb-${i}`,
+                      kind: b.type,
+                      text: b.text,
+                      sceneNumber: String(Math.max(1, scNo)),
+                    };
+                  });
+                  const activeAnnotations = scanCrewElements(activeBlocks);
+                  return (
+                    <WorldBookTab
+                      projectId={activeProjectId}
+                      blocks={activeBlocks}
+                      annotations={activeAnnotations}
+                    />
+                  );
+                })()}
+                <VisualBibleView projectId={activeProjectId} scenes={versionDetail.scenes} onSetLock={onSetLock} />
+              </div>
             )}
 
             {activeTab === "versions" && (
