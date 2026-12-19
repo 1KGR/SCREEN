@@ -6,6 +6,7 @@ import type { CameraConfig, LightingConfig, SceneItem, ShotCard, StageObject } f
 import { DofOpticalBench } from "./DofOpticalBench";
 
 const Playground3D = lazy(() => import("./Playground3D"));
+const OpticStage3D = lazy(() => import("./OpticStage3D"));
 
 export interface AiDpPreset {
   sensor_key: string;
@@ -72,6 +73,7 @@ export function OpticsAnd3DStudio({
   isCurrentVersion,
 }: Props) {
   const activeScene = scenes.find((s) => s.id === selectedSceneId) ?? scenes[0] ?? null;
+  const [showPreVisStage, setShowPreVisStage] = useState(false);
   const [objects, setObjects] = useState<StageObject[]>(DEFAULT_OBJECTS);
   const [lights, setLights] = useState<LightingConfig>(() =>
     aiDpPreset
@@ -213,6 +215,19 @@ export function OpticsAnd3DStudio({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPreVisStage((v) => !v)}
+            className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
+              showPreVisStage
+                ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            {showPreVisStage ? "← Full Optical Bench" : "Pre-Vis Camera Stage (3D)"}
+          </button>
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-[var(--text-xs)]">
           <span className="font-semibold text-[var(--text-secondary)]">Active Scene:</span>
           <select
@@ -264,31 +279,48 @@ export function OpticsAnd3DStudio({
         {statusMsg && <span className="text-[var(--text-xs)] font-medium text-emerald-300">{statusMsg}</span>}
       </div>
 
-      <DofOpticalBench
-        camera={camera}
-        metrics={metrics}
-        onChange={(patch) => setCamera((prev) => ({ ...prev, ...patch }))}
-      />
+      {showPreVisStage ? (
+        <Suspense
+          fallback={
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center text-[var(--text-sm)] text-[var(--text-muted)]">
+              Loading Pre-Vis Camera Stage...
+            </div>
+          }
+        >
+          <OpticStage3D
+            sceneNumber={String(activeScene?.scene_number ?? "1")}
+            sceneSlugline={activeScene?.heading ?? "EXT. LOCATION - DAY"}
+          />
+        </Suspense>
+      ) : (
+        <>
+          <DofOpticalBench
+            camera={camera}
+            metrics={metrics}
+            onChange={(patch) => setCamera((prev) => ({ ...prev, ...patch }))}
+          />
 
-      <Suspense
-        fallback={
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center text-[var(--text-sm)] text-[var(--text-muted)]">
-            Loading 3D Cinema Stage...
-          </div>
-        }
-      >
-        <Playground3D
-          objects={objects}
-          lights={lights}
-          camera={camera}
-          disabled={disabled}
-          onObjectsChange={setObjects}
-          onLightsChange={setLights}
-          onCameraChange={(patch) => setCamera((prev) => ({ ...prev, ...patch }))}
-          onSaveLayout={handleSaveLayout}
-          onSaveAsShot={handleSaveAsShot}
-        />
-      </Suspense>
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center text-[var(--text-sm)] text-[var(--text-muted)]">
+                Loading 3D Cinema Stage...
+              </div>
+            }
+          >
+            <Playground3D
+              objects={objects}
+              lights={lights}
+              camera={camera}
+              disabled={disabled}
+              onObjectsChange={setObjects}
+              onLightsChange={setLights}
+              onCameraChange={(patch) => setCamera((prev) => ({ ...prev, ...patch }))}
+              onSaveLayout={handleSaveLayout}
+              onSaveAsShot={handleSaveAsShot}
+            />
+          </Suspense>
+        </>
+      )}
     </div>
   );
 }
