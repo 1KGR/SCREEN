@@ -264,6 +264,15 @@ export function ProjectHub({
               <span className="block text-[10px] font-bold uppercase text-[var(--accent-amber)]">Benchmark</span>
               <span className="text-xs font-semibold text-[var(--text-primary)]">Midnight Convoy</span>
             </button>
+            <a
+              href="/promo.html"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent-teal)]"
+            >
+              <span className="block text-[10px] font-bold uppercase text-[var(--accent-teal)]">Odysseus × AI</span>
+              <span className="text-xs font-semibold text-[var(--text-primary)]">Promo Showcase ↗</span>
+            </a>
           </div>
         </div>
       </div>
