@@ -39,6 +39,9 @@ import { GuidedScriptCoach } from "./GuidedScriptCoach";
 import { AtmospherePill, SceneAtmosphereStage, type SceneMood } from "./SceneAtmosphereStage";
 import { SmartBlockScreenplayEditor } from "./SmartBlockScreenplayEditor";
 import { BeginnerHighlightEditor } from "./BeginnerHighlightEditor";
+import { ShotDeckStripboard } from "./ShotDeckStripboard";
+import { parseFountainToBlocks } from "../cinema/cinemaStudioEngine";
+import { scanCrewElements, type ScriptBlockItem } from "../studio/slateMarksEngine";
 import { WritingGamificationHud } from "./WritingGamificationHud";
 import { ScreenplayAcademyModal } from "./ScreenplayAcademyModal";
 import { playTypewriterTick } from "../lib/cinemaSfx";
@@ -2301,8 +2304,31 @@ export function WriterAndBeatStudio({
       )}
 
       {/* 5. SHOOTING SCHEDULE STRIPBOARD */}
-      {subTab === "schedule" && scheduleData && (
+      {subTab === "schedule" && (
         <div className="space-y-4">
+          {(() => {
+            let scNo = 0;
+            const stripBlocks: ScriptBlockItem[] = parseFountainToBlocks(scriptText).map((b, i) => {
+              if (b.type === "slugline") scNo += 1;
+              return {
+                id: `sb-${i}`,
+                kind: b.type,
+                text: b.text,
+                sceneNumber: String(Math.max(1, scNo)),
+              };
+            });
+            const stripAnnotations = scanCrewElements(stripBlocks);
+            return (
+              <ShotDeckStripboard
+                projectTitle={tpTitle || "DR.SCREENPLAY"}
+                director={tpAuthor || "KGR"}
+                blocks={stripBlocks}
+                annotations={stripAnnotations}
+              />
+            );
+          })()}
+          {scheduleData && (
+            <>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
             <div>
               <h3 className="text-base font-bold">Shooting Schedule Stripboard</h3>
@@ -2373,6 +2399,8 @@ export function WriterAndBeatStudio({
               </div>
             ))}
           </div>
+            </>
+          )}
         </div>
       )}
 
