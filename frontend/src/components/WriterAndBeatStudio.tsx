@@ -25,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { auditScriptCompleteness } from "../ai/hybridStudioRouter";
 import { SCRIPT_LANG_OPTIONS, transliterateLastWord, type ScriptLangMode } from "../lib/phonetic";
 import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVersion } from "../lib/types";
 import { AiCopilotPanel } from "./AiCopilotPanel";
@@ -303,6 +304,20 @@ export function WriterAndBeatStudio({
     const actionPct = 100 - dialoguePct;
     return { lines: lines.length, words, estPages, runtimeMin: Math.max(1, Math.round(estPages)), actionPct, dialoguePct };
   }, [scriptText]);
+
+  const completenessAudit = useMemo(
+    () =>
+      auditScriptCompleteness(
+        scenes.map((sc) => ({
+          id: String(sc.id),
+          sceneNumber: sc.scene_number,
+          slugline: sc.heading,
+          summary: sc.body_text,
+          scriptText: sc.body_text,
+        }))
+      ),
+    [scenes]
+  );
 
   function wrapSelection(prefix: string, suffix: string, fallback: string) {
     const el = editorRef.current;
@@ -598,6 +613,20 @@ export function WriterAndBeatStudio({
             Table-Read: {Math.floor((metrics.words * 60) / 150 / 60)}m {Math.round(((metrics.words * 60) / 150) % 60)}s
           </span>
           <span>Action {metrics.actionPct}% / Dialogue {metrics.dialoguePct}%</span>
+          <span
+            title={
+              completenessAudit.isHalfDone
+                ? `Half-done draft (${completenessAudit.emptyOrStubScenes.length} stub, ${completenessAudit.missingSluglineScenes.length} missing slugline)`
+                : "All scenes formatted with headings & dialogue"
+            }
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+              completenessAudit.readinessScore >= 80
+                ? "border-emerald-500/40 text-emerald-400"
+                : "border-[var(--accent-amber-mid)]/50 text-[var(--accent-gold)]"
+            }`}
+          >
+            Readiness {completenessAudit.readinessScore}%
+          </span>
           <label className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-0.5 font-semibold text-[var(--accent-gold)]">
             <span>Streak: {metrics.words} /</span>
             <select
