@@ -51,6 +51,7 @@ export function ProjectHub({
   const [projectStyle, setProjectStyle] = useState("General Cinema");
   const [projectLang, setProjectLang] = useState("en");
   const [initialScript, setInitialScript] = useState("");
+  const [freshGuideMode, setFreshGuideMode] = useState<"guided" | "empty">("guided");
   const [createSourceMode, setCreateSourceMode] = useState<"blank" | "upload" | "paste">("blank");
   const [createDocFile, setCreateDocFile] = useState<File | null>(null);
   const [createPasteText, setCreatePasteText] = useState("");
@@ -118,13 +119,17 @@ export function ProjectHub({
         });
         createdId = res.id;
       } else {
+        const guidedStarter =
+          freshGuideMode === "guided"
+            ? `INT. OPENING LOCATION - DAY\n\nDescribe only what the camera sees and hears in present tense.${logline.trim() ? ` (Premise: ${logline.trim()})` : ""}\n\nPROTAGONIST\n(quietly)\nYour first line of dialogue goes here — use the + pills below or Tab to switch elements.`
+            : "";
         const created = await api.createProject({
           title,
           director,
           logline,
           language: projectLang,
           cinema_style: projectStyle,
-          initial_screenplay: initialScript,
+          initial_screenplay: initialScript.trim() || guidedStarter,
         });
         createdId = created.id;
       }
@@ -135,6 +140,7 @@ export function ProjectHub({
       setProjectStyle("General Cinema");
       setProjectLang("en");
       setInitialScript("");
+      setFreshGuideMode("guided");
       setCreateDocFile(null);
       setCreatePasteText("");
       setCreateSourceMode("blank");
@@ -520,27 +526,70 @@ export function ProjectHub({
                   className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
                 />
               </label>
-              <div className="mb-1 flex flex-wrap gap-1.5">
-                {(
-                  [
-                    ["blank", "Write / Blank"],
-                    ["upload", "Upload Docs (.pdf/.docx/.txt)"],
-                    ["paste", "Paste Story / Treatment"],
-                  ] as const
-                ).map(([mode, label]) => (
+              <div className="space-y-2">
+                <span className="block text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">
+                  How do you want to start?
+                </span>
+                <div className="grid grid-cols-2 gap-2">
                   <button
-                    key={mode}
                     type="button"
-                    onClick={() => setCreateSourceMode(mode)}
-                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                      createSourceMode === mode
+                    onClick={() => {
+                      setCreateSourceMode("blank");
+                      setFieldCoach("Fresh Mode: Start clean with zero pre-written script. Kino's Guided Workshop will teach you WGA formatting as you type!");
+                    }}
+                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                      createSourceMode === "blank"
                         ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
                         : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    {label}
+                    <span className="block text-xs font-bold">1. Start Completely Fresh</span>
+                    <span className="mt-0.5 block text-[10px] opacity-80">
+                      Guided first-timer workshop or empty blank sheet
+                    </span>
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (createSourceMode === "blank") setCreateSourceMode("paste");
+                      setFieldCoach("Existing Story / Script: Paste your story, treatment, or Fountain text — or upload .pdf / .docx / .txt.");
+                    }}
+                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                      createSourceMode !== "blank"
+                        ? "border-[var(--accent-teal)] bg-[var(--accent-teal)]/15 text-[var(--accent-teal)]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <span className="block text-xs font-bold">2. Work on Story / Script</span>
+                    <span className="mt-0.5 block text-[10px] opacity-80">
+                      Paste treatment/Fountain or upload .pdf / .docx / .txt
+                    </span>
+                  </button>
+                </div>
+
+                {createSourceMode !== "blank" && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {(
+                      [
+                        ["paste", "Paste Story / Treatment / Fountain"],
+                        ["upload", "Upload Docs (.pdf/.docx/.txt)"],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setCreateSourceMode(mode)}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          createSourceMode === mode
+                            ? "border-[var(--accent-teal)] bg-[var(--accent-teal)]/15 text-[var(--accent-teal)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <label className="block">
                 <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.logline")}</span>
@@ -585,16 +634,56 @@ export function ProjectHub({
                 </label>
               </div>
               {createSourceMode === "blank" && (
-                <label className="block">
-                  <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.initialScript")}</span>
-                  <textarea
-                    rows={5}
-                    value={initialScript}
-                    onChange={(e) => setInitialScript(e.target.value)}
-                    placeholder={"1 INT. STUDIO - NIGHT\nRain taps the skylight..."}
-                    className="font-screenplay mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
-                  />
-                </label>
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+                      Fresh Start Mode — Learn While Writing
+                    </span>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setFreshGuideMode("guided")}
+                        className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
+                          freshGuideMode === "guided"
+                            ? "border-[var(--accent-teal)] bg-[var(--accent-teal)]/15 text-[var(--accent-teal)]"
+                            : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        Kino Guided (Recommended)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFreshGuideMode("empty")}
+                        className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${
+                          freshGuideMode === "empty"
+                            ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                            : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        Empty Blank Sheet
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                    {freshGuideMode === "guided"
+                      ? "Opens DraftRoom with a ready Scene 1 starter, CraftGuide Tips, clickable format pills (+ Scene Heading, + Action, + Character, + Dialogue), and Kino AI to help turn a 1-line idea into beats and full scenes."
+                      : "Opens a clean blank screenplay canvas with Tab/Enter WGA formatting and Kino AI ready whenever you ask."}
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 pt-0.5 text-[10px]">
+                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2">
+                      <span className="block font-bold text-[var(--accent-gold)]">1. SLUGLINE</span>
+                      <span className="text-[var(--text-muted)]">INT. ROOM - NIGHT</span>
+                    </div>
+                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2">
+                      <span className="block font-bold text-[var(--accent-teal)]">2. ACTION</span>
+                      <span className="text-[var(--text-muted)]">What camera sees now</span>
+                    </div>
+                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2">
+                      <span className="block font-bold text-[var(--text-primary)]">3. DIALOGUE</span>
+                      <span className="text-[var(--text-muted)]">NAME + spoken lines</span>
+                    </div>
+                  </div>
+                </div>
               )}
 
               {createSourceMode === "upload" && (
