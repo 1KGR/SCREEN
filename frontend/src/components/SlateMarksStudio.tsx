@@ -8,6 +8,8 @@ import {
 } from '../studio/firstTakePipeline';
 import { loadWriterMemory, runCelluloidVerdict } from '../studio/pulseArcEngine';
 import { buildWorldBookCharacters, type CharacterProfile } from '../studio/worldBookEngine';
+import { downloadTextFile, exportToFdxXml, exportToFountain } from '../studio/fountainFdxCodec';
+import type { DraftBlock } from '../studio/scriptCraftEngine';
 import { SlateMarksProWorkspace } from './SlateMarksProWorkspace';
 
 export const SlateMarksStudio: React.FC = () => {
@@ -187,12 +189,52 @@ export const SlateMarksStudio: React.FC = () => {
             <input type="checkbox" checked={easyRead} onChange={(e) => setEasyRead(e.target.checked)} />
             Easy-Read Screen Preview (exports actual selected paper stock on print/PDF)
           </label>
-          <button
-            onClick={openVaultBindPreview}
-            className="rounded-lg bg-[#E5A93B] px-4 py-2 text-xs font-semibold text-[#06080B]"
-          >
-            Open 6-Part VaultBind Print/PDF Preview
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={openVaultBindPreview}
+              className="rounded-lg bg-[#E5A93B] px-4 py-2 text-xs font-semibold text-[#06080B]"
+            >
+              Open 6-Part VaultBind Print/PDF Preview
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const draftBlocks: DraftBlock[] = project.blocks.map((b) => ({
+                  id: b.id,
+                  kind: b.kind === 'slate-note' ? 'action' : b.kind,
+                  text: b.text,
+                  sceneNumber: b.sceneRef,
+                }));
+                downloadTextFile(
+                  `${project.title.replace(/\s+/g, '_')}.fountain`,
+                  exportToFountain(draftBlocks, { title: project.title, author: project.writer })
+                );
+              }}
+              className="rounded-lg border border-[#38B2AC]/60 bg-[#38B2AC]/10 px-4 py-2 text-xs font-semibold text-[#38B2AC]"
+            >
+              Export .fountain
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const draftBlocks: DraftBlock[] = project.blocks.map((b) => ({
+                  id: b.id,
+                  kind: b.kind === 'slate-note' ? 'action' : b.kind,
+                  text: b.text,
+                  sceneNumber: b.sceneRef,
+                }));
+                downloadTextFile(
+                  `${project.title.replace(/\s+/g, '_')}.fdx`,
+                  exportToFdxXml(draftBlocks, { title: project.title, author: project.writer }),
+                  'application/xml'
+                );
+              }}
+              className="rounded-lg border border-[#E5A93B]/50 bg-[#0C0F14] px-4 py-2 text-xs font-semibold text-[#E5A93B]"
+            >
+              Export .fdx
+            </button>
+          </div>
         </div>
       )}
 
