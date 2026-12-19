@@ -1,0 +1,9 @@
+{
+  "name": "Dr.Screenplay — Cinema Writing Studio",
+  "short_name": "Dr.Screenplay",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06080B",
+  "theme_color": "#06080B",
+  "description": "Screenwriting, 3D camera blocking, stripboard, and 6-part bound script studio."
+}

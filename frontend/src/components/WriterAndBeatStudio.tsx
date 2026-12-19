@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { SmpteTimecodeHud } from "./SmpteTimecodeHud";
 import { auditScriptCompleteness } from "../ai/hybridStudioRouter";
 import { SCRIPT_LANG_OPTIONS, transliterateLastWord, type ScriptLangMode } from "../lib/phonetic";
 import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVersion } from "../lib/types";
@@ -128,7 +129,15 @@ export function WriterAndBeatStudio({
   const [draftLabel, setDraftLabel] = useState("Writer Studio Revision");
   const [statusMsg, setStatusMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const typingTimerRef = useRef<number | null>(null);
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const markTyping = () => {
+    setIsTyping(true);
+    if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = window.setTimeout(() => setIsTyping(false), 1500);
+  };
 
   // Beat Board state
   const [beats, setBeats] = useState<BeatCard[]>([]);
@@ -724,6 +733,7 @@ export function WriterAndBeatStudio({
             {autosaveState === "saving" ? "Saving…" : "Saved ✓"}
           </span>
           <span>{metrics.estPages} pages · ~{metrics.runtimeMin} min</span>
+          <SmpteTimecodeHud isTyping={isTyping} />
           <span
             title="Table-Read Pacing Estimator (~150 words/min)"
             className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-teal)]"
@@ -1656,6 +1666,7 @@ export function WriterAndBeatStudio({
                     value={scriptText}
                     onChange={(e) => {
                       playTypewriterTick();
+                      markTyping();
                       setScriptText(transliterateLastWord(e.target.value, scriptLang));
                     }}
                     onKeyDown={handleEditorKeyDown}

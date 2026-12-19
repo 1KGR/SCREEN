@@ -1,12 +1,12 @@
 /* src/styles/cinemaTokens.css */
-@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root {
   --bg-canvas: #06080b;
   --bg-surface: #0c0f14;
   --bg-elevated: #11161e;
   --border-hairline: #1c222b;
-  --border-active: #2e3746;
+  --border-active: #303a4a;
 
   --ink-primary: #f2efe9;
   --ink-secondary: #cbd5e1;
@@ -15,20 +15,36 @@
 
   --accent-gold: #e5a93b;
   --accent-teal: #38b2ac;
+  --accent-tally: #e05a4f;
   --accent-danger: #e05a4f;
 
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-ui: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Movie-poster condensed display + crisp UI + true screenplay Courier */
+  --font-display: 'Bebas Neue', 'Cinzel', sans-serif;
+  --font-title-serif: 'Cinzel', Georgia, serif;
+  --font-ui: 'Space Grotesk', 'IBM Plex Sans', -apple-system, sans-serif;
+  --font-body: 'IBM Plex Sans', -apple-system, sans-serif;
   --font-script: 'Courier Prime', 'Courier New', monospace;
+  --font-hud: 'JetBrains Mono', monospace;
 }
 
 html,
 body {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
-  font-family: var(--font-ui);
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Subtle 35mm Film Grain Overlay (non-interactive) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Crisp hardware-style scrollbars */
@@ -55,7 +71,51 @@ body {
 
 .font-display {
   font-family: var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
+
+.font-cinema-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.font-cinema-serif {
+  font-family: var(--font-title-serif);
+  letter-spacing: 0.08em;
+}
+
 .font-script {
   font-family: var(--font-script);
+}
+
+.font-hud {
+  font-family: var(--font-hud);
+}
+
+/* Camera Viewfinder Corner Brackets */
+.viewfinder-frame {
+  position: relative;
+}
+.viewfinder-frame::before,
+.viewfinder-frame::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: rgba(229, 169, 59, 0.55);
+  pointer-events: none;
+}
+.viewfinder-frame::before {
+  top: 8px;
+  left: 8px;
+  border-top: 1.5px solid;
+  border-left: 1.5px solid;
+}
+.viewfinder-frame::after {
+  bottom: 8px;
+  right: 8px;
+  border-bottom: 1.5px solid;
+  border-right: 1.5px solid;
 }

@@ -58,7 +58,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
       </header>
 
       {/* Center Editorial Hero */}
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+      <main className="viewfinder-frame mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 py-16 text-center">
         <img
           src={logoSrc}
           alt="Dr.Screenplay Logo"

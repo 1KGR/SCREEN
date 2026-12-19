@@ -178,7 +178,7 @@ export const OpticStage3D: React.FC<OpticStage3DProps> = ({
         <div className="space-y-3 lg:col-span-8">
           <div
             ref={canvasWrapRef}
-            className="relative h-[420px] w-full overflow-hidden rounded-xl border border-[#1E2530] bg-[#080B0F]"
+            className="viewfinder-frame relative h-[420px] w-full overflow-hidden rounded-xl border border-[#1E2530] bg-[#080B0F]"
           >
             <Canvas
               shadows
