@@ -1,0 +1,176 @@
+import React, { useMemo, useState } from 'react';
+import {
+  compileFirstTakeFromRaw,
+  renderVaultBindHtml,
+  type FirstTakeProject,
+  type VaultPaperStock,
+  VAULT_STOCK_PALETTE,
+} from '../studio/firstTakePipeline';
+import { loadWriterMemory, runCelluloidVerdict } from '../studio/pulseArcEngine';
+
+export const SlateMarksStudio: React.FC = () => {
+  const [rawInput, setRawInput] = useState(
+    'INT. KOVIL COURTYARD - NIGHT\n\nRain pools around brass lamps. Dharun waits with an unopened letter.'
+  );
+  const [title, setTitle] = useState('MANDAPAM');
+  const [project, setProject] = useState<FirstTakeProject>(() =>
+    compileFirstTakeFromRaw(rawInput, { title: 'MANDAPAM', writer: 'KGR', director: 'KGR' })
+  );
+  const [stock, setStock] = useState<VaultPaperStock>('crimson-vault');
+  const [easyRead, setEasyRead] = useState(true);
+  const [activeRail, setActiveRail] = useState<'A' | 'B' | 'C' | 'ALL'>('ALL');
+  const [tab, setTab] = useState<'editor' | 'verdict' | 'vaultbind'>('editor');
+
+  const memory = useMemo(() => loadWriterMemory(), [project]);
+  const verdict = useMemo(() => runCelluloidVerdict(project.blocks, memory), [project.blocks, memory]);
+
+  const firstTimeHint =
+    project.blocks.length <= 2
+      ? 'FirstTake Coach: Paste your full story/treatment, click Compile 0→1, then review PulseArc tension before locking.'
+      : 'FirstTake Coach: Use CoverageRails (A/B/C) to separate director notes from dialogue lining.';
+
+  const openVaultBindPreview = () => {
+    const html = renderVaultBindHtml(project, stock, {
+      easyReadScreen: easyRead,
+      recipientTag: 'UNIT-01',
+    });
+    const win = window.open('', '_blank');
+    if (win) {
+      win.document.write(html);
+      win.document.close();
+    }
+  };
+
+  return (
+    <div
+      style={{ fontFamily: '"IBM Plex Sans", system-ui, sans-serif' }}
+      className="min-h-screen bg-[#06080B] text-[#F2EFE9] p-5 space-y-4"
+    >
+      {/* Editorial Header + Unique Display Font */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] pb-4">
+        <div>
+          <h1 style={{ fontFamily: '"Fraunces", Georgia, serif' }} className="text-2xl tracking-tight text-[#E5A93B]">
+            Dr.Screenplay · SlateMarks Studio
+          </h1>
+          <p className="text-xs text-[#38B2AC]">{firstTimeHint}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {(['editor', 'verdict', 'vaultbind'] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-3 py-1.5 rounded-lg text-xs border ${
+                tab === t ? 'border-[#E5A93B] bg-[#E5A93B]/15 text-[#E5A93B]' : 'border-[#1E2530] bg-[#0C0F14]'
+              }`}
+            >
+              {t === 'editor' ? 'SlateMarks Editor' : t === 'verdict' ? 'CelluloidVerdict' : 'VaultBind Export'}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {tab === 'editor' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-5 space-y-2 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-4">
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full rounded-lg border border-[#1E2530] bg-[#06080B] px-3 py-2 text-sm"
+              placeholder="Project Title"
+            />
+            <textarea
+              value={rawInput}
+              onChange={(e) => setRawInput(e.target.value)}
+              rows={10}
+              className="w-full rounded-lg border border-[#1E2530] bg-[#06080B] p-3 text-xs font-mono"
+            />
+            <button
+              onClick={() => setProject(compileFirstTakeFromRaw(rawInput, { title, writer: 'KGR', director: 'KGR' }))}
+              className="w-full rounded-lg bg-[#E5A93B] py-2 text-xs font-semibold text-[#06080B]"
+            >
+              Compile 0→1 (Beats + Treatment + Blocks)
+            </button>
+          </div>
+
+          <div className="lg:col-span-7 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs uppercase tracking-wider text-[#8E98A8]">CoverageRails</span>
+              <div className="flex gap-1">
+                {(['ALL', 'A', 'B', 'C'] as const).map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => setActiveRail(r)}
+                    className={`px-2 py-0.5 rounded text-[11px] border ${
+                      activeRail === r ? 'border-[#38B2AC] text-[#38B2AC]' : 'border-[#1E2530]'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2 max-h-[420px] overflow-y-auto font-mono text-xs">
+              {project.blocks
+                .filter((b) => activeRail === 'ALL' || b.liningRail === activeRail)
+                .map((b) => (
+                  <div key={b.id} className="flex gap-2 border-l-2 border-[#E5A93B]/60 pl-3 py-1">
+                    <span className="text-[10px] text-[#38B2AC]">{b.liningRail ?? '·'}</span>
+                    <span className={b.kind === 'slugline' ? 'font-bold text-[#E5A93B]' : ''}>{b.text}</span>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'verdict' && (
+        <div className="rounded-xl border border-[#1E2530] bg-[#0C0F14] p-5 space-y-4">
+          <div className="flex flex-wrap gap-4 text-sm">
+            <div>Craft: <strong className="text-[#E5A93B]">{verdict.craftScore}</strong></div>
+            <div>Market: <strong className="text-[#38B2AC]">{verdict.marketScore}</strong></div>
+            <div>Tier: <strong>{verdict.band}</strong></div>
+          </div>
+          <p className="text-xs text-[#8E98A8]">{verdict.personalizedCoachingNote}</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {verdict.sceneAudits.map((a) => (
+              <div key={a.sceneRef} className="rounded-lg border border-[#1E2530] bg-[#06080B] p-3 text-xs space-y-1">
+                <div className="font-semibold text-[#E5A93B]">SC {a.sceneRef} · {a.tensionScore}/100</div>
+                <div className="text-[#38B2AC]">{a.momentum}</div>
+                <p className="text-[#8E98A8]">{a.diagnosis}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'vaultbind' && (
+        <div className="rounded-xl border border-[#1E2530] bg-[#0C0F14] p-5 space-y-4 max-w-xl">
+          <div className="text-xs text-[#8E98A8]">
+            Order: 1. Title & Director → 2. Logline & Synopsis → 3. Character Sketches → 4. One-Line Order → 5. Treatment → 6. Screenplay
+          </div>
+          <select
+            value={stock}
+            onChange={(e) => setStock(e.target.value as VaultPaperStock)}
+            className="w-full rounded-lg border border-[#1E2530] bg-[#06080B] px-3 py-2 text-xs"
+          >
+            {(Object.keys(VAULT_STOCK_PALETTE) as VaultPaperStock[]).map((k) => (
+              <option key={k} value={k}>
+                {VAULT_STOCK_PALETTE[k].label}
+              </option>
+            ))}
+          </select>
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={easyRead} onChange={(e) => setEasyRead(e.target.checked)} />
+            Easy-Read Screen Preview (exports actual selected paper stock on print/PDF)
+          </label>
+          <button
+            onClick={openVaultBindPreview}
+            className="rounded-lg bg-[#E5A93B] px-4 py-2 text-xs font-semibold text-[#06080B]"
+          >
+            Open 6-Part VaultBind Print/PDF Preview
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};

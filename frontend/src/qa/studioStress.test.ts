@@ -10,6 +10,8 @@ import {
   parseFountainToBlocks,
 } from '../cinema/cinemaStudioEngine';
 import { chunkScenesForAi, parseRawTreatment } from '../utils/treatmentParser';
+import { compileFirstTakeFromRaw, renderVaultBindHtml } from '../studio/firstTakePipeline';
+import { loadWriterMemory, runCelluloidVerdict } from '../studio/pulseArcEngine';
 import {
   CORRUPTED_LLM_JSON_WITH_FENCES,
   ONE_PARAGRAPH_HALF_DONE_SEED,
@@ -155,5 +157,24 @@ describe('Dr.Screenplay Principal QA Stress Scenarios', () => {
     expect(html).toContain('12B');
     expect(html).toContain('OMITTED');
     expect(html).toContain('CONFIDENTIAL — DO NOT COPY');
+  });
+
+  it('Scenario E: SlateMarks FirstTake + PulseArc Verdict + 6-part VaultBind CrimsonVault export', () => {
+    const project = compileFirstTakeFromRaw(
+      'INT. KOVIL COURTYARD - NIGHT\n\nRain pools around brass lamps. Dharun waits.',
+      { title: 'MANDAPAM', writer: 'KGR', director: 'KGR' }
+    );
+    expect(project.oneLineOrder.length).toBe(2);
+    expect(project.characters).toEqual([]);
+
+    const verdict = runCelluloidVerdict(project.blocks, loadWriterMemory());
+    expect(verdict.craftScore).toBeGreaterThan(0);
+    expect(verdict.sceneAudits.length).toBeGreaterThanOrEqual(1);
+
+    const html = renderVaultBindHtml(project, 'crimson-vault', { easyReadScreen: false, recipientTag: 'UNIT-01' });
+    expect(html).toContain('1 · Title & Director');
+    expect(html).toContain('6 · Screenplay');
+    expect(html).toContain('CrimsonVault (Anti-Leak)');
+    expect(html).toContain('COPY: UNIT-01');
   });
 });

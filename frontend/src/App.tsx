@@ -43,6 +43,7 @@ import type { KinoIssue } from "./components/KinoAiTab";
 import { DrScreenplayPetDock, usePetReaction } from "./components/DrScreenplayPetDock";
 
 const ScriptationLab = lazy(() => import("./components/ScriptationLab").then((m) => ({ default: m.ScriptationLab })));
+const SlateMarksStudio = lazy(() => import("./components/SlateMarksStudio").then((m) => ({ default: m.SlateMarksStudio })));
 const VersionsCompareView = lazy(() => import("./components/VersionsCompareView").then((m) => ({ default: m.VersionsCompareView })));
 const OpticsAnd3DStudio = lazy(() => import("./components/OpticsAnd3DStudio").then((m) => ({ default: m.OpticsAnd3DStudio })));
 const ShotListView = lazy(() => import("./components/ShotListView").then((m) => ({ default: m.ShotListView })));
@@ -82,6 +83,7 @@ export function App() {
   const [aiModel, setAiModel] = useState(() => sessionStorage.getItem("drscreenplay_ai_model") ?? "dr-screenplay:latest");
   const [aiTestMsg, setAiTestMsg] = useState("");
   const [aiKeyModal, setAiKeyModal] = useState(false);
+  const [slateMarksOpen, setSlateMarksOpen] = useState(false);
   const [aiModalTab, setAiModalTab] = useState<"mode" | "style" | "rules">("mode");
   const [showAdvancedAi, setShowAdvancedAi] = useState(false);
   const [memGenres, setMemGenres] = useState("Thriller, Drama");
@@ -1252,6 +1254,23 @@ export function App() {
         }}
       />
 
+      {slateMarksOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#06080B]/95 backdrop-blur-sm">
+          <div className="flex justify-end px-5 pt-4">
+            <button
+              type="button"
+              onClick={() => setSlateMarksOpen(false)}
+              className="rounded-lg border border-[#1E2530] bg-[#0C0F14] px-3 py-1 text-xs font-semibold text-[#F2EFE9] hover:border-[#E5A93B]"
+            >
+              Close SlateMarks
+            </button>
+          </div>
+          <Suspense fallback={<div className="p-8 text-center text-xs text-[#8E98A8]">Loading SlateMarks Studio…</div>}>
+            <SlateMarksStudio />
+          </Suspense>
+        </div>
+      )}
+
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -1262,6 +1281,7 @@ export function App() {
           { id: "ledger", label: "Open DraftLedger (Revisions)", group: "WRITE", onRun: () => setActiveTab("versions") },
           { id: "pulse", label: "Open StoryPulse & Story Forge", group: "ANALYZE", onRun: () => setActiveTab("proofscript") },
           { id: "bible", label: "Open WorldBook", group: "ANALYZE", onRun: () => setActiveTab("bible") },
+          { id: "slatemarks", label: "Open SlateMarks Studio (FirstTake & VaultBind)", group: "WRITE", onRun: () => setSlateMarksOpen(true) },
           { id: "reports", label: "Open Report File", group: "ANALYZE", onRun: () => setActiveTab("reports") },
           { id: "optics", label: "Open OpticStage 3D", group: "DIRECT", onRun: () => setActiveTab("optics3d") },
           { id: "shots", label: "Open ShotDeck & Kit", group: "DIRECT", onRun: () => setActiveTab("shotlist") },
