@@ -25,6 +25,13 @@ import {
 } from "lucide-react";
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
+import { parseFountainToBlocks } from "../cinema/cinemaStudioEngine";
+import {
+  buildDirectionTeamPackHtml,
+  calculateSceneEighths,
+  type CrewCategory,
+  type ScriptBlockItem,
+} from "../studio/slateMarksEngine";
 import type {
   AnnotationItem,
   AnnotationLayer,
@@ -1039,7 +1046,7 @@ export function ScriptationLab({
                 {tagStatus && <span className="ml-2 font-semibold text-[var(--accent-gold)]">✓ {tagStatus}</span>}
               </span>
             )}
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               {folioTags
                 .filter((t) => t.scene_id === activeScene.id)
                 .slice(0, 6)
@@ -1057,6 +1064,65 @@ export function ScriptationLab({
                     {tag.name}
                   </span>
                 ))}
+              {(() => {
+                const sceneBlocks: ScriptBlockItem[] = parseFountainToBlocks(`${activeScene.heading}\n${activeScene.body_text || ""}`).map((b, i) => ({
+                  id: `sc-${activeScene.id}-${i}`,
+                  kind: b.type,
+                  text: b.text,
+                  sceneNumber: String(activeScene.scene_number),
+                }));
+                const eighths = calculateSceneEighths(sceneBlocks);
+                return (
+                  <>
+                    <span className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                      {eighths.formatted} · ~{eighths.estimatedShootMins}m
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const catMap = (c: string): CrewCategory =>
+                          /wardrobe/i.test(c)
+                            ? "WARDROBE"
+                            : /sound|sfx/i.test(c)
+                            ? "SFX"
+                            : /vehicle/i.test(c)
+                            ? "VEHICLE"
+                            : /stunt/i.test(c)
+                            ? "STUNT"
+                            : "PROP";
+                        const html = buildDirectionTeamPackHtml({
+                          projectTitle,
+                          draftLabel: `${version.label} · Sc ${activeScene.scene_number}`,
+                          blocks: sceneBlocks,
+                          annotations: folioTags
+                            .filter((t) => t.scene_id === activeScene.id)
+                            .map((t) => ({
+                              id: String(t.id),
+                              blockId: sceneBlocks[0]?.id ?? "sc-0",
+                              word: t.name,
+                              category: catMap(t.category),
+                            })),
+                          facingPage: {
+                            sceneNumber: String(activeScene.scene_number),
+                            directorNotes: activeScene.heading,
+                          },
+                          highlightCharacter: highlightChar || undefined,
+                        });
+                        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = `${projectTitle.replace(/\s+/g, "_")}_Sc${activeScene.scene_number}_DirectionPack.html`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="rounded border border-[var(--accent-gold)]/50 bg-[var(--accent-gold)]/15 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-gold)] hover:brightness-110"
+                    >
+                      Direction Pack ↗
+                    </button>
+                  </>
+                );
+              })()}
             </div>
           </div>
         )}

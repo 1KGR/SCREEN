@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { blocksToFountain, parseFountainToBlocks, type ScreenplayBlock } from "../cinema/cinemaStudioEngine";
+import { scanCrewElements, type CrewCategory, type ScriptBlockItem } from "../studio/slateMarksEngine";
 import type { BreakdownElement } from "../lib/types";
 
 export type TagCategory = "Props" | "Wardrobe" | "Sound / Music" | "Vehicles" | "Stunts / Action";
@@ -72,6 +73,48 @@ export const BeginnerHighlightEditor: React.FC<Props> = ({
     const sel = window.getSelection()?.toString().trim();
     if (sel && sel.length >= 2 && sel.length <= 60) {
       setSelectedWord({ text: sel, sceneIndex });
+    }
+  };
+
+  const handleAutoScanCrew = async () => {
+    if (busyTag) return;
+    setBusyTag(true);
+    try {
+      const mapped: ScriptBlockItem[] = blocks.map((b, i) => ({
+        id: `blk-${i}`,
+        kind: b.type,
+        text: b.text,
+      }));
+      const scanned = scanCrewElements(mapped);
+      const catMap: Record<CrewCategory, TagCategory> = {
+        PROP: "Props",
+        WARDROBE: "Wardrobe",
+        SFX: "Sound / Music",
+        VEHICLE: "Vehicles",
+        STUNT: "Stunts / Action",
+      };
+      let sceneIdx = 0;
+      const blockToScene = new Map<string, number>();
+      blocks.forEach((b, i) => {
+        if (b.type === "slugline" && i > 0) sceneIdx += 1;
+        blockToScene.set(`blk-${i}`, sceneIdx);
+      });
+      for (const item of scanned) {
+        const mappedCat = catMap[item.category];
+        const exists = breakdownTags.some(
+          (t) => t.name.toLowerCase() === item.word.toLowerCase() && t.category === mappedCat,
+        );
+        if (!exists) {
+          await onTagWord(
+            item.word,
+            mappedCat,
+            CATEGORY_META[mappedCat].color,
+            blockToScene.get(item.blockId) ?? 0,
+          );
+        }
+      }
+    } finally {
+      setBusyTag(false);
     }
   };
 
@@ -202,11 +245,21 @@ export const BeginnerHighlightEditor: React.FC<Props> = ({
 
       {/* Right: Live Auto-Populated Crew Breakdown List */}
       <aside className="space-y-4 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-4 lg:col-span-4">
-        <div className="border-b border-[#1E2530] pb-2">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-[#F2EFE9]">
-            Live Crew Breakdown
-          </h3>
-          <p className="text-[11px] text-[#8E98A8]">Auto-filled from your script highlights</p>
+        <div className="flex items-start justify-between gap-2 border-b border-[#1E2530] pb-2">
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-widest text-[#F2EFE9]">
+              Live Crew Breakdown
+            </h3>
+            <p className="text-[11px] text-[#8E98A8]">Auto-filled from your script highlights</p>
+          </div>
+          <button
+            type="button"
+            disabled={busyTag}
+            onClick={() => void handleAutoScanCrew()}
+            className="shrink-0 rounded border border-[#38B2AC]/60 bg-[#38B2AC]/15 px-2 py-1 text-[10px] font-semibold text-[#38B2AC] hover:brightness-110 disabled:opacity-50"
+          >
+            ⚡ Auto-Scan
+          </button>
         </div>
 
         {(Object.keys(CATEGORY_META) as TagCategory[]).map((cat) => {
