@@ -21,6 +21,13 @@ export interface AuthUser {
   role: string;
 }
 
+const API_ORIGIN =
+  (import.meta.env?.VITE_API_BASE as string | undefined)?.replace(/\/+$/, "") ?? "";
+
+function apiUrl(path: string): string {
+  return path.startsWith("http") ? path : `${API_ORIGIN}${path}`;
+}
+
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const { headers: initHeaders, ...restInit } = init ?? {};
   const token = localStorage.getItem("drscreenplay_token");
@@ -28,7 +35,7 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const aiEndpoint = sessionStorage.getItem("drscreenplay_ai_endpoint") || "";
   const aiModel = sessionStorage.getItem("drscreenplay_ai_model") || "";
   const aiKey = sessionStorage.getItem("papercraft_gemini_key") || "";
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     ...restInit,
     headers: {
       "Content-Type": "application/json",
@@ -82,7 +89,7 @@ export const api = {
     const form = new FormData();
     form.append("file", file);
     form.append("label", label);
-    const res = await fetch(`/api/projects/${projectId}/upload-file`, { method: "POST", body: form });
+    const res = await fetch(apiUrl(`/api/projects/${projectId}/upload-file`), { method: "POST", body: form });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.detail || `Upload failed (${res.status})`);
@@ -245,7 +252,7 @@ export const api = {
     form.append("target_format", targetFormat);
     form.append("target_audience", targetAudience);
     form.append("file", file);
-    const res = await fetch("/api/projects/from-story-file", { method: "POST", body: form });
+    const res = await fetch(apiUrl("/api/projects/from-story-file"), { method: "POST", body: form });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.detail || `Story upload failed (${res.status})`);
@@ -463,7 +470,7 @@ export const api = {
     }),
 
   exportPdfUrl: (versionId: number, watermark = "") =>
-    `/api/versions/${versionId}/export-pdf?watermark=${encodeURIComponent(watermark)}`,
+    apiUrl(`/api/versions/${versionId}/export-pdf?watermark=${encodeURIComponent(watermark)}`),
   boundScriptPdfUrl: (
     versionId: number,
     opts: {
@@ -487,10 +494,10 @@ export const api = {
       include_treatment: String(opts.includeTreatment),
       include_screenplay: String(opts.includeScreenplay),
     });
-    return `/api/versions/${versionId}/export-pdf?${params.toString()}`;
+    return apiUrl(`/api/versions/${versionId}/export-pdf?${params.toString()}`);
   },
-  exportFdxUrl: (versionId: number) => `/api/versions/${versionId}/export-fdx`,
-  sealCertificateUrl: (projectId: number) => `/api/projects/${projectId}/seal-certificate`,
+  exportFdxUrl: (versionId: number) => apiUrl(`/api/versions/${versionId}/export-fdx`),
+  sealCertificateUrl: (projectId: number) => apiUrl(`/api/projects/${projectId}/seal-certificate`),
 
   generateCinemaLab: (projectId: number) =>
     req<{
@@ -539,7 +546,7 @@ export const api = {
     req<DualReportBundle>(`/api/projects/${projectId}/report-bundle`),
 
   reportPdfUrl: (projectId: number, kind: "creator" | "producer") =>
-    `/api/projects/${projectId}/report-pdf?kind=${kind}`,
+    apiUrl(`/api/projects/${projectId}/report-pdf?kind=${kind}`),
 
   coWriteOptions: (
     projectId: number,
@@ -621,8 +628,8 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  callSheetPdfUrl: (projectId: number) => `/api/projects/${projectId}/call-sheet-pdf`,
-  productionBinderZipUrl: (projectId: number) => `/api/projects/${projectId}/production-binder.zip`,
+  callSheetPdfUrl: (projectId: number) => apiUrl(`/api/projects/${projectId}/call-sheet-pdf`),
+  productionBinderZipUrl: (projectId: number) => apiUrl(`/api/projects/${projectId}/production-binder.zip`),
 
   reorderBeats: (projectId: number, beatIds: number[]) =>
     req<BeatCard[]>(`/api/projects/${projectId}/beats/reorder`, {
