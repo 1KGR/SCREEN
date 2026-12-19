@@ -1,0 +1,61 @@
+/* src/styles/cinemaTokens.css */
+@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --bg-canvas: #06080b;
+  --bg-surface: #0c0f14;
+  --bg-elevated: #11161e;
+  --border-hairline: #1c222b;
+  --border-active: #2e3746;
+
+  --ink-primary: #f2efe9;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #8e98a8;
+  --ink-faint: #525d6e;
+
+  --accent-gold: #e5a93b;
+  --accent-teal: #38b2ac;
+  --accent-danger: #e05a4f;
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-ui: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-script: 'Courier Prime', 'Courier New', monospace;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Crisp hardware-style scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: #1e2530;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+.studio-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+.font-script {
+  font-family: var(--font-script);
+}
