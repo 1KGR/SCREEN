@@ -59,7 +59,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
 
   const handleAddBeatCard = (e: React.FormEvent) => {
     e.preventDefault();
-    const slug = newSlug.trim() || 'INT. NEW LOCATION - NIGHT';
+    const slug = newSlug.trim() || `INT. NEW LOCATION - NIGHT`;
     const beat = newBeat.trim() || 'Key dramatic turn happens here.';
     const nextNo = String(scenes.length + 1);
     const stamp = Date.now();
@@ -125,9 +125,6 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
           {scenes.map((sc, idx) => {
             const actKey = actOverrides[sc.sceneNumber] ?? defaultActForIndex(idx, scenes.length);
             const meta = ACT_META[actKey];
-            const previewLine =
-              sc.blocks.find((b) => b.kind === 'action' || b.kind === 'dialogue')?.text ??
-              'Scene beat awaiting action description.';
 
             return (
               <div
@@ -148,7 +145,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                           [sc.sceneNumber]: e.target.value as BeatActTag,
                         }))
                       }
-                      className={`rounded border border-[#1C222B] bg-[#06080B] px-2 py-0.5 font-hud text-[10px] outline-none ${meta.badge}`}
+                      className={`rounded border border-[#1C222B] bg-[#06080B] px-2 py-0.5 font-hud text-[10px] ${meta.badge}`}
                     >
                       {(Object.keys(ACT_META) as BeatActTag[]).map((k) => (
                         <option key={k} value={k}>
@@ -158,45 +155,46 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                     </select>
                   </div>
 
-                  <h3 className="font-hud text-xs font-semibold uppercase tracking-wide text-[#F2EFE9]">
+                  <div className="font-hud text-xs font-semibold text-[#F2EFE9]">
                     {sc.slugline}
-                  </h3>
-                  <p className="line-clamp-3 text-xs leading-relaxed text-[#8E98A8]">
-                    {previewLine}
-                  </p>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[#8E98A8]">{sc.previewLine}</p>
                 </div>
 
                 <div className="flex items-center justify-between border-t border-[#1C222B] pt-2.5 text-[11px]">
+                  <span className="inline-flex items-center gap-1 font-hud text-[#38B2AC]">
+                    <Sparkles className="h-3 w-3" /> Tension {sc.tensionScore}
+                  </span>
+
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      disabled={idx === 0}
                       onClick={() => moveScene(idx, -1)}
+                      disabled={idx === 0}
                       title="Move Earlier"
-                      className="rounded border border-[#1C222B] bg-[#06080B] p-1 text-[#CBD5E1] hover:border-[#E5A93B] disabled:opacity-30"
+                      className="rounded border border-[#1C222B] bg-[#06080B] p-1 text-[#CBD5E1] disabled:opacity-30 hover:border-[#E5A93B]"
                     >
                       <ArrowLeft className="h-3 w-3" />
                     </button>
                     <button
                       type="button"
-                      disabled={idx === scenes.length - 1}
                       onClick={() => moveScene(idx, 1)}
+                      disabled={idx === scenes.length - 1}
                       title="Move Later"
-                      className="rounded border border-[#1C222B] bg-[#06080B] p-1 text-[#CBD5E1] hover:border-[#E5A93B] disabled:opacity-30"
+                      className="rounded border border-[#1C222B] bg-[#06080B] p-1 text-[#CBD5E1] disabled:opacity-30 hover:border-[#E5A93B]"
                     >
                       <ArrowRight className="h-3 w-3" />
                     </button>
+                    {onJumpToScene && (
+                      <button
+                        type="button"
+                        onClick={() => onJumpToScene(sc.sceneNumber)}
+                        className="ml-1 rounded border border-[#1C222B] px-2 py-0.5 text-[10px] text-[#E5A93B] hover:border-[#E5A93B]"
+                      >
+                        Edit
+                      </button>
+                    )}
                   </div>
-
-                  {onJumpToScene && (
-                    <button
-                      type="button"
-                      onClick={() => onJumpToScene(sc.sceneNumber)}
-                      className="inline-flex items-center gap-1 font-hud text-[10px] text-[#38B2AC] hover:underline"
-                    >
-                      <Sparkles className="h-3 w-3" /> Open in DraftRoom
-                    </button>
-                  )}
                 </div>
               </div>
             );
