@@ -123,8 +123,7 @@ export const GuidedDraftStudio: React.FC = () => {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="UNTITLED FILM"
-            style={{ fontFamily: '"Fraunces", Georgia, serif' }}
-            className="w-44 border-b border-transparent bg-transparent text-lg font-medium text-[#E5A93B] outline-none focus:border-[#E5A93B]"
+            className="font-cinema w-44 border-b border-transparent bg-transparent text-lg font-medium text-[#E5A93B] outline-none focus:border-[#E5A93B]"
           />
           <span className="text-xs text-[#667085]">by</span>
           <input

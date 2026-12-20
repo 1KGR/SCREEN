@@ -71,7 +71,7 @@ export const SlateMarksStudio: React.FC = () => {
       {/* Editorial Header + Unique Display Font */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] pb-4">
         <div>
-          <h1 style={{ fontFamily: '"Fraunces", Georgia, serif' }} className="text-2xl tracking-tight text-[#E5A93B]">
+          <h1 className="font-cinema text-2xl tracking-tight text-[#E5A93B]">
             Dr.Screenplay · SlateMarks Studio
           </h1>
           <p className="text-xs text-[#38B2AC]">{firstTimeHint}</p>
