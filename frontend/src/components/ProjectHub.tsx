@@ -20,6 +20,8 @@ interface Props {
   onOpenAiSettings?: () => void;
 }
 
+let enteredStudioInTab = false;
+
 export function ProjectHub({
   projects,
   onOpenProject,
@@ -75,10 +77,7 @@ export function ProjectHub({
   const [engineSample, setEngineSample] = useState<string>("");
   const [testingEngine, setTestingEngine] = useState(false);
   const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(false);
-  const [showHeroLanding, setShowHeroLanding] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return window.sessionStorage.getItem("dr_screenplay_landing_seen") !== "1";
-  });
+  const [showHeroLanding, setShowHeroLanding] = useState<boolean>(() => !enteredStudioInTab);
 
   useEffect(() => {
     api.getWritingStats().then(setWritingStats).catch(() => {});
@@ -293,8 +292,8 @@ export function ProjectHub({
             });
             if (typeof window !== "undefined") {
               window.localStorage.setItem("dr_screenplay_editor_mode", "beginner");
-              window.sessionStorage.setItem("dr_screenplay_landing_seen", "1");
             }
+            enteredStudioInTab = true;
             setShowHeroLanding(false);
             await onRefresh();
             onOpenProject(created.id, "writer");
@@ -305,24 +304,18 @@ export function ProjectHub({
           }
         }}
         onStartGuided={() => {
-          if (typeof window !== "undefined") {
-            window.sessionStorage.setItem("dr_screenplay_landing_seen", "1");
-          }
+          enteredStudioInTab = true;
           setShowHeroLanding(false);
           setCreateSourceMode("blank");
           setFreshGuideMode("guided");
           setShowCreate(true);
         }}
         onStartBlank={() => {
-          if (typeof window !== "undefined") {
-            window.sessionStorage.setItem("dr_screenplay_landing_seen", "1");
-          }
+          enteredStudioInTab = true;
           setShowHeroLanding(false);
         }}
         onUploadExisting={() => {
-          if (typeof window !== "undefined") {
-            window.sessionStorage.setItem("dr_screenplay_landing_seen", "1");
-          }
+          enteredStudioInTab = true;
           setShowHeroLanding(false);
           setCreateSourceMode("upload");
           setShowCreate(true);

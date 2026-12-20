@@ -1,5 +1,5 @@
 /* src/styles/cinemaTokens.css */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
   --bg-canvas: #06080b;
@@ -18,12 +18,12 @@
   --accent-tally: #e05a4f;
   --accent-danger: #e05a4f;
 
-  /* Movie-poster display + Syne hero + crisp UI + true screenplay Courier */
-  --font-hero: 'Syne', 'Space Grotesk', sans-serif;
-  --font-display: 'Syne', 'Cinzel', sans-serif;
-  --font-title-serif: 'Cinzel', Georgia, serif;
-  --font-ui: 'Space Grotesk', 'IBM Plex Sans', -apple-system, sans-serif;
-  --font-body: 'IBM Plex Sans', -apple-system, sans-serif;
+  /* Clean corporate UI + editorial serif film titles + true screenplay Courier */
+  --font-hero: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-title-serif: 'Fraunces', Georgia, serif;
+  --font-ui: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-script: 'Courier Prime', 'Courier New', monospace;
   --font-hud: 'JetBrains Mono', monospace;
 }
@@ -84,10 +84,10 @@ body::after {
 
 .font-hero-headline {
   font-family: var(--font-hero);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   line-height: 1.12;
-  text-transform: none; /* Keeps Title Case instead of ALL CAPS */
+  text-transform: none;
 }
 
 .font-cinema-serif {
