@@ -327,13 +327,13 @@ export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
           isLogo ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
         }`}
       >
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#38B2AC]">
+        <p className="font-script text-[11px] uppercase tracking-[0.22em] text-[#38B2AC]">
           Write · Analyze · Direct
         </p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-[#F2EFE9] sm:text-5xl">
+        <h1 className="font-hero-headline mt-2 text-3xl text-[#F2EFE9] sm:text-5xl">
           From Raw Treatment to Shooting-Ready Bound Script.
         </h1>
-        <p className="mt-3 text-sm text-[#8E98A8]">
+        <p className="font-script mt-3 text-sm text-[#8E98A8]">
           English, Tamil &amp; Tanglish screenplay intelligence, PulseArc diagnostics, and 3D optical pre-vis in one OLED studio.
         </p>
 
@@ -341,7 +341,7 @@ export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
           <button
             type="button"
             onClick={onEnterStudio}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#E5A93B] px-6 py-3 text-sm font-semibold text-[#06080B] shadow-[0_0_28px_rgba(229,169,59,0.28)] transition hover:brightness-110"
+            className="font-script inline-flex items-center gap-2 rounded-lg bg-[#E5A93B] px-6 py-3 text-sm font-semibold text-[#06080B] shadow-[0_0_28px_rgba(229,169,59,0.28)] transition hover:brightness-110"
           >
             <Play className="h-4 w-4 fill-current" />
             Enter Studio
