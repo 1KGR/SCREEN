@@ -464,7 +464,7 @@ export function ProjectHub({
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
             <span className="font-cinema text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Current Streak</span>
             <p className="mt-1 font-cinema text-lg font-bold text-[var(--accent-amber)]">
-              {writingStats ? `${writingStats.current_streak}d` : "0d"}
+              {writingStats ? `${writingStats.current_streak}D` : "0D"}
             </p>
             <p className="text-[11px] text-[var(--text-muted)]">Consecutive writing days</p>
           </div>

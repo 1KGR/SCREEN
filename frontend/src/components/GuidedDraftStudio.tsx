@@ -167,7 +167,7 @@ export const GuidedDraftStudio: React.FC = () => {
             <span>
               {mins}:{secs}
             </span>
-            <span className="text-[10px] opacity-80">· {streakDays}d</span>
+            <span className="text-[10px] opacity-80">· {streakDays}D</span>
           </button>
 
           <button

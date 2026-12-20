@@ -808,7 +808,7 @@ export const DrScreenplayPetDock: React.FC<DrScreenplayPetDockProps> = ({
             <span>{selectedPet.name}</span>
             <span className="text-[var(--text-secondary)]">•</span>
             <span className="inline-flex items-center gap-0.5 text-[var(--accent-gold)]">
-              {streakDays}d <Flame className="h-2.5 w-2.5" />
+              {streakDays}D <Flame className="h-2.5 w-2.5" />
             </span>
           </div>
         </div>
