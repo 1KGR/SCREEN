@@ -187,11 +187,39 @@ export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
         }
       `}</style>
 
+      {/* Anamorphic 2.39:1 Letterbox Matte Bars (open up on logo reveal) */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-x-0 top-0 z-10 bg-black transition-all duration-700 ${
+          isLogo ? "h-0 opacity-0" : "h-8 opacity-90 sm:h-12"
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-black transition-all duration-700 ${
+          isLogo ? "h-0 opacity-0" : "h-8 opacity-90 sm:h-12"
+        }`}
+      />
+
       {/* Top Studio Bar */}
       <div className="z-20 flex w-full max-w-6xl items-center justify-between">
-        <span className="font-mono text-xs uppercase tracking-[0.22em] text-[#E5A93B]">
-          Dr.Screenplay · Studio
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-xs uppercase tracking-[0.22em] text-[#E5A93B]">
+            Dr.Screenplay · Studio
+          </span>
+          <span className="hidden items-center gap-1.5 rounded border border-[#1C222B] bg-[#0C0F14] px-2 py-0.5 font-mono text-[10px] text-[#8E98A8] sm:inline-flex">
+            <span className={`h-1.5 w-1.5 rounded-full ${isLogo ? "bg-[#38B2AC]" : "bg-[#E05A4F] animate-pulse"}`} />
+            {phase === "frame"
+              ? "01 · FRAME"
+              : phase === "shutter"
+              ? "02 · SHUTTER"
+              : phase === "rec"
+              ? "03 · ROLLING"
+              : phase === "thunder"
+              ? "04 · STRIKE"
+              : "05 · READY"}
+          </span>
+        </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -208,6 +236,13 @@ export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
           >
             <RotateCcw className="h-3.5 w-3.5 text-[#E5A93B]" />
             Replay Take
+          </button>
+          <button
+            type="button"
+            onClick={onEnterStudio}
+            className="rounded-lg border border-[#1E2530] bg-[#0C0F14] px-3 py-2 text-xs text-[#8E98A8] transition hover:border-[#38B2AC] hover:text-[#F2EFE9]"
+          >
+            Skip →
           </button>
         </div>
       </div>
@@ -240,7 +275,7 @@ export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
           <span className="text-[#8E98A8]">24 FPS · 35mm T1.4</span>
         </div>
 
-        {/* Phase 1–3: Exact Camera Frame & Inner Corner Brackets (Pre-Transformation) */}
+        {/* Phase 1–3: Director's Hands Framing -> Camera Viewfinder Frame */}
         <div
           className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-all duration-300 ${
             isFrameVisible && !isLogo
@@ -250,11 +285,43 @@ export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
               : "scale-125 opacity-0"
           }`}
         >
+          {/* Left & Right Framing Hands Brackets (slide inward during framing) */}
+          <svg
+            viewBox="0 0 420 260"
+            aria-hidden="true"
+            className={`absolute h-[240px] w-[390px] transition-all duration-500 ${
+              phase === "frame" ? "scale-100 opacity-90" : "scale-95 opacity-25"
+            }`}
+          >
+            <path
+              d="M 28 96 L 28 32 L 96 32 M 28 164 L 28 228 L 96 228"
+              fill="none"
+              stroke="#E5A93B"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 392 96 L 392 32 L 324 32 M 392 164 L 392 228 L 324 228"
+              fill="none"
+              stroke="#E5A93B"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+
           <div className="relative h-[220px] w-[350px] rounded-2xl border-[3px] border-[#E6E2D8]/85 shadow-[0_0_24px_rgba(230,226,216,0.18)]">
             <span className="absolute left-4 top-4 h-7 w-7 border-l-[3px] border-t-[3px] border-[#E6E2D8]" />
             <span className="absolute right-4 top-4 h-7 w-7 border-r-[3px] border-t-[3px] border-[#E6E2D8]" />
             <span className="absolute bottom-4 left-4 h-7 w-7 border-b-[3px] border-l-[3px] border-[#E6E2D8]" />
             <span className="absolute bottom-4 right-4 h-7 w-7 border-b-[3px] border-r-[3px] border-[#E6E2D8]" />
+            {/* Center Crosshair Reticle + Optical Telemetry */}
+            <span className="absolute left-1/2 top-1/2 h-4 w-[1px] -translate-x-1/2 -translate-y-1/2 bg-[#38B2AC]/70" />
+            <span className="absolute left-1/2 top-1/2 h-[1px] w-4 -translate-x-1/2 -translate-y-1/2 bg-[#38B2AC]/70" />
+            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 font-mono text-[9px] tracking-[0.2em] text-[#8E98A8]">
+              180° · ISO 800 · 2.39:1
+            </span>
           </div>
         </div>
 

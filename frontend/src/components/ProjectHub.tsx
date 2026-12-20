@@ -78,6 +78,7 @@ export function ProjectHub({
   const [testingEngine, setTestingEngine] = useState(false);
   const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(() => !enteredStudioInTab);
   const [showHeroLanding, setShowHeroLanding] = useState<boolean>(false);
+  const [hubSearch, setHubSearch] = useState("");
 
   useEffect(() => {
     api.getWritingStats().then(setWritingStats).catch(() => {});
@@ -537,64 +538,116 @@ export function ProjectHub({
           </p>
         </div>
       ) : (
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {projects.map((p) => {
-            const revHex = REVISION_COLOR_HEX[p.current_color ?? "White"] ?? "#f8fafc";
-            return (
-              <div
-                key={p.id}
-                className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-amber)]/50 hover:shadow-lg"
-                style={{ borderLeftWidth: 3, borderLeftColor: revHex }}
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="font-cinema text-[var(--text-base)] font-semibold leading-snug tracking-tight">{p.title}</h2>
-                    {p.current_version && (
-                      <span className="font-script shrink-0 rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
-                        v{p.current_version} · {p.current_color}
-                      </span>
-                    )}
-                  </div>
-                  {p.director && (
-                    <p className="mt-1 text-[var(--text-xs)] text-[var(--text-muted)]">{p.director}</p>
-                  )}
-                  {p.logline && (
-                    <p className="font-script mt-2 line-clamp-2 text-[var(--text-xs)] leading-relaxed text-[var(--text-secondary)]">
-                      {p.logline}
-                    </p>
-                  )}
-                </div>
+        <div className="space-y-4">
+          {projects.length > 2 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
+              <input
+                value={hubSearch}
+                onChange={(e) => setHubSearch(e.target.value)}
+                placeholder="Filter productions by title, director, or logline..."
+                className="w-full max-w-sm bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
+              />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                {projects.filter((p) => {
+                  const q = hubSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    p.title.toLowerCase().includes(q) ||
+                    (p.director || "").toLowerCase().includes(q) ||
+                    (p.logline || "").toLowerCase().includes(q)
+                  );
+                }).length}{" "}
+                / {projects.length} SLATES
+              </span>
+            </div>
+          )}
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {projects
+              .filter((p) => {
+                const q = hubSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  p.title.toLowerCase().includes(q) ||
+                  (p.director || "").toLowerCase().includes(q) ||
+                  (p.logline || "").toLowerCase().includes(q)
+                );
+              })
+              .map((p, idx) => {
+                const revHex = REVISION_COLOR_HEX[p.current_color ?? "White"] ?? "#f8fafc";
+                const sceneFillPct = Math.min(100, Math.round(((p.scene_count ?? 0) / 50) * 100));
+                return (
+                  <div
+                    key={p.id}
+                    className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#E5A93B]/60 hover:shadow-[0_12px_30px_rgba(0,0,0,0.45)]"
+                    style={{ borderLeftWidth: 3, borderLeftColor: revHex }}
+                  >
+                    <div>
+                      <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
+                        <span>SLATE {String(idx + 1).padStart(2, "0")}</span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: revHex }} />
+                          {p.current_color || "White"}
+                        </span>
+                      </div>
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="font-cinema text-[var(--text-base)] font-semibold leading-snug tracking-tight transition group-hover:text-[var(--accent-gold)]">
+                          {p.title}
+                        </h2>
+                        {p.current_version && (
+                          <span className="font-script shrink-0 rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
+                            v{p.current_version} · {p.current_color}
+                          </span>
+                        )}
+                      </div>
+                      {p.director && (
+                        <p className="mt-1 text-[var(--text-xs)] text-[var(--text-muted)]">{p.director}</p>
+                      )}
+                      {p.logline && (
+                        <p className="font-script mt-2 line-clamp-2 text-[var(--text-xs)] leading-relaxed text-[var(--text-secondary)]">
+                          {p.logline}
+                        </p>
+                      )}
+                    </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-                  <div className="font-script flex items-center gap-3 text-[11px] tabular-nums text-[var(--text-muted)]">
-                    <span>{p.version_count} {t("hub.versions")}</span>
-                    <span>{p.scene_count} {t("hub.scenes")}</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Lock className="h-3 w-3" /> {p.locked_count}
-                    </span>
+                    <div className="mt-4 space-y-2.5">
+                      <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)]">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#38B2AC] to-[#E5A93B] transition-all duration-300"
+                          style={{ width: `${Math.max(8, sceneFillPct)}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+                        <div className="font-script flex items-center gap-3 text-[11px] tabular-nums text-[var(--text-muted)]">
+                          <span>{p.version_count} {t("hub.versions")}</span>
+                          <span>{p.scene_count} {t("hub.scenes")}</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Lock className="h-3 w-3" /> {p.locked_count}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={onSetLock}
+                            aria-label={`${t("hub.delete")}: ${p.title}`}
+                            onClick={() => openDeleteModal(p)}
+                            className="rounded p-1.5 text-[var(--text-muted)] opacity-60 transition hover:text-red-400 group-hover:opacity-100 disabled:opacity-30"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenProject(p.id)}
+                            className="pc-btn-primary font-script rounded-md px-3 py-1 text-[var(--text-xs)]"
+                          >
+                            {t("hub.open")}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={onSetLock}
-                      aria-label={`${t("hub.delete")}: ${p.title}`}
-                      onClick={() => openDeleteModal(p)}
-                      className="rounded p-1.5 text-[var(--text-muted)] opacity-60 transition hover:text-red-400 group-hover:opacity-100 disabled:opacity-30"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenProject(p.id)}
-                      className="pc-btn-primary font-script rounded-md px-3 py-1 text-[var(--text-xs)]"
-                    >
-                      {t("hub.open")}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
+          </div>
         </div>
       )}
 
