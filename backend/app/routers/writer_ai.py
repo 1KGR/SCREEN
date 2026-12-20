@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -521,6 +524,137 @@ def create_project_from_story(
         )
         proj = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
         return {**dict(proj), "engine": engine, "version_id": ver_id, "story_blueprint": blueprint}
+
+
+@router.post("/api/projects/analyze-story-file")
+async def analyze_story_file_endpoint(
+    file: UploadFile = File(...),
+    enrich: bool = Form(False),
+    cinema_style: str = Form("General Cinema"),
+) -> dict:
+    """Read an uploaded .pdf/.docx/.txt/.md script or treatment, detect Action/Dialogue/V.O./Montage/Song cues, and return a confirmation preview."""
+    raw = await file.read()
+    lower_name = (file.filename or "").lower()
+    is_pdf = lower_name.endswith(".pdf") or raw[:4] == b"%PDF"
+    is_docx = lower_name.endswith(".docx")
+    if is_pdf:
+        text = extract_text_from_pdf_bytes(raw)
+    elif is_docx:
+        text = extract_text_from_docx_bytes(raw)
+    else:
+        text = raw.decode("utf-8", errors="replace")
+    if not text.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Could not extract selectable text from this file.",
+        )
+
+    from app.services.screenplay_parser import (
+        SCENE_HEADING_RE,
+        is_already_formatted_screenplay,
+        is_valid_character_name,
+        parse_screenplay,
+    )
+
+    is_formatted = is_already_formatted_screenplay(text)
+    formatted_text, engine = prose_to_screenplay(
+        text,
+        title=Path(file.filename or "UNTITLED").stem.replace("_", " ").upper(),
+        cinema_style=cinema_style,
+    )
+
+    if enrich:
+        upper_all = formatted_text.upper()
+        enrichment_notes: list[str] = []
+        lines = formatted_text.splitlines()
+        has_vo = "(V.O.)" in upper_all or "(O.S.)" in upper_all
+        has_montage = "MONTAGE" in upper_all or "SERIES OF SHOTS" in upper_all
+        has_song = any(k in upper_all for k in ("SONG", "BGM", "MUSIC CUE", "♪"))
+
+        # Insert clean cinema cue suggestions at natural scene boundaries if missing
+        out_lines: list[str] = []
+        scene_seen = 0
+        for ln in lines:
+            out_lines.append(ln)
+            if SCENE_HEADING_RE.match(ln):
+                scene_seen += 1
+                if scene_seen == 1 and not has_vo:
+                    out_lines.append("")
+                    out_lines.append("NARRATOR (V.O.)")
+                    out_lines.append("(reflective)")
+                    out_lines.append("Every frame begins with what we choose not to say.")
+                    enrichment_notes.append("Added opening V.O. cue")
+                    has_vo = True
+                elif scene_seen == 2 and not has_montage:
+                    out_lines.append("")
+                    out_lines.append("MONTAGE - PASSAGE OF TIME")
+                    out_lines.append("- Quick visual cuts establish rhythm, props, and character routine.")
+                    enrichment_notes.append("Added Montage sequence beat")
+                    has_montage = True
+                elif scene_seen == 3 and not has_song:
+                    out_lines.append("")
+                    out_lines.append("SONG / MUSIC PLACEMENT: Motivated background theme underscores the emotional turn.")
+                    enrichment_notes.append("Added Song / Music placement cue")
+                    has_song = True
+        formatted_text = "\n".join(out_lines)
+    else:
+        enrichment_notes = []
+
+    parsed_sp = parse_screenplay(formatted_text)
+    scene_count = len(parsed_sp.scenes)
+    action_count = 0
+    dialogue_count = 0
+    in_dial = False
+    for ln in formatted_text.splitlines():
+        st = ln.strip()
+        if not st:
+            in_dial = False
+            continue
+        if SCENE_HEADING_RE.match(st):
+            in_dial = False
+            continue
+        if st == st.upper() and is_valid_character_name(st):
+            in_dial = True
+            continue
+        if in_dial and st.startswith("(") and st.endswith(")"):
+            continue
+        if in_dial:
+            dialogue_count += 1
+        else:
+            action_count += 1
+
+    upper_fmt = formatted_text.upper()
+    vo_count = len(re.findall(r"\((?:V\.O\.|O\.S\.)\)", upper_fmt))
+    montage_count = len(re.findall(r"\b(?:MONTAGE|SERIES OF SHOTS)\b", upper_fmt))
+    song_count = len(re.findall(r"\b(?:SONG|MUSIC PLACEMENT|BGM\d*|♪)\b", upper_fmt))
+
+    clean_logline_lines = [
+        ln.strip()
+        for ln in text.splitlines()
+        if ln.strip()
+        and not ln.strip().lower().startswith(
+            ("script of ", "note:", "note ", "parts highlighted", "written by", "directed by", "title:")
+        )
+    ]
+
+    return {
+        "filename": file.filename or "uploaded_script",
+        "title_guess": Path(file.filename or "UNTITLED").stem.replace("_", " ").upper(),
+        "logline_guess": (clean_logline_lines[0][:160] if clean_logline_lines else ""),
+        "is_formatted_screenplay": is_formatted,
+        "engine": engine,
+        "enrichment_notes": enrichment_notes,
+        "stats": {
+            "scenes": scene_count,
+            "characters": len(parsed_sp.characters),
+            "actions": action_count,
+            "dialogues": dialogue_count,
+            "vo_cues": vo_count,
+            "montages": montage_count,
+            "songs": song_count,
+        },
+        "preview_text": formatted_text,
+    }
 
 
 @router.post("/api/projects/from-story-file", status_code=201)

@@ -239,6 +239,40 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  analyzeStoryFile: async (
+    file: File,
+    enrich = false,
+    cinemaStyle = "General Cinema",
+  ): Promise<{
+    filename: string;
+    title_guess: string;
+    logline_guess: string;
+    is_formatted_screenplay: boolean;
+    engine: string;
+    enrichment_notes: string[];
+    stats: {
+      scenes: number;
+      characters: number;
+      actions: number;
+      dialogues: number;
+      vo_cues: number;
+      montages: number;
+      songs: number;
+    };
+    preview_text: string;
+  }> => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("enrich", String(enrich));
+    form.append("cinema_style", cinemaStyle);
+    const res = await fetch(apiUrl("/api/projects/analyze-story-file"), { method: "POST", body: form });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || `Story analyze failed (${res.status})`);
+    }
+    return res.json();
+  },
+
   createFromStoryFile: async (
     title: string,
     director: string,

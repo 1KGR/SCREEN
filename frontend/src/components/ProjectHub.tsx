@@ -57,6 +57,10 @@ export function ProjectHub({
   const [freshGuideMode, setFreshGuideMode] = useState<"guided" | "empty">("guided");
   const [createSourceMode, setCreateSourceMode] = useState<"blank" | "upload" | "paste">("blank");
   const [createDocFile, setCreateDocFile] = useState<File | null>(null);
+  const [uploadAnalysis, setUploadAnalysis] = useState<Awaited<ReturnType<typeof api.analyzeStoryFile>> | null>(null);
+  const [uploadAnalyzing, setUploadAnalyzing] = useState(false);
+  const [enrichUpload, setEnrichUpload] = useState(false);
+  const [uploadConfirmed, setUploadConfirmed] = useState(false);
   const [createPasteText, setCreatePasteText] = useState("");
   const [stagingParse, setStagingParse] = useState<TreatmentParseResult | null>(null);
   const [showSceneReview, setShowSceneReview] = useState(false);
@@ -97,7 +101,20 @@ export function ProjectHub({
           setBusy(false);
           return;
         }
-        if (stagingParse && stagingParse.scenes.length > 0 && /\.(txt|md)$/i.test(createDocFile.name)) {
+        if (uploadAnalysis && !uploadConfirmed) {
+          setError("Please review the detected Action, Dialogue, V.O., Montage & Song cues and check Confirm above.");
+          setBusy(false);
+          return;
+        }
+        if (uploadAnalysis) {
+          const res = await api.createFromStory({
+            title,
+            director,
+            story_text: uploadAnalysis.preview_text,
+            language: projectLang,
+          });
+          createdId = res.id;
+        } else if (stagingParse && stagingParse.scenes.length > 0 && /\.(txt|md)$/i.test(createDocFile.name)) {
           const compiledStory = stagingParse.scenes
             .map((sc) => `${sc.normalizedSlugline}\n${sc.treatmentText}`)
             .join("\n\n");
@@ -153,6 +170,9 @@ export function ProjectHub({
       setInitialScript("");
       setFreshGuideMode("guided");
       setCreateDocFile(null);
+      setUploadAnalysis(null);
+      setUploadConfirmed(false);
+      setEnrichUpload(false);
       setCreatePasteText("");
       setCreateSourceMode("blank");
       await onRefresh();
@@ -804,42 +824,115 @@ export function ProjectHub({
               )}
 
               {createSourceMode === "upload" && (
-                <label className="block rounded-xl border border-dashed border-[var(--accent-teal)]/60 bg-[var(--bg-canvas)] p-4 text-center">
-                  <span className="block text-[var(--text-xs)] font-semibold text-[var(--accent-teal)]">
-                    Upload Story / 34-Scene Treatment (.txt, .md, .pdf, .docx)
-                  </span>
-                  <span className="mt-0.5 block text-[11px] text-[var(--text-muted)]">
-                    Dr.Screenplay AI will extract all scenes, One-Line Order, character cues, and dialogue.
-                  </span>
-                  <input
-                    type="file"
-                    accept=".txt,.md,.pdf,.docx"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0] ?? null;
-                      setCreateDocFile(f);
-                      if (f && /\.(txt|md)$/i.test(f.name)) {
-                        const txt = await f.text();
-                        const parsed = parseRawTreatment(txt);
-                        setStagingParse(parsed);
-                        if (!title.trim() && parsed.title !== "UNTITLED TREATMENT") {
-                          setTitle(parsed.title);
-                        }
-                        if (parsed.warnings.length > 0 || parsed.scenes.some((s) => s.confidence === "low")) {
-                          setShowSceneReview(true);
-                        }
-                      } else {
-                        setStagingParse(null);
-                      }
-                    }}
-                    className="mt-3 block w-full text-xs text-[var(--text-secondary)]"
-                  />
-                  {createDocFile && (
-                    <span className="mt-2 inline-block rounded-full bg-[var(--accent-gold)]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-gold)]">
-                      Selected: {createDocFile.name}
-                      {stagingParse ? ` · ${stagingParse.scenes.length} scenes detected` : ""}
+                <div className="space-y-3">
+                  <label className="block rounded-xl border border-dashed border-[var(--accent-teal)]/60 bg-[var(--bg-canvas)] p-4 text-center">
+                    <span className="block text-[var(--text-xs)] font-semibold text-[var(--accent-teal)]">
+                      Upload Story / Screenplay (.txt, .md, .fountain, .pdf, .docx)
                     </span>
+                    <span className="mt-0.5 block text-[11px] text-[var(--text-muted)]">
+                      Dr.Screenplay reads your file first, checks Action, Dialogue, V.O., Montages &amp; Song Placements, and asks for your confirmation before creating the project.
+                    </span>
+                    <input
+                      type="file"
+                      accept=".txt,.md,.fountain,.pdf,.docx"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0] ?? null;
+                        setCreateDocFile(f);
+                        setUploadAnalysis(null);
+                        setUploadConfirmed(false);
+                        setError("");
+                        if (!f) return;
+                        setUploadAnalyzing(true);
+                        try {
+                          const analysis = await api.analyzeStoryFile(f, enrichUpload, projectStyle);
+                          setUploadAnalysis(analysis);
+                          if (!title.trim() && analysis.title_guess) setTitle(analysis.title_guess);
+                          if (!logline.trim() && analysis.logline_guess) setLogline(analysis.logline_guess);
+                        } catch (err) {
+                          setError((err as Error).message);
+                        } finally {
+                          setUploadAnalyzing(false);
+                        }
+                      }}
+                      className="mt-3 block w-full text-xs text-[var(--text-secondary)]"
+                    />
+                  </label>
+
+                  {uploadAnalyzing && (
+                    <div className="rounded-lg border border-[var(--accent-teal)]/40 bg-[var(--bg-canvas)] p-3 text-center text-xs text-[var(--accent-teal)]">
+                      Reading script &amp; analyzing Action, Dialogue, V.O., Montages, and Song Placements...
+                    </div>
                   )}
-                </label>
+
+                  {uploadAnalysis && !uploadAnalyzing && (
+                    <div className="rounded-xl border border-[var(--accent-gold)]/50 bg-[var(--bg-canvas)] p-3.5 space-y-2.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--accent-gold)]">
+                          Script Read Complete · {uploadAnalysis.filename}
+                        </span>
+                        <span className="font-mono text-[10px] text-[var(--accent-teal)]">
+                          {uploadAnalysis.is_formatted_screenplay ? "WGA FORMAT DETECTED" : "TREATMENT / PROSE CONVERTED"}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1.5 font-mono text-[10px] sm:grid-cols-7">
+                        {[
+                          ["Scenes", uploadAnalysis.stats.scenes],
+                          ["Cast", uploadAnalysis.stats.characters],
+                          ["Action", uploadAnalysis.stats.actions],
+                          ["Dialogue", uploadAnalysis.stats.dialogues],
+                          ["V.O./O.S.", uploadAnalysis.stats.vo_cues],
+                          ["Montages", uploadAnalysis.stats.montages],
+                          ["Songs", uploadAnalysis.stats.songs],
+                        ].map(([lbl, val]) => (
+                          <div key={String(lbl)} className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-center">
+                            <div className="text-[9px] text-[var(--text-muted)]">{lbl}</div>
+                            <div className="font-bold text-[var(--text-primary)]">{val}</div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+                        <input
+                          type="checkbox"
+                          checked={enrichUpload}
+                          onChange={async (e) => {
+                            const nextEnrich = e.target.checked;
+                            setEnrichUpload(nextEnrich);
+                            if (!createDocFile) return;
+                            setUploadAnalyzing(true);
+                            try {
+                              const nextAnalysis = await api.analyzeStoryFile(createDocFile, nextEnrich, projectStyle);
+                              setUploadAnalysis(nextAnalysis);
+                            } finally {
+                              setUploadAnalyzing(false);
+                            }
+                          }}
+                        />
+                        Auto-generate missing Action, Dialogue, V.O., Montage &amp; Song Placement cues
+                      </label>
+
+                      {uploadAnalysis.enrichment_notes.length > 0 && (
+                        <div className="rounded border border-[var(--accent-teal)]/40 bg-[var(--accent-teal)]/10 px-2.5 py-1 text-[10px] text-[var(--accent-teal)]">
+                          Enriched: {uploadAnalysis.enrichment_notes.join(" · ")}
+                        </div>
+                      )}
+
+                      <pre className="max-h-28 overflow-y-auto rounded border border-[var(--border-hairline)] bg-[#06080B] p-2 font-mono text-[10px] text-[#CBD5E1] whitespace-pre-wrap">
+                        {uploadAnalysis.preview_text.slice(0, 900)}
+                      </pre>
+
+                      <label className="flex items-center gap-2 rounded-lg border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/10 px-3 py-2 text-[11px] font-semibold text-[var(--accent-gold)]">
+                        <input
+                          type="checkbox"
+                          checked={uploadConfirmed}
+                          onChange={(e) => setUploadConfirmed(e.target.checked)}
+                        />
+                        Confirm detected script breakdown &amp; elements to create project
+                      </label>
+                    </div>
+                  )}
+                </div>
               )}
 
               {createSourceMode === "paste" && (
