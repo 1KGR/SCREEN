@@ -132,20 +132,57 @@ export function ShotListView({ versionId, scenes, shots, onRefresh, onSetLock, i
           {t("shotlist.gearSummary")}
         </h3>
         <div className="mt-2 flex flex-wrap gap-2 text-[var(--text-xs)] tabular-nums">
-          {gearSummary.bodies.map((b) => (
-            <span key={b} className="rounded bg-[var(--bg-elevated)] px-2.5 py-1 font-medium text-[var(--text-primary)]">
-              {b}
+          {gearSummary.bodies.length === 0 && gearSummary.lenses.length === 0 ? (
+            <span className="text-[var(--text-muted)]">
+              No camera bodies or prime lenses compiled yet — add shots below to auto-build your rental kit.
             </span>
-          ))}
-          {gearSummary.lenses.map((l) => (
-            <span key={l} className="rounded border border-[var(--border-subtle)] px-2.5 py-1 font-medium text-[var(--text-secondary)]">
-              {l} Prime
-            </span>
-          ))}
+          ) : (
+            <>
+              {gearSummary.bodies.map((b) => (
+                <span key={b} className="rounded bg-[var(--bg-elevated)] px-2.5 py-1 font-medium text-[var(--text-primary)]">
+                  {b}
+                </span>
+              ))}
+              {gearSummary.lenses.map((l) => (
+                <span key={l} className="rounded border border-[var(--border-subtle)] px-2.5 py-1 font-medium text-[var(--text-secondary)]">
+                  {l} Prime
+                </span>
+              ))}
+            </>
+          )}
         </div>
       </div>
 
-      {viewMode === "cards" ? (
+      {shots.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-12 text-center">
+          <Camera className="mb-3 h-9 w-9 text-[var(--accent-gold)]" />
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">No shots planned yet</h3>
+          <p className="mt-1 max-w-md text-xs text-[var(--text-muted)]">
+            Generate a starter shot list (Wide, Medium, Close-Up + lens kit) from your scenes, or block shots in OpticStage 3D.
+          </p>
+          {scenes.length > 0 && isCurrentVersion && !onSetLock && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                const target = aiSceneId || scenes[0]?.id;
+                if (!target) return;
+                setBusy(true);
+                try {
+                  await api.aiGenerateShots(versionId, target);
+                  await onRefresh();
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="pc-btn-primary mt-4 inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {busy ? "Generating Shots..." : "Auto-Generate Starter Shots"}
+            </button>
+          )}
+        </div>
+      ) : viewMode === "cards" ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shots.map((sh) => {
             const sizeScale =

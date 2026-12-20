@@ -38,9 +38,34 @@ export function WritingGamificationHud({
   });
   const [sparkText, setSparkText] = useState<string | null>(null);
   const [sparkSeed, setSparkSeed] = useState(0);
+  const [milestoneBanner, setMilestoneBanner] = useState<string | null>(null);
   const fired30Ref = useRef(false);
+  const celebratedRef = useRef<{ p1: boolean; p2: boolean; sc1: boolean }>({
+    p1: wordCount >= 250,
+    p2: wordCount >= 500,
+    sc1: sceneCount >= 1,
+  });
 
   useEffect(() => subscribeStudioPrefs(setPrefs), []);
+
+  useEffect(() => {
+    let msg: string | null = null;
+    if (wordCount >= 500 && !celebratedRef.current.p2) {
+      celebratedRef.current.p2 = true;
+      msg = "Page 2 Complete (500 words)! Daily Goal crushed!";
+    } else if (wordCount >= 250 && !celebratedRef.current.p1) {
+      celebratedRef.current.p1 = true;
+      msg = "Page 1 Complete (250 words)! Keep the momentum!";
+    } else if (sceneCount >= 1 && !celebratedRef.current.sc1) {
+      celebratedRef.current.sc1 = true;
+      msg = "First Scene Locked! Your story has a world.";
+    }
+    if (!msg) return;
+    setMilestoneBanner(msg);
+    playReelChime();
+    const t = window.setTimeout(() => setMilestoneBanner(null), 4500);
+    return () => window.clearTimeout(t);
+  }, [wordCount, sceneCount]);
 
   useEffect(() => {
     if (!running) return;
@@ -153,6 +178,22 @@ export function WritingGamificationHud({
           </button>
         </div>
       </div>
+
+      {milestoneBanner && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-[#38B2AC]/40 bg-[#38B2AC]/12 px-3 py-1.5 text-[11px] font-semibold text-[#38B2AC]">
+          <span>
+            <Sparkles className="mr-1.5 inline h-3.5 w-3.5" />
+            {milestoneBanner}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMilestoneBanner(null)}
+            className="text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {sparkText && (
         <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--accent-gold)]/30 bg-[var(--accent-gold)]/10 px-3 py-1.5 text-[11px] text-[var(--accent-gold)]">

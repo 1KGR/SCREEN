@@ -68,14 +68,20 @@ function SvgLineCurve({
         {coords.length > 1 && (
           <polyline fill="none" stroke={color} strokeWidth="2" points={coords.map((c) => `${c.x},${c.y}`).join(" ")} />
         )}
-        {coords.map((c, idx) => (
-          <g key={idx}>
-            <circle cx={c.x} cy={c.y} r="3.5" fill={color} />
-            <text x={c.x} y="96" textAnchor="middle" fill="#8b92a1" fontSize="8">
-              Sc {c.p.scene_number}
-            </text>
-          </g>
-        ))}
+        {coords.map((c, idx) => {
+          const step = Math.max(1, Math.ceil(coords.length / 8));
+          const showLabel = idx === 0 || idx === coords.length - 1 || idx % step === 0;
+          return (
+            <g key={idx}>
+              <circle cx={c.x} cy={c.y} r="3.5" fill={color} />
+              {showLabel && (
+                <text x={c.x} y="96" textAnchor="middle" fill="#8b92a1" fontSize="8">
+                  Sc {c.p.scene_number}
+                </text>
+              )}
+            </g>
+          );
+        })}
       </svg>
     </div>
   );

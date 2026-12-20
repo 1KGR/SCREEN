@@ -148,34 +148,40 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
             />
           )}
 
-          {svgCoords.map((c, idx) => (
-            <g key={`${c.point.sceneNumber}-${idx}`}>
-              <circle
-                cx={c.x}
-                cy={c.y}
-                r="5"
-                fill={
-                  c.point.pacingFlag === 'Peak'
-                    ? '#E05A4F'
-                    : c.point.pacingFlag === 'Flat Spot'
-                    ? '#64748B'
-                    : '#38B2AC'
-                }
-                stroke="#06080B"
-                strokeWidth="2"
-              />
-              <text
-                x={c.x}
-                y="196"
-                textAnchor="middle"
-                fill="#8E98A8"
-                fontSize="10"
-                fontFamily="monospace"
-              >
-                SC {idx + 1}
-              </text>
-            </g>
-          ))}
+          {svgCoords.map((c, idx) => {
+            const labelStep = Math.max(1, Math.ceil(svgCoords.length / 10));
+            const showLabel = idx === 0 || idx === svgCoords.length - 1 || idx % labelStep === 0;
+            return (
+              <g key={`${c.point.sceneNumber}-${idx}`}>
+                <circle
+                  cx={c.x}
+                  cy={c.y}
+                  r="5"
+                  fill={
+                    c.point.pacingFlag === 'Peak'
+                      ? '#E05A4F'
+                      : c.point.pacingFlag === 'Flat Spot'
+                      ? '#64748B'
+                      : '#38B2AC'
+                  }
+                  stroke="#06080B"
+                  strokeWidth="2"
+                />
+                {showLabel && (
+                  <text
+                    x={c.x}
+                    y="196"
+                    textAnchor="middle"
+                    fill="#8E98A8"
+                    fontSize="10"
+                    fontFamily="monospace"
+                  >
+                    SC {idx + 1}
+                  </text>
+                )}
+              </g>
+            );
+          })}
         </svg>
       </section>
 
