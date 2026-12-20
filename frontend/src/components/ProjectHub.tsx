@@ -74,10 +74,7 @@ export function ProjectHub({
   const [engineStatus, setEngineStatus] = useState<Awaited<ReturnType<typeof api.getAiEngineStatus>> | null>(null);
   const [engineSample, setEngineSample] = useState<string>("");
   const [testingEngine, setTestingEngine] = useState(false);
-  const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return window.sessionStorage.getItem("dr_screenplay_intro_seen") !== "1";
-  });
+  const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(false);
   const [showHeroLanding, setShowHeroLanding] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     return window.sessionStorage.getItem("dr_screenplay_landing_seen") !== "1";
@@ -322,47 +319,23 @@ export function ProjectHub({
           }
           setShowHeroLanding(false);
         }}
+        onUploadExisting={() => {
+          if (typeof window !== "undefined") {
+            window.sessionStorage.setItem("dr_screenplay_landing_seen", "1");
+          }
+          setShowHeroLanding(false);
+          setCreateSourceMode("upload");
+          setShowCreate(true);
+        }}
       />
     );
   }
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
-      {/* Clean Editorial Studio Hero */}
-      <div className="mb-8 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-7 shadow-xl sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--accent-gold)]">
-              Dr.Screenplay · Cinema Writing Studio
-            </p>
-            <h2 className="font-hero-headline mt-2 text-2xl text-[var(--text-primary)] sm:text-3xl">
-              Start with an idea. Leave with a shooting script.
-            </h2>
-            <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-              Built for both first-time storytellers and working directors — write in English, Tamil, or Tanglish with step-by-step structure, visual Action/Dialogue blocks, and crew-ready color breakdowns.
-            </p>
-          </div>
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setShowCinemaIntro(true)}
-              className="text-xs font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--accent-gold)] hover:underline"
-            >
-              ▶ Studio Intro
-            </button>
-            <a
-              href="/promo.html"
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--accent-teal)] hover:underline"
-            >
-              Showcase ↗
-            </a>
-          </div>
-        </div>
-
-        {/* 3 Clear Beginner-to-Director Entry Paths */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      {/* Compact Studio Quick-Launch Bar (Single Landing lives in HeroLanding) */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={busy || onSetLock}
@@ -371,52 +344,54 @@ export function ProjectHub({
               setFreshGuideMode("guided");
               setShowCreate(true);
             }}
-            className="rounded-xl border border-[var(--accent-gold)]/45 bg-[var(--bg-canvas)] p-4 text-left transition hover:border-[var(--accent-gold)]"
+            className="rounded-md border border-[var(--accent-gold)]/50 bg-[var(--accent-gold)]/10 px-3 py-1.5 font-semibold text-[var(--accent-gold)] transition hover:bg-[var(--accent-gold)]/20"
           >
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
-              01 · Beginner Friendly
-            </span>
-            <span className="mt-1 block text-sm font-bold text-[var(--text-primary)]">
-              I only have an idea
-            </span>
-            <span className="mt-1 block text-[11px] text-[var(--text-secondary)]">
-              Start completely fresh with Kino&apos;s step-by-step Beginning → Middle → End guide.
-            </span>
+            + Fresh Guided Script
           </button>
-
+          <button
+            type="button"
+            disabled={busy || onSetLock}
+            onClick={() => {
+              setCreateSourceMode("upload");
+              setShowCreate(true);
+            }}
+            className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-teal)]"
+          >
+            Upload Script / Story
+          </button>
           <button
             type="button"
             disabled={busy || onSetLock}
             onClick={() => setShowAiStoryModal(true)}
-            className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-left transition hover:border-[var(--accent-teal)]"
+            className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
           >
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent-teal)]">
-              02 · Story or Draft
-            </span>
-            <span className="mt-1 block text-sm font-bold text-[var(--text-primary)]">
-              I have notes or a script
-            </span>
-            <span className="mt-1 block text-[11px] text-[var(--text-secondary)]">
-              Upload .pdf / .docx / .txt or paste your story — AI structures all scenes automatically.
-            </span>
+            AI Story Forge
           </button>
+        </div>
 
+        <div className="flex items-center gap-4 text-[11px] text-[var(--text-secondary)]">
           <button
             type="button"
-            disabled={busy || onSetLock}
-            onClick={handleSeedSample}
-            className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-left transition hover:border-[var(--text-secondary)]"
+            onClick={() => setShowHeroLanding(true)}
+            className="underline-offset-4 hover:text-[var(--accent-gold)] hover:underline"
           >
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              03 · Learn by Reading
-            </span>
-            <span className="mt-1 block text-sm font-bold text-[var(--text-primary)]">
-              Explore a real sample
-            </span>
-            <span className="mt-1 block text-[11px] text-[var(--text-secondary)]">
-              Open a complete sample screenplay to see Action, Dialogue, and Crew tags in action.
-            </span>
+            Overview
           </button>
+          <button
+            type="button"
+            onClick={() => setShowCinemaIntro(true)}
+            className="underline-offset-4 hover:text-[var(--accent-gold)] hover:underline"
+          >
+            ▶ Studio Intro
+          </button>
+          <a
+            href="/promo.html"
+            target="_blank"
+            rel="noreferrer"
+            className="underline-offset-4 hover:text-[var(--accent-teal)] hover:underline"
+          >
+            Showcase ↗
+          </a>
         </div>
       </div>
 
