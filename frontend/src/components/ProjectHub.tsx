@@ -9,6 +9,7 @@ import { parseRawTreatment, type TreatmentParseResult } from "../utils/treatment
 import { DirectorFrameHero } from "./DirectorFrameHero";
 import { HeroLanding } from "./HeroLanding";
 import { blocksToFountain } from "../cinema/cinemaStudioEngine";
+import { StudioCustomizerAndGamification } from "./StudioCustomizerAndGamification";
 
 interface Props {
   projects: ProjectSummary[];
@@ -79,6 +80,8 @@ export function ProjectHub({
   const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(() => !enteredStudioInTab);
   const [showHeroLanding, setShowHeroLanding] = useState<boolean>(false);
   const [hubSearch, setHubSearch] = useState("");
+  const [customDailyGoal, setCustomDailyGoal] = useState(500);
+  const [slateCols, setSlateCols] = useState<2 | 3>(3);
 
   useEffect(() => {
     api.getWritingStats().then(setWritingStats).catch(() => {});
@@ -472,7 +475,7 @@ export function ProjectHub({
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
             <span className="font-cinema text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Today</span>
             <p className="mt-1 font-cinema text-lg font-bold text-[var(--text-primary)]">
-              {writingStats ? `${writingStats.today_words} / ${writingStats.daily_goal}` : "0 / 500"}
+              {writingStats ? `${writingStats.today_words} / ${customDailyGoal}` : `0 / ${customDailyGoal}`}
             </p>
             <p className="text-[11px] text-[var(--text-muted)]">Daily word target</p>
           </div>
@@ -529,6 +532,16 @@ export function ProjectHub({
         )}
       </div>
 
+      <StudioCustomizerAndGamification
+        projectCount={projects.length}
+        totalScenes={projects.reduce((acc, p) => acc + (p.scene_count ?? 0), 0)}
+        todayWords={writingStats?.today_words ?? 0}
+        allTimeWords={writingStats?.all_time_words ?? 0}
+        streakDays={writingStats?.current_streak ?? 0}
+        onDailyGoalChange={setCustomDailyGoal}
+        onColumnsChange={setSlateCols}
+      />
+
       {projects.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-12 text-center">
           <Clapperboard className="mx-auto mb-3 h-10 w-10 text-[var(--accent-amber)]" />
@@ -561,7 +574,7 @@ export function ProjectHub({
               </span>
             </div>
           )}
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={`grid gap-3.5 sm:grid-cols-2 ${slateCols === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
             {projects
               .filter((p) => {
                 const q = hubSearch.trim().toLowerCase();
