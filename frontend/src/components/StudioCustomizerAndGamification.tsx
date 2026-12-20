@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Award,
   CheckCircle2,
@@ -51,6 +51,13 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
   const [customizerOpen, setCustomizerOpen] = useState(false);
   const [sparkSeed, setSparkSeed] = useState(0);
   const [sparkOpen, setSparkOpen] = useState(false);
+  const customizerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (customizerOpen) {
+      customizerRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [customizerOpen]);
 
   useEffect(() => {
     applyStudioAccentCss(prefs.accent);
@@ -265,7 +272,10 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
 
       {/* Interactive Studio Customizer Drawer */}
       {customizerOpen && (
-        <div className="grid gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 sm:grid-cols-3">
+        <div
+          ref={customizerRef}
+          className="grid gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 sm:grid-cols-3"
+        >
           {/* 1. Accent Color Picker (clean 2x2 grid so pills never wrap awkwardly) */}
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)]">

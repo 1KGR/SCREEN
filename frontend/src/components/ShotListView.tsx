@@ -62,7 +62,7 @@ export function ShotListView({ versionId, scenes, shots, onRefresh, onSetLock, i
               <select
                 value={aiSceneId || scenes[0]?.id || ""}
                 onChange={(e) => setAiSceneId(Number(e.target.value))}
-                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[var(--text-xs)]"
+                className="max-w-[220px] truncate rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[var(--text-xs)]"
               >
                 {scenes.map((sc) => (
                   <option key={sc.id} value={sc.id}>
@@ -110,7 +110,7 @@ export function ShotListView({ versionId, scenes, shots, onRefresh, onSetLock, i
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[var(--text-xs)] font-medium hover:bg-[var(--bg-elevated)]"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[var(--text-xs)] font-medium hover:bg-[var(--bg-elevated)]"
           >
             <Download className="h-3.5 w-3.5" />
             {t("shotlist.exportCsv")}
@@ -118,7 +118,7 @@ export function ShotListView({ versionId, scenes, shots, onRefresh, onSetLock, i
           <button
             type="button"
             onClick={() => window.print()}
-            className="pc-btn-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[var(--text-xs)]"
+            className="pc-btn-primary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-[var(--text-xs)]"
           >
             <Printer className="h-3.5 w-3.5" />
             {t("shotlist.print")}
