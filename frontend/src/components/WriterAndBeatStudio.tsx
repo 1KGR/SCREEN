@@ -108,8 +108,6 @@ export function WriterAndBeatStudio({
 }: Props) {
   const { t } = useTranslation();
   const [subTab, setSubTab] = useState<"writer" | "beats" | "craft" | "bible" | "breakdown" | "schedule" | "budget">("writer");
-  const [budgetTier, setBudgetTier] = useState<"indie" | "mid" | "studio">("mid");
-  const [budgetData, setBudgetData] = useState<Awaited<ReturnType<typeof api.getShootBudget>> | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [activeFilmSceneIdx, setActiveFilmSceneIdx] = useState(0);
@@ -125,7 +123,6 @@ export function WriterAndBeatStudio({
   const [bibleSaving, setBibleSaving] = useState(false);
   const [scriptLang, setScriptLang] = useState<ScriptLangMode>("en");
   const [pdfWatermark, setPdfWatermark] = useState("");
-  const [scheduleData, setScheduleData] = useState<Awaited<ReturnType<typeof api.getSchedule>> | null>(null);
   const [scriptText, setScriptText] = useState(version.raw_text);
   const [draftLabel, setDraftLabel] = useState("Writer Studio Revision");
   const [statusMsg, setStatusMsg] = useState("");
@@ -374,7 +371,6 @@ export function WriterAndBeatStudio({
   useEffect(() => {
     api.listBeats(projectId).then(setBeats).catch(() => {});
     api.listBreakdown(version.id).then(setElements).catch(() => {});
-    api.getSchedule(version.id).then(setScheduleData).catch(() => {});
   }, [projectId, version.id]);
 
   const metrics = useMemo(() => {
@@ -675,9 +671,6 @@ export function WriterAndBeatStudio({
               type="button"
               onClick={() => {
                 setSubTab(id);
-                if (id === "budget") {
-                  api.getShootBudget(version.id, budgetTier).then(setBudgetData).catch(() => {});
-                }
                 if (id === "bible") {
                   api.getStoryBible(projectId).then((b) => {
                     setBibleLogline(b.logline ?? "");
@@ -2407,80 +2400,26 @@ export function WriterAndBeatStudio({
               />
             );
           })()}
-          {scheduleData && (
-            <>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <div>
-              <h3 className="text-base font-bold">Shooting Schedule Stripboard</h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                {scheduleData.total_days} Shoot Day(s) · {scheduleData.total_pages_label} total · grouped by Location &amp; Day/Night
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-secondary)]">
-              <a
-                href={api.callSheetPdfUrl(projectId)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-semibold text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
-              >
-                <FileDown className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
-                Call Sheet PDF
-              </a>
-              <a
-                href={api.productionBinderZipUrl(projectId)}
-                target="_blank"
-                rel="noreferrer"
-                className="pc-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Production Binder (.zip)
-              </a>
-              {scheduleData.tips.map((tip, idx) => (
-                <span key={idx} className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1">
-                  {tip}
-                </span>
-              ))}
-            </div>
+          <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-[var(--text-secondary)]">
+            <a
+              href={api.callSheetPdfUrl(projectId)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-semibold text-[var(--text-primary)] hover:border-[var(--accent-amber)]"
+            >
+              <FileDown className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
+              Call Sheet PDF
+            </a>
+            <a
+              href={api.productionBinderZipUrl(projectId)}
+              target="_blank"
+              rel="noreferrer"
+              className="pc-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Production Binder (.zip)
+            </a>
           </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            {scheduleData.days.map((day) => (
-              <div key={day.day_number} className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-                  <span className="text-sm font-bold text-[var(--accent-amber)]">Shoot Day {day.day_number}</span>
-                  <span className="text-xs text-[var(--text-muted)]">{day.pages_label}</span>
-                </div>
-                <div className="space-y-1.5">
-                  {day.scenes.map((sc) => {
-                    const isNight = sc.time_of_day.toUpperCase().includes("NIGHT");
-                    const isExt = sc.int_ext.toUpperCase().includes("EXT");
-                    const stripBg = isNight
-                      ? isExt
-                        ? "border-l-emerald-500 bg-emerald-950/20"
-                        : "border-l-sky-500 bg-sky-950/20"
-                      : isExt
-                        ? "border-l-amber-400 bg-amber-950/20"
-                        : "border-l-zinc-300 bg-[var(--bg-canvas)]";
-                    return (
-                      <div
-                        key={sc.id}
-                        className={`flex items-center justify-between rounded-md border border-[var(--border-subtle)] border-l-4 px-3 py-2 text-xs ${stripBg}`}
-                      >
-                        <div className="min-w-0">
-                          <span className="font-screenplay font-semibold">
-                            Sc {sc.scene_number}: {sc.heading}
-                          </span>
-                        </div>
-                        <span className="ml-2 shrink-0 tabular-nums text-[var(--text-muted)]">{sc.pages_label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-            </>
-          )}
         </div>
       )}
 
@@ -2506,98 +2445,6 @@ export function WriterAndBeatStudio({
               />
             );
           })()}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <div>
-              <h3 className="text-base font-bold">Shoot Budget &amp; Cost Estimator</h3>
-              <p className="text-[var(--text-muted)]">
-                Auto-calculated from {scenes.length} scene(s), day/night split, unique locations, and Breakdown tags.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {(
-                [
-                  ["indie", "Indie Micro"],
-                  ["mid", "Mid-Budget"],
-                  ["studio", "Studio / Pan-Indian"],
-                ] as const
-              ).map(([tierId, tierLabel]) => (
-                <button
-                  key={tierId}
-                  type="button"
-                  onClick={() => {
-                    setBudgetTier(tierId);
-                    api.getShootBudget(version.id, tierId).then(setBudgetData).catch(() => {});
-                  }}
-                  className={`rounded-lg px-3 py-1.5 font-semibold ${
-                    budgetTier === tierId
-                      ? "pc-btn-primary"
-                      : "border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]"
-                  }`}
-                >
-                  {tierLabel}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {budgetData && (
-            <>
-              <div className="grid gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Estimated Total (INR)</span>
-                  <p className="mt-1 font-display text-xl font-bold text-[var(--accent-amber)]">
-                    ₹{budgetData.total_inr.toLocaleString("en-IN")}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Estimated Total (USD)</span>
-                  <p className="mt-1 font-display text-xl font-bold text-[var(--accent-sky)]">
-                    ${budgetData.total_usd.toLocaleString("en-US")}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Shoot Days</span>
-                  <p className="mt-1 font-display text-xl font-bold text-[var(--text-primary)]">
-                    {budgetData.shoot_days} day(s)
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Night / Locations</span>
-                  <p className="mt-1 font-display text-xl font-bold text-[var(--accent-teal)]">
-                    {budgetData.night_scenes}N · {budgetData.unique_locations} Locs
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                <h4 className="mb-3 font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Department Line Items — {budgetData.tier_label}
-                </h4>
-                <div className="divide-y divide-[var(--border-subtle)]">
-                  {budgetData.line_items.map((item) => (
-                    <div key={item.category} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                      <div>
-                        <p className="font-semibold text-[var(--text-primary)]">{item.category}</p>
-                        <p className="text-[11px] text-[var(--text-muted)]">{item.notes}</p>
-                      </div>
-                      <span className="font-mono text-sm font-bold text-[var(--accent-amber)]">
-                        ₹{item.amount_inr.toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                <h4 className="mb-2 font-bold uppercase tracking-wider text-[var(--text-muted)]">Producer Cost-Optimization Tips</h4>
-                <ul className="space-y-1 text-[var(--text-secondary)]">
-                  {budgetData.tips.map((tip, i) => (
-                    <li key={i}>• {tip}</li>
-                  ))}
-                </ul>
-              </div>
-            </>
-          )}
         </div>
       )}
       <BoundScriptModal

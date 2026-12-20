@@ -540,6 +540,7 @@ export function ProjectHub({
         streakDays={writingStats?.current_streak ?? 0}
         onDailyGoalChange={setCustomDailyGoal}
         onColumnsChange={setSlateCols}
+        onResumeProject={onOpenProject}
       />
 
       {projects.length === 0 ? (
@@ -668,14 +669,16 @@ export function ProjectHub({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <form
             onSubmit={handleCreate}
-            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+            className="flex max-h-[86vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl"
           >
-            <h2 className="text-[var(--text-xl)] font-bold">{t("hub.newProject")}</h2>
-            <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
-              <strong className="uppercase tracking-wider text-[var(--accent-amber)]">Kino Step Guide: </strong>
-              {fieldCoach}
+            <div className="shrink-0 border-b border-[var(--border-subtle)] px-6 pt-5 pb-3">
+              <h2 className="text-[var(--text-xl)] font-bold">{t("hub.newProject")}</h2>
+              <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                <strong className="uppercase tracking-wider text-[var(--accent-amber)]">Kino Step Guide: </strong>
+                {fieldCoach}
+              </div>
             </div>
-            <div className="mt-4 space-y-3">
+            <div className="flex-1 space-y-3 overflow-y-auto px-6 py-4">
               <label className="block">
                 <span className="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">{t("hub.projectTitle")}</span>
                 <input
@@ -1061,7 +1064,7 @@ export function ProjectHub({
                 </div>
               )}
             </div>
-            <div className="mt-4 flex justify-end gap-3">
+            <div className="flex shrink-0 justify-end gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-3.5">
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}

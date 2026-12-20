@@ -1,44 +1,30 @@
 import React, { useEffect, useState } from "react";
-import { Award, CheckCircle2, Flame, Palette, SlidersHorizontal, Sparkles, Target } from "lucide-react";
+import {
+  Award,
+  CheckCircle2,
+  Compass,
+  Flame,
+  Palette,
+  Play,
+  Shield,
+  SlidersHorizontal,
+  Sparkles,
+  Target,
+  Zap,
+} from "lucide-react";
+import {
+  ACCENT_PRESETS,
+  applyStudioAccentCss,
+  computeRetentionSummary,
+  loadStudioPrefs,
+  pickDirectorsSpark,
+  saveStudioPrefs,
+  subscribeStudioPrefs,
+  type StudioAccentId,
+  type StudioPrefs,
+} from "../studio/retentionStore";
 
-export type StudioAccentId = "gold" | "teal" | "crimson" | "cobalt";
-
-interface StudioPrefs {
-  accent: StudioAccentId;
-  dailyGoal: number;
-  cardColumns: 2 | 3;
-}
-
-const ACCENT_PRESETS: Record<
-  StudioAccentId,
-  { label: string; hex: string; soft: string }
-> = {
-  gold: { label: "Cinema Gold", hex: "#E5A93B", soft: "rgba(229, 169, 59, 0.14)" },
-  teal: { label: "Optical Teal", hex: "#38B2AC", soft: "rgba(56, 178, 172, 0.14)" },
-  crimson: { label: "Nolan Crimson", hex: "#E05A4F", soft: "rgba(224, 90, 79, 0.14)" },
-  cobalt: { label: "Cobalt Slate", hex: "#60A5FA", soft: "rgba(96, 165, 250, 0.14)" },
-};
-
-const PREFS_KEY = "dr_screenplay_studio_prefs_v1";
-
-function loadPrefs(): StudioPrefs {
-  if (typeof window === "undefined") return { accent: "gold", dailyGoal: 500, cardColumns: 3 };
-  try {
-    const raw = window.localStorage.getItem(PREFS_KEY);
-    if (!raw) return { accent: "gold", dailyGoal: 500, cardColumns: 3 };
-    return { accent: "gold", dailyGoal: 500, cardColumns: 3, ...JSON.parse(raw) };
-  } catch {
-    return { accent: "gold", dailyGoal: 500, cardColumns: 3 };
-  }
-}
-
-function applyAccentCss(accent: StudioAccentId) {
-  if (typeof document === "undefined") return;
-  const preset = ACCENT_PRESETS[accent] ?? ACCENT_PRESETS.gold;
-  document.documentElement.style.setProperty("--accent-gold", preset.hex);
-  document.documentElement.style.setProperty("--accent-amber", preset.hex);
-  document.documentElement.style.setProperty("--btn-primary-bg", preset.hex);
-}
+export type { StudioAccentId };
 
 interface Props {
   projectCount: number;
@@ -48,6 +34,7 @@ interface Props {
   streakDays: number;
   onDailyGoalChange?: (goal: number) => void;
   onColumnsChange?: (cols: 2 | 3) => void;
+  onResumeProject?: (projectId: number) => void;
 }
 
 export const StudioCustomizerAndGamification: React.FC<Props> = ({
@@ -58,37 +45,35 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
   streakDays,
   onDailyGoalChange,
   onColumnsChange,
+  onResumeProject,
 }) => {
-  const [prefs, setPrefs] = useState<StudioPrefs>(() => loadPrefs());
+  const [prefs, setPrefs] = useState<StudioPrefs>(() => loadStudioPrefs());
   const [customizerOpen, setCustomizerOpen] = useState(false);
+  const [sparkSeed, setSparkSeed] = useState(0);
+  const [sparkOpen, setSparkOpen] = useState(false);
 
   useEffect(() => {
-    applyAccentCss(prefs.accent);
-    try {
-      window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-    } catch {
-      // Ignore storage errors
-    }
+    applyStudioAccentCss(prefs.accent);
     onDailyGoalChange?.(prefs.dailyGoal);
     onColumnsChange?.(prefs.cardColumns);
-  }, [prefs, onDailyGoalChange, onColumnsChange]);
+  }, [prefs.accent, prefs.dailyGoal, prefs.cardColumns, onDailyGoalChange, onColumnsChange]);
 
-  // Director XP & Rank calculation
-  const xp = projectCount * 120 + totalScenes * 25 + Math.floor(allTimeWords / 20) + streakDays * 80;
-  const level = Math.max(1, Math.floor(xp / 500) + 1);
-  const xpIntoLevel = xp % 500;
-  const xpPct = Math.min(100, Math.round((xpIntoLevel / 500) * 100));
+  useEffect(() => subscribeStudioPrefs(setPrefs), []);
 
-  const rankTitle =
-    level >= 8
-      ? "Auteur Director"
-      : level >= 5
-      ? "Showrunner"
-      : level >= 3
-      ? "Assistant Director"
-      : "First-Time Storyteller";
+  const updatePrefs = (patch: Partial<StudioPrefs>) => {
+    const next = saveStudioPrefs(patch);
+    setPrefs(next);
+  };
 
-  const goalPct = Math.min(100, Math.round((todayWords / Math.max(1, prefs.dailyGoal)) * 100));
+  const summary = computeRetentionSummary({
+    projectCount,
+    totalScenes,
+    allTimeWords,
+    todayWords,
+    streakDays,
+    dailyGoal: prefs.dailyGoal,
+    sessionSeconds: prefs.sessionSeconds,
+  });
 
   const quests = [
     {
@@ -120,48 +105,126 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
 
   return (
     <section className="mb-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+      {/* Top Row: Unified Rank + XP + Streak Shield + Guided/Director Mode + Customizer */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Director Rank & XP Progress */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5">
             <Sparkles className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
             <span className="font-cinema text-xs font-bold text-[var(--text-primary)]">
-              LVL {level} · {rankTitle}
+              LVL {summary.level} · {summary.rankTitle}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="h-2 w-32 overflow-hidden rounded-full bg-[var(--bg-canvas)]">
+            <div className="h-2 w-28 overflow-hidden rounded-full bg-[var(--bg-canvas)]">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[#38B2AC] to-[var(--accent-gold)] transition-all duration-300"
-                style={{ width: `${Math.max(6, xpPct)}%` }}
+                style={{ width: `${Math.max(6, summary.xpPct)}%` }}
               />
             </div>
             <span className="font-mono text-[10px] text-[var(--text-muted)]">
-              {xp} XP ({xpIntoLevel}/500)
+              {summary.xp} XP ({summary.xpIntoLevel}/500)
             </span>
           </div>
 
           <div className="hidden items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[10px] text-[var(--accent-teal)] sm:inline-flex">
             <Target className="h-3 w-3" />
-            Daily Goal: {goalPct}%
+            Daily Goal: {summary.goalPct}%
+          </div>
+
+          <div
+            title="Protects your writing streak if you miss 1 day"
+            className="hidden items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[10px] text-[var(--text-secondary)] md:inline-flex"
+          >
+            <Shield className="h-3 w-3 text-[#38B2AC]" />
+            {prefs.streakShields} Streak Shield
           </div>
         </div>
 
-        {/* Customize Studio Toggle */}
-        <button
-          type="button"
-          onClick={() => setCustomizerOpen((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-            customizerOpen
-              ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
-              : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-gold)] hover:text-[var(--text-primary)]"
-          }`}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Customize Studio
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Guided Writer vs Pro Director Progressive Disclosure Toggle */}
+          <button
+            type="button"
+            onClick={() => updatePrefs({ guidedMode: !prefs.guidedMode })}
+            title="Guided Mode simplifies toolbars and coaches beginners; Director Mode unlocks all pro tools"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+              prefs.guidedMode
+                ? "border-[#38B2AC]/60 bg-[#38B2AC]/12 text-[#38B2AC]"
+                : "border-[var(--accent-gold)]/60 bg-[var(--accent-gold)]/12 text-[var(--accent-gold)]"
+            }`}
+          >
+            <Compass className="h-3.5 w-3.5" />
+            {prefs.guidedMode ? "Guided Mode" : "Director Mode"}
+          </button>
+
+          {/* Variable Reward: Director's Spark */}
+          <button
+            type="button"
+            onClick={() => {
+              setSparkSeed((s) => s + 1);
+              setSparkOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
+          >
+            <Zap className="h-3.5 w-3.5 text-[var(--accent-gold)]" />
+            Director&apos;s Spark
+          </button>
+
+          {/* Customize Studio Toggle */}
+          <button
+            type="button"
+            onClick={() => setCustomizerOpen((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+              customizerOpen
+                ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-gold)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Customize Studio
+          </button>
+        </div>
       </div>
+
+      {/* Continue Your Scene Hook + Variable Spark Banner */}
+      {(prefs.lastScene || sparkOpen) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs">
+          {prefs.lastScene && onResumeProject ? (
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#38B2AC]">
+                Continue Scene {prefs.lastScene.sceneNumber}
+              </span>
+              <span className="font-medium text-[var(--text-primary)] truncate max-w-[320px]">
+                {prefs.lastScene.projectTitle} — {prefs.lastScene.slugline}
+              </span>
+              <button
+                type="button"
+                onClick={() => onResumeProject(prefs.lastScene!.projectId)}
+                className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-gold)] px-2.5 py-1 text-[11px] font-semibold text-[#0B0D12] hover:opacity-90"
+              >
+                <Play className="h-3 w-3" />
+                Resume
+              </button>
+            </div>
+          ) : (
+            <div />
+          )}
+
+          {sparkOpen && (
+            <div className="flex items-center gap-2 text-[11px] text-[var(--accent-gold)]">
+              <Zap className="h-3.5 w-3.5 shrink-0" />
+              <span>{pickDirectorsSpark(sparkSeed)}</span>
+              <button
+                type="button"
+                onClick={() => setSparkOpen(false)}
+                className="ml-1 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Quests & Badges Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3 text-[11px]">
@@ -203,12 +266,12 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
       {/* Interactive Studio Customizer Drawer */}
       {customizerOpen && (
         <div className="grid gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 sm:grid-cols-3">
-          {/* 1. Accent Color Picker */}
+          {/* 1. Accent Color Picker (clean 2x2 grid so pills never wrap awkwardly) */}
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)]">
               <Palette className="h-3.5 w-3.5 text-[var(--accent-gold)]" /> Studio Accent Color
             </span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {(Object.keys(ACCENT_PRESETS) as StudioAccentId[]).map((id) => {
                 const p = ACCENT_PRESETS[id];
                 const active = prefs.accent === id;
@@ -216,15 +279,15 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
                   <button
                     key={id}
                     type="button"
-                    onClick={() => setPrefs((prev) => ({ ...prev, accent: id }))}
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] transition ${
+                    onClick={() => updatePrefs({ accent: id })}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] transition ${
                       active
                         ? "border-[var(--text-primary)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
                         : "border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: p.hex }} />
-                    {p.label}
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.hex }} />
+                    <span className="truncate">{p.label}</span>
                   </button>
                 );
               })}
@@ -241,8 +304,8 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
                 <button
                   key={goal}
                   type="button"
-                  onClick={() => setPrefs((prev) => ({ ...prev, dailyGoal: goal }))}
-                  className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition ${
+                  onClick={() => updatePrefs({ dailyGoal: goal })}
+                  className={`rounded-md border px-2.5 py-1.5 font-mono text-[11px] transition ${
                     prefs.dailyGoal === goal
                       ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
                       : "border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -259,19 +322,19 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
             <span className="block text-[11px] font-semibold text-[var(--text-secondary)]">
               Slate Grid Density
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {([3, 2] as const).map((cols) => (
                 <button
                   key={cols}
                   type="button"
-                  onClick={() => setPrefs((prev) => ({ ...prev, cardColumns: cols }))}
-                  className={`rounded-md border px-3 py-1 text-[11px] transition ${
+                  onClick={() => updatePrefs({ cardColumns: cols })}
+                  className={`rounded-md border px-3 py-1.5 text-[11px] transition ${
                     prefs.cardColumns === cols
                       ? "border-[var(--accent-teal)] bg-[var(--accent-teal)]/15 text-[var(--accent-teal)]"
                       : "border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  {cols === 3 ? "Compact (3 Columns)" : "Wide Cards (2 Columns)"}
+                  {cols === 3 ? "Compact (3 Cols)" : "Wide (2 Cols)"}
                 </button>
               ))}
             </div>

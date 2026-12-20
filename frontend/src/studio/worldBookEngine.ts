@@ -20,10 +20,10 @@ export interface ContinuityRow {
   scenes: string[];
 }
 
-// Strict filter so sluglines, transitions, or scene headers NEVER leak into WorldBook
+// Strict filter so sluglines, camera cues, transitions, or scene headers NEVER leak into WorldBook
 const NON_CHARACTER_RX =
-  /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\b|NIGHT\b|MORNING\b|EVENING\b|MONTAGE|FLASHBACK|CUT\b|FADE\b|SMASH\b|MATCH\b|TITLE\b|LOGLINE\b|SYNOPSIS\b|AUTHOR\b|NOTE\b|WRITTEN BY|DIRECTED BY|MEAN\s*WHILE|BGM\d*|SUPER:|INTERCUT|POLICE STATION|HOTEL)/i;
-const TRAILING_TOD_RX = /\b(DAY|NIGHT|MORNING|EVENING|DUSK|DAWN|CONTINUOUS)\s*$/i;
+  /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\b|NIGHT\b|MORNING\b|EVENING\b|MONTAGE|FLASHBACK|CUT\b|FADE\b|SMASH\b|MATCH\b|TITLE\b|LOGLINE\b|SYNOPSIS\b|AUTHOR\b|NOTE\b|WRITTEN BY|DIRECTED BY|MEAN\s*WHILE|BGM\d*|SUPER:|INTERCUT|POLICE STATION|HOTEL|WIDE\b|HIT\b|POV\b|CLOSE\s*UP\b|ANGLE\s*ON\b|ORU\s+SINGLE|SONG\s+START|MUSIC\b|SFX\b|VFX\b|INSERT\b|LATER\b|CONTINUOUS\b)/i;
+const TRAILING_TOD_RX = /\b(DAY|NIGHT|MORNING|EVENING|DUSK|DAWN|CONTINUOUS|SHOT)\s*$/i;
 
 function normalizeCharName(raw: string): string | null {
   const cleaned = raw

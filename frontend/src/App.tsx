@@ -45,6 +45,12 @@ import { DrScreenplayPetDock, usePetReaction } from "./components/DrScreenplayPe
 import { PhoneMonitorView } from "./components/PhoneMonitorView";
 import { StudioCommandPalette } from "./components/StudioCommandPalette";
 import { VaultBindExportModal } from "./components/VaultBindExportModal";
+import {
+  loadStudioPrefs,
+  saveStudioPrefs,
+  subscribeStudioPrefs,
+  type StudioPrefs,
+} from "./studio/retentionStore";
 
 const ScriptationLab = lazy(() => import("./components/ScriptationLab").then((m) => ({ default: m.ScriptationLab })));
 const SlateMarksStudio = lazy(() => import("./components/SlateMarksStudio").then((m) => ({ default: m.SlateMarksStudio })));
@@ -102,6 +108,14 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const [railExpanded, setRailExpanded] = useState(true);
+  const [studioPrefs, setStudioPrefs] = useState<StudioPrefs>(() => loadStudioPrefs());
+  const [folioView, setFolioView] = useState<"dossier" | "markup">("dossier");
+  const [pulseView, setPulseView] = useState<"arc" | "analyzer">("arc");
+  const [reportView, setReportView] = useState<"coverage" | "critic">("coverage");
+  const [bibleView, setBibleView] = useState<"worldbook" | "visual">("worldbook");
+  const [ledgerView, setLedgerView] = useState<"ledger" | "server">("ledger");
+
+  useEffect(() => subscribeStudioPrefs(setStudioPrefs), []);
   const [onSetLock, setOnSetLock] = useState(false);
   const [geminiKey, setGeminiKey] = useState(() => sessionStorage.getItem("papercraft_gemini_key") ?? "");
   const [aiProvider, setAiProvider] = useState(() => sessionStorage.getItem("drscreenplay_ai_provider") ?? "auto");
@@ -265,6 +279,19 @@ export function App() {
       setSelectedSceneId((prev) =>
         prev && detail.scenes.some((s) => s.id === prev) ? prev : (detail.scenes[0]?.id ?? null),
       );
+      const firstScene = detail.scenes[0];
+      if (firstScene) {
+        const projTitle = projects.find((p) => p.id === projectId)?.title ?? "Active Script";
+        saveStudioPrefs({
+          lastScene: {
+            projectId,
+            projectTitle: projTitle,
+            sceneNumber: String(firstScene.scene_index ?? 1),
+            slugline: firstScene.heading || "INT. SCENE 1",
+            updatedAt: Date.now(),
+          },
+        });
+      }
     },
     [],
   );
@@ -366,16 +393,16 @@ export function App() {
     );
   }
 
-  const studioGroups: Array<{
+  const allStudioGroups: Array<{
     group: string;
-    items: Array<{ id: TabId; label: string; Icon: typeof FileText }>;
+    items: Array<{ id: TabId; label: string; Icon: typeof FileText; proOnly?: boolean }>;
   }> = [
     {
       group: "WRITE",
       items: [
         { id: "scriptation", label: t("tabs.scriptation"), Icon: FileText },
         { id: "writer", label: t("tabs.writer"), Icon: PenLine },
-        { id: "versions", label: "DraftLedger", Icon: GitBranch },
+        { id: "versions", label: "DraftLedger", Icon: GitBranch, proOnly: true },
       ],
     },
     {
@@ -383,17 +410,24 @@ export function App() {
       items: [
         { id: "proofscript", label: t("tabs.proofscript"), Icon: Sparkles },
         { id: "bible", label: t("tabs.bible"), Icon: BookMarked },
-        { id: "reports", label: t("tabs.reports"), Icon: ListChecks },
+        { id: "reports", label: t("tabs.reports"), Icon: ListChecks, proOnly: true },
       ],
     },
     {
       group: "DIRECT",
       items: [
-        { id: "optics3d", label: "OpticStage 3D", Icon: Aperture },
-        { id: "shotlist", label: "ShotDeck & Kit", Icon: ListChecks },
+        { id: "optics3d", label: "OpticStage 3D", Icon: Aperture, proOnly: true },
+        { id: "shotlist", label: "ShotDeck & Kit", Icon: ListChecks, proOnly: true },
       ],
     },
   ];
+
+  const studioGroups = allStudioGroups
+    .map((g) => ({
+      ...g,
+      items: studioPrefs.guidedMode ? g.items.filter((it) => !it.proOnly) : g.items,
+    }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -484,13 +518,17 @@ export function App() {
                       </button>
                     );
                   })}
-                  {group === "WRITE" && (
+                  {group === "WRITE" && !studioPrefs.guidedMode && (
                     <>
                       <button
                         type="button"
                         title="SlateMarks Studio (FirstTake & VaultBind)"
                         onClick={() => setSlateMarksOpen(true)}
-                        className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-[var(--accent-teal)] transition hover:bg-[var(--bg-pill)]/60"
+                        className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition ${
+                          slateMarksOpen
+                            ? "bg-[var(--bg-pill)] text-[var(--accent-teal)]"
+                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/60 hover:text-[var(--accent-teal)]"
+                        }`}
                       >
                         <Sparkles className="h-4 w-4 shrink-0" />
                         {railExpanded && <span className="truncate">SlateMarks</span>}
@@ -500,7 +538,7 @@ export function App() {
                           type="button"
                           title="Export 6-Part Bound Script PDF (VaultBind)"
                           onClick={() => setVaultBindOpen(true)}
-                          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-[var(--accent-gold)] transition hover:bg-[var(--bg-pill)]/60"
+                          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-pill)]/60 hover:text-[var(--accent-gold)]"
                         >
                           <Printer className="h-4 w-4 shrink-0" />
                           {railExpanded && <span className="truncate">Bound Script PDF</span>}
@@ -510,6 +548,17 @@ export function App() {
                   )}
                 </div>
               ))}
+              {railExpanded && (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => saveStudioPrefs({ guidedMode: !studioPrefs.guidedMode })}
+                    className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-left text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
+                  >
+                    {studioPrefs.guidedMode ? "Unlock Director Tools →" : "Switch to Guided Mode"}
+                  </button>
+                </div>
+              )}
             </nav>
           </div>
 
@@ -794,56 +843,85 @@ export function App() {
               }
             >
             {activeTab === "scriptation" && (
-              <div className="space-y-6">
-                <ScriptationLab
-                  projectId={activeProjectId}
-                  projectTitle={activeProject?.title ?? ""}
-                  versions={versions}
-                  version={versionDetail.version}
-                  scenes={versionDetail.scenes}
-                  characters={versionDetail.characters}
-                  layers={layers}
-                  annotations={annotations}
-                  shots={shots}
-                  selectedSceneId={selectedSceneId}
-                  onSelectScene={setSelectedSceneId}
-                  onSwitchVersion={(vid) => loadProjectWorkspace(activeProjectId, vid)}
-                  onBackToHub={() => {
-                    setActiveProjectId(null);
-                    refreshHub();
-                  }}
-                  onRefresh={() => loadProjectWorkspace(activeProjectId, activeVersionId)}
-                  onOpenShotInOpticsLab={(shot) => {
-                    setSelectedSceneId(shot.scene_id);
-                    setShotPresetFor3D(shot);
-                    setActiveTab("optics3d");
-                  }}
-                  onNavigateAppTab={(tab) => setActiveTab(tab)}
-                  onToggleLanguage={toggleLanguage}
-                  onToggleOnSetLock={() => setOnSetLock((v) => !v)}
-                  onSetLock={onSetLock}
-                />
-                <div className="mx-auto max-w-7xl px-5 pb-8">
-                  <FolioTab
-                    project={{
-                      title: folioPatch.title ?? activeProject?.title ?? "UNTITLED",
-                      writer: folioPatch.writer ?? activeProject?.director ?? "Director",
-                      director: folioPatch.director ?? activeProject?.director ?? "Director",
-                      genre: folioPatch.genre ?? activeProject?.cinema_style ?? "Drama",
-                      language: folioPatch.language ?? "Tanglish",
-                      logline: folioPatch.logline ?? activeProject?.logline ?? "",
-                      productionBanner: folioPatch.productionBanner,
-                      synopsis: folioPatch.synopsis,
-                      treatmentSummary: folioPatch.treatmentSummary,
-                      history: {
-                        present: toDraftBlocks(liveDraftText || versionDetail.version.raw_text),
-                      },
-                    }}
-                    onUpdateMeta={(patch) => setFolioPatch((prev) => ({ ...prev, ...patch }))}
-                    onOpenDraftRoom={() => setActiveTab("writer")}
-                    onOpenVaultBind={() => setVaultBindOpen(true)}
-                  />
+              <div className="space-y-4">
+                <div className="mx-auto flex max-w-7xl items-center justify-between border-b border-[var(--border-hairline)] px-5 pt-4 pb-2.5">
+                  <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setFolioView("dossier")}
+                      className={`rounded-md px-3 py-1 font-medium transition ${
+                        folioView === "dossier"
+                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      Film Dossier &amp; Title Page
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFolioView("markup")}
+                      className={`rounded-md px-3 py-1 font-medium transition ${
+                        folioView === "markup"
+                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      SlateMarks &amp; Annotations
+                    </button>
+                  </div>
                 </div>
+                {folioView === "dossier" ? (
+                  <div className="mx-auto max-w-7xl px-5 pb-8">
+                    <FolioTab
+                      project={{
+                        title: folioPatch.title ?? activeProject?.title ?? "UNTITLED",
+                        writer: folioPatch.writer ?? activeProject?.director ?? "Director",
+                        director: folioPatch.director ?? activeProject?.director ?? "Director",
+                        genre: folioPatch.genre ?? activeProject?.cinema_style ?? "Drama",
+                        language: folioPatch.language ?? "Tanglish",
+                        logline: folioPatch.logline ?? activeProject?.logline ?? "",
+                        productionBanner: folioPatch.productionBanner,
+                        synopsis: folioPatch.synopsis,
+                        treatmentSummary: folioPatch.treatmentSummary,
+                        history: {
+                          present: toDraftBlocks(liveDraftText || versionDetail.version.raw_text),
+                        },
+                      }}
+                      onUpdateMeta={(patch) => setFolioPatch((prev) => ({ ...prev, ...patch }))}
+                      onOpenDraftRoom={() => setActiveTab("writer")}
+                      onOpenVaultBind={() => setVaultBindOpen(true)}
+                    />
+                  </div>
+                ) : (
+                  <ScriptationLab
+                    projectId={activeProjectId}
+                    projectTitle={activeProject?.title ?? ""}
+                    versions={versions}
+                    version={versionDetail.version}
+                    scenes={versionDetail.scenes}
+                    characters={versionDetail.characters}
+                    layers={layers}
+                    annotations={annotations}
+                    shots={shots}
+                    selectedSceneId={selectedSceneId}
+                    onSelectScene={setSelectedSceneId}
+                    onSwitchVersion={(vid) => loadProjectWorkspace(activeProjectId, vid)}
+                    onBackToHub={() => {
+                      setActiveProjectId(null);
+                      refreshHub();
+                    }}
+                    onRefresh={() => loadProjectWorkspace(activeProjectId, activeVersionId)}
+                    onOpenShotInOpticsLab={(shot) => {
+                      setSelectedSceneId(shot.scene_id);
+                      setShotPresetFor3D(shot);
+                      setActiveTab("optics3d");
+                    }}
+                    onNavigateAppTab={(tab) => setActiveTab(tab)}
+                    onToggleLanguage={toggleLanguage}
+                    onToggleOnSetLock={() => setOnSetLock((v) => !v)}
+                    onSetLock={onSetLock}
+                  />
+                )}
               </div>
             )}
 
@@ -869,35 +947,93 @@ export function App() {
             )}
 
             {activeTab === "proofscript" && (
-              <div className="space-y-6">
-                <StoryPulseTab blocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)} />
-                <ProofScriptAnalyzer
-                  projectId={activeProjectId}
-                  version={versionDetail.version}
-                  onWorkOnWeakSpot={(area, finding, fix) => {
-                    setWorkOnWeakSpot({ area, finding, fix });
-                    setActiveTab("writer");
-                  }}
-                />
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5">
+                  <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setPulseView("arc")}
+                      className={`rounded-md px-3 py-1 font-medium transition ${
+                        pulseView === "arc"
+                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      StoryPulse Arc &amp; Pacing
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPulseView("analyzer")}
+                      className={`rounded-md px-3 py-1 font-medium transition ${
+                        pulseView === "analyzer"
+                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      Deep Coverage &amp; 1-Page Pitch
+                    </button>
+                  </div>
+                </div>
+                {pulseView === "arc" ? (
+                  <StoryPulseTab blocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)} />
+                ) : (
+                  <ProofScriptAnalyzer
+                    projectId={activeProjectId}
+                    version={versionDetail.version}
+                    onWorkOnWeakSpot={(area, finding, fix) => {
+                      setWorkOnWeakSpot({ area, finding, fix });
+                      setActiveTab("writer");
+                    }}
+                  />
+                )}
               </div>
             )}
 
             {activeTab === "reports" && (
-              <div className="space-y-6">
-                <ReportFileTab
-                  title={folioPatch.title ?? activeProject?.title ?? "UNTITLED"}
-                  writer={folioPatch.writer ?? activeProject?.director ?? "Director"}
-                  genre={folioPatch.genre ?? activeProject?.cinema_style ?? "Drama"}
-                  logline={folioPatch.logline ?? activeProject?.logline ?? ""}
-                  blocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)}
-                />
-                <ReportsView
-                  projectId={activeProjectId}
-                  onWorkOnWeakSpot={(area, finding, fix) => {
-                    setWorkOnWeakSpot({ area, finding, fix });
-                    setActiveTab("writer");
-                  }}
-                />
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5">
+                  <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setReportView("coverage")}
+                      className={`rounded-md px-3 py-1 font-medium transition ${
+                        reportView === "coverage"
+                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      Executive Coverage
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReportView("critic")}
+                      className={`rounded-md px-3 py-1 font-medium transition ${
+                        reportView === "critic"
+                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      Creator Critic &amp; Producer Pitch
+                    </button>
+                  </div>
+                </div>
+                {reportView === "coverage" ? (
+                  <ReportFileTab
+                    title={folioPatch.title ?? activeProject?.title ?? "UNTITLED"}
+                    writer={folioPatch.writer ?? activeProject?.director ?? "Director"}
+                    genre={folioPatch.genre ?? activeProject?.cinema_style ?? "Drama"}
+                    logline={folioPatch.logline ?? activeProject?.logline ?? ""}
+                    blocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)}
+                  />
+                ) : (
+                  <ReportsView
+                    projectId={activeProjectId}
+                    onWorkOnWeakSpot={(area, finding, fix) => {
+                      setWorkOnWeakSpot({ area, finding, fix });
+                      setActiveTab("writer");
+                    }}
+                  />
+                )}
               </div>
             )}
 
@@ -945,49 +1081,107 @@ export function App() {
             )}
 
             {activeTab === "bible" && (
-              <div className="space-y-6">
-                {(() => {
-                  const activeBlocks = toDraftBlocks(versionDetail.version.raw_text || "");
-                  const activeAnnotations = scanCrewElements(activeBlocks);
-                  return (
-                    <WorldBookTab
-                      projectId={activeProjectId}
-                      blocks={activeBlocks}
-                      annotations={activeAnnotations}
-                    />
-                  );
-                })()}
-                <VisualBibleView projectId={activeProjectId} scenes={versionDetail.scenes} onSetLock={onSetLock} />
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5">
+                  <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setBibleView("worldbook")}
+                      className={`rounded-md px-3 py-1 font-medium transition ${
+                        bibleView === "worldbook"
+                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      Character &amp; Continuity Bible
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBibleView("visual")}
+                      className={`rounded-md px-3 py-1 font-medium transition ${
+                        bibleView === "visual"
+                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      Story Bible &amp; Locations
+                    </button>
+                  </div>
+                </div>
+                {bibleView === "worldbook" ? (
+                  (() => {
+                    const activeBlocks = toDraftBlocks(versionDetail.version.raw_text || "");
+                    const activeAnnotations = scanCrewElements(activeBlocks);
+                    return (
+                      <WorldBookTab
+                        projectId={activeProjectId}
+                        blocks={activeBlocks}
+                        annotations={activeAnnotations}
+                      />
+                    );
+                  })()
+                ) : (
+                  <VisualBibleView projectId={activeProjectId} scenes={versionDetail.scenes} onSetLock={onSetLock} />
+                )}
               </div>
             )}
 
             {activeTab === "versions" && (
-              <div className="space-y-6">
-                <DraftLedgerTab
-                  projectTitle={activeProject?.title ?? "UNTITLED"}
-                  author={activeProject?.director ?? "Director"}
-                  currentBlocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)}
-                  onRestoreSnapshot={(blocks) => {
-                    const restoredText = blocks.map((b) => b.text).join("\n\n");
-                    setLiveDraftText(restoredText);
-                    setActiveTab("writer");
-                  }}
-                />
-                <VersionsCompareView
-                  projectId={activeProjectId}
-                  versions={versions}
-                  activeVersionId={activeVersionId}
-                  onInspectVersion={async (vid) => {
-                    await loadProjectWorkspace(activeProjectId, vid);
-                    setActiveTab("scriptation");
-                  }}
-                  onRestoreVersion={async (vid) => {
-                    const res = await api.restoreVersion(activeProjectId, vid);
-                    await loadProjectWorkspace(activeProjectId, res.version.id);
-                    setActiveTab("scriptation");
-                  }}
-                  onSetLock={onSetLock}
-                />
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5">
+                  <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setLedgerView("ledger")}
+                      className={`rounded-md px-3 py-1 font-medium transition ${
+                        ledgerView === "ledger"
+                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      DraftLedger &amp; SHA-256 Seal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLedgerView("server")}
+                      className={`rounded-md px-3 py-1 font-medium transition ${
+                        ledgerView === "server"
+                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      Server Revision History
+                    </button>
+                  </div>
+                </div>
+                {ledgerView === "ledger" ? (
+                  <DraftLedgerTab
+                    projectTitle={activeProject?.title ?? "UNTITLED"}
+                    author={activeProject?.director ?? "Director"}
+                    currentBlocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)}
+                    onRestoreSnapshot={(blocks) => {
+                      const restoredText = blocks.map((b) => b.text).join("\n\n");
+                      setLiveDraftText(restoredText);
+                      setActiveTab("writer");
+                    }}
+                  />
+                ) : (
+                  <VersionsCompareView
+                    projectId={activeProjectId}
+                    versions={versions}
+                    activeVersionId={activeVersionId}
+                    onInspectVersion={async (vid) => {
+                      await loadProjectWorkspace(activeProjectId, vid);
+                      setActiveTab("scriptation");
+                    }}
+                    onRestoreVersion={async (vid) => {
+                      const res = await api.restoreVersion(activeProjectId, vid);
+                      await loadProjectWorkspace(activeProjectId, res.version.id);
+                      setActiveTab("scriptation");
+                    }}
+                    onSetLock={onSetLock}
+                  />
+                )}
               </div>
             )}
 
