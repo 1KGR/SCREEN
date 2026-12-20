@@ -99,6 +99,14 @@ body::after {
   font-family: var(--font-script);
 }
 
+/* Use screenplay Courier Prime for studio sub-headings & section labels */
+h2,
+h3,
+.font-subhead {
+  font-family: var(--font-script);
+  letter-spacing: -0.01em;
+}
+
 .font-hud {
   font-family: var(--font-hud);
 }
