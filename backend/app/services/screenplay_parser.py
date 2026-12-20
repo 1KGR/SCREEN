@@ -76,7 +76,7 @@ def export_screenplay_to_fdx(raw_text: str) -> bytes:
     return xml_bytes
 
 
-def _ocr_pdf_bytes_windows(pdf_bytes: bytes, max_pages: int = 40) -> str:
+def _ocr_pdf_bytes_windows(pdf_bytes: bytes, max_pages: int = 200) -> str:
     """Offline Windows WinRT OCR fallback for scanned/image-only PDFs using pypdfium2 + Windows.Media.Ocr."""
     import subprocess
     import sys
@@ -115,13 +115,13 @@ Get-ChildItem -Path $Dir -Filter '*.png' | Sort-Object Name | ForEach-Object {
   $bmp = Await ($d.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
   $res = Await ($eng.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
   Write-Output "===PAGE==="
-  Write-Output $res.Text
+  $res.Lines | ForEach-Object { Write-Output $_.Text }
 }
 """
     with tempfile.TemporaryDirectory() as tmpdir:
         for i in range(page_count):
             try:
-                img = doc[i].render(scale=1.75).to_pil()
+                img = doc[i].render(scale=1.5).to_pil()
                 img.save(os.path.join(tmpdir, f"p_{i:04d}.png"))
             except Exception:
                 continue
@@ -132,7 +132,7 @@ Get-ChildItem -Path $Dir -Filter '*.png' | Sort-Object Name | ForEach-Object {
             out = subprocess.check_output(
                 ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps_path, "-Dir", tmpdir],
                 text=True,
-                timeout=90,
+                timeout=240,
                 errors="replace",
             )
         except Exception:
@@ -616,8 +616,14 @@ def prose_to_screenplay(
         header = f"Title: {title.strip()}\n\n" if title and not re.match(r"^\s*title\s*:", prose, re.IGNORECASE) else ""
         cleaned_lines: list[str] = []
         for ln in prose.replace("\r\n", "\n").splitlines():
-            m = SCENE_HEADING_RE.match(ln)
-            if m:
+            ln_clean = re.sub(
+                r"^(?:Written\s+by\s*:[^0-9\n]{1,60}?)\s+(?=(?:SC(?:ENE)?\s*\.?\s*)?\d{1,3}\s*\.\s*(?:INT|EXT|I/E))",
+                "",
+                ln,
+                flags=re.I,
+            )
+            m = SCENE_HEADING_RE.match(ln_clean)
+            if m and not (m.group("rest").strip()[:1].islower() and m.group("ie").upper().startswith("INT")):
                 ie_raw = m.group("ie").upper().rstrip(".")
                 ie = "INT/EXT" if ("/" in ie_raw or "I/E" in ie_raw) else ie_raw
                 num = (m.group("num") or m.group("fnum") or "").strip()
