@@ -76,8 +76,8 @@ export function ProjectHub({
   const [engineStatus, setEngineStatus] = useState<Awaited<ReturnType<typeof api.getAiEngineStatus>> | null>(null);
   const [engineSample, setEngineSample] = useState<string>("");
   const [testingEngine, setTestingEngine] = useState(false);
-  const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(false);
-  const [showHeroLanding, setShowHeroLanding] = useState<boolean>(() => !enteredStudioInTab);
+  const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(() => !enteredStudioInTab);
+  const [showHeroLanding, setShowHeroLanding] = useState<boolean>(false);
 
   useEffect(() => {
     api.getWritingStats().then(setWritingStats).catch(() => {});
@@ -259,9 +259,7 @@ export function ProjectHub({
     return (
       <DirectorFrameHero
         onEnterStudio={() => {
-          if (typeof window !== "undefined") {
-            window.sessionStorage.setItem("dr_screenplay_intro_seen", "1");
-          }
+          enteredStudioInTab = true;
           setShowCinemaIntro(false);
         }}
       />
