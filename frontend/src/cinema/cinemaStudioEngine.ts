@@ -238,8 +238,10 @@ export function parseFountainToBlocks(fountainText: string): ScreenplayBlock[] {
       continue;
     }
 
-    // Inline treatment dialogue ("Name: spoken line")
-    const inlineDial = trimmed.match(/^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\u0B80-\u0BFF\s.']{1,23}):\s+(.+)$/);
+    // Inline treatment dialogue ("Name (tone): spoken line" or "Name: spoken line")
+    const inlineDial = trimmed.match(
+      /^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\u0B80-\u0BFF\s.']{1,23}?)(?:\s*\(([^)]{2,36})\))?:\s+(.+)$/,
+    );
     if (
       inlineDial &&
       !/^(TITLE|LOGLINE|SYNOPSIS|AUTHOR|NOTE|SCENE|SC\s*\d*|MATCH\s*CUT|CUT\s*TO|FADE|DAY|NIGHT|HTTP|HTTPS)$/i.test(
@@ -247,7 +249,10 @@ export function parseFountainToBlocks(fountainText: string): ScreenplayBlock[] {
       )
     ) {
       blocks.push({ type: "character", text: inlineDial[1].trim().toUpperCase() });
-      blocks.push({ type: "dialogue", text: inlineDial[2].trim() });
+      if (inlineDial[2]) {
+        blocks.push({ type: "parenthetical", text: `(${inlineDial[2].trim().toLowerCase()})` });
+      }
+      blocks.push({ type: "dialogue", text: inlineDial[3].trim() });
       expectDialogueNext = true;
       continue;
     }
@@ -282,6 +287,12 @@ export function parseFountainToBlocks(fountainText: string): ScreenplayBlock[] {
     }
 
     if (expectDialogueNext) {
+      const leadTone = trimmed.match(/^\(([^)]{2,40})\)\s+(.+)$/);
+      if (leadTone) {
+        blocks.push({ type: "parenthetical", text: `(${leadTone[1].trim().toLowerCase()})` });
+        blocks.push({ type: "dialogue", text: leadTone[2].trim() });
+        continue;
+      }
       blocks.push({ type: "dialogue", text: trimmed });
       continue;
     }

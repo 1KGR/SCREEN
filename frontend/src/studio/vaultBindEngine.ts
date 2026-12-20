@@ -82,9 +82,26 @@ export function buildVaultBindHtml(input: VaultBindInput): string {
         .join("")
     : "<li>No scenes added yet.</li>";
 
-  const screenplayHtml = input.blocks
-    .map((b) => `<div class="sp-${b.kind}">${esc(b.text)}</div>`)
-    .join("\n");
+  const screenplayHtmlParts: string[] = [];
+  for (let i = 0; i < input.blocks.length; i++) {
+    const b = input.blocks[i];
+    if (b.kind === "character") {
+      const group: string[] = [`<div class="sp-character">${esc(b.text)}</div>`];
+      let j = i + 1;
+      while (
+        j < input.blocks.length &&
+        (input.blocks[j].kind === "parenthetical" || input.blocks[j].kind === "dialogue")
+      ) {
+        group.push(`<div class="sp-${input.blocks[j].kind}">${esc(input.blocks[j].text)}</div>`);
+        j += 1;
+      }
+      screenplayHtmlParts.push(`<div class="sp-dialogue-block">${group.join("")}</div>`);
+      i = j - 1;
+    } else {
+      screenplayHtmlParts.push(`<div class="sp-${b.kind}">${esc(b.text)}</div>`);
+    }
+  }
+  const screenplayHtml = screenplayHtmlParts.join("\n");
 
   return `<!doctype html>
 <html lang="en">
@@ -92,17 +109,27 @@ export function buildVaultBindHtml(input: VaultBindInput): string {
 <meta charset="utf-8" />
 <title>${esc(input.title)} — VaultBind 6-Part Bound Script</title>
 <style>
-  @page { size: letter portrait; margin: 0.85in 0.85in 0.85in 1.25in; }
+  @page {
+    size: letter portrait;
+    margin: 0.9in 0.85in 0.9in 1.35in;
+    @top-right { content: counter(page) "."; font-family: "Courier Prime", Courier, monospace; font-size: 10pt; }
+  }
+  @page :first { @top-right { content: normal; } }
   * { box-sizing: border-box; }
   body {
-    margin: 0;
+    margin: 0 auto;
+    max-width: 8.5in;
+    padding: 0.4in 0.5in;
     background: ${theme.bg};
     color: ${theme.ink};
     font-family: "Courier Prime", "Courier New", Courier, monospace;
     font-size: 12pt;
-    line-height: 1.35;
+    line-height: 1.18;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  @media print {
+    body { max-width: none; padding: 0; }
   }
   .watermark {
     position: fixed;
@@ -134,12 +161,13 @@ export function buildVaultBindHtml(input: VaultBindInput): string {
   .char-row .sub { font-size: 10.5pt; opacity: 0.85; margin-top: 2px; }
   ol.one-line { padding-left: 22px; }
   ol.one-line li { margin-bottom: 8px; }
-  .sp-slugline { font-weight: 700; text-transform: uppercase; margin: 20px 0 10px; }
-  .sp-action { margin: 0 0 10px; }
-  .sp-character { margin: 14px 0 0 36%; font-weight: 700; text-transform: uppercase; }
-  .sp-parenthetical { margin: 0 0 0 28%; }
-  .sp-dialogue { margin: 0 16% 10px 20%; }
-  .sp-transition { text-align: right; font-weight: 700; text-transform: uppercase; margin: 14px 0; }
+  .sp-slugline { font-weight: 700; text-transform: uppercase; margin: 18px 0 8px; break-after: avoid; page-break-after: avoid; }
+  .sp-action { margin: 0 0 9px; orphans: 2; widows: 2; }
+  .sp-dialogue-block { break-inside: avoid; page-break-inside: avoid; margin: 10px 0; }
+  .sp-character { margin: 0 0 0 36%; font-weight: 700; text-transform: uppercase; break-after: avoid; page-break-after: avoid; }
+  .sp-parenthetical { margin: 0 0 0 28%; break-after: avoid; page-break-after: avoid; }
+  .sp-dialogue { margin: 0 16% 0 20%; }
+  .sp-transition { text-align: right; font-weight: 700; text-transform: uppercase; margin: 12px 0; }
 </style>
 </head>
 <body>

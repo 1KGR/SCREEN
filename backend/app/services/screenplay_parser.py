@@ -142,6 +142,52 @@ Get-ChildItem -Path $Dir -Filter '*.png' | Sort-Object Name | ForEach-Object {
     return "\n\n".join(pages).strip()
 
 
+def _strip_repeated_pdf_headers(pages_text: list[str]) -> list[str]:
+    """Remove running page headers/footers (e.g. 'Written by: ...' or page numbers) repeated across pages."""
+    if len(pages_text) < 3:
+        return pages_text
+
+    from collections import Counter
+
+    def _norm_key(line: str) -> str:
+        s = re.sub(r"\d+", "#", line.strip().lower())
+        s = re.sub(r"[^a-z#: ]+", "", s).strip()
+        return s[:22]
+
+    edge_counts: Counter[str] = Counter()
+    for p in pages_text:
+        lines = [ln.strip() for ln in p.splitlines() if ln.strip()]
+        candidates = lines[:2] + lines[-2:]
+        seen_on_page: set[str] = set()
+        for c in candidates:
+            if len(c) <= 75:
+                k = _norm_key(c)
+                if len(k) >= 6 and k not in seen_on_page:
+                    seen_on_page.add(k)
+                    edge_counts[k] += 1
+
+    repeated_keys = {k for k, cnt in edge_counts.items() if cnt >= max(3, len(pages_text) // 4)}
+    cleaned_pages: list[str] = []
+    for p in pages_text:
+        out_lines: list[str] = []
+        raw_lines = p.splitlines()
+        for idx, ln in enumerate(raw_lines):
+            st = ln.strip()
+            if not st:
+                out_lines.append("")
+                continue
+            is_edge = idx < 3 or idx >= len(raw_lines) - 3
+            if is_edge and re.fullmatch(r"(?:page\s*)?\d{1,4}\.?", st, re.IGNORECASE):
+                continue
+            if len(st) <= 75 and _norm_key(st) in repeated_keys:
+                continue
+            out_lines.append(ln)
+        cleaned = "\n".join(out_lines).strip()
+        if cleaned:
+            cleaned_pages.append(cleaned)
+    return cleaned_pages
+
+
 def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> str:
     """Extract clean page-by-page text from an uploaded screenplay PDF (with automatic offline OCR fallback for scanned PDFs)."""
     reader = PdfReader(io.BytesIO(pdf_bytes))
@@ -150,10 +196,15 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> str:
         txt = page.extract_text() or ""
         if txt.strip():
             pages_text.append(txt.strip())
-    extracted = "\n\n".join(pages_text).strip()
-    if extracted:
-        return extracted
-    return _ocr_pdf_bytes_windows(pdf_bytes)
+    if pages_text:
+        pages_text = _strip_repeated_pdf_headers(pages_text)
+        return "\n\n".join(pages_text).strip()
+    ocr_text = _ocr_pdf_bytes_windows(pdf_bytes)
+    if not ocr_text:
+        return ""
+    ocr_pages = [p.strip() for p in ocr_text.split("\n\n") if p.strip()]
+    ocr_pages = _strip_repeated_pdf_headers(ocr_pages)
+    return "\n\n".join(ocr_pages).strip()
 
 
 def extract_text_from_docx_bytes(docx_bytes: bytes) -> str:
