@@ -633,7 +633,6 @@ def prose_to_screenplay(
     if not scenes:
         return "", "local_formatter"
 
-    example = STYLE_FEW_SHOT_EXAMPLES.get(cinema_style, STYLE_FEW_SHOT_EXAMPLES["Thriller"])
     batch_size = 5
     formatted_chunks: list[str] = []
     used_engine = "local_formatter"
@@ -651,13 +650,20 @@ def prose_to_screenplay(
             f"Cinema Style: {cinema_style} | Language Mode: {language}\n"
             "Rules:\n"
             "- Output EVERY scene in order (do not merge or skip scenes).\n"
-            "- Start each scene with INT./EXT. LOCATION - DAY/NIGHT.\n"
+            "- Start each scene with INT./EXT. [ORIGINAL LOCATION] - DAY/NIGHT.\n"
             "- Format dialogue strictly with ALL-CAPS CHARACTER NAME on its own line, optional (parenthetical), and distinct character-wise dialogue.\n"
-            "- Keep original language (English, Tamil Unicode, or Tanglish).\n\n"
-            f"FORMAT EXAMPLE:\n{example}\n\n"
+            "- Keep original language (English, Tamil Unicode, or Tanglish).\n"
+            "- ONLY use characters, locations, and events from the source scenes below. NEVER invent or copy unrelated names.\n\n"
             f"{batch_text}"
         )
         ai_out, engine = generate_with_llm(prompt, api_key=api_key)
+        if ai_out:
+            # Guard against small-model hallucination/example leakage
+            leaked_markers = ("ABANDONED SIGNAL ROOM", "KABIR", "HARBOUR DOCKYARD")
+            upper_out = ai_out.upper()
+            upper_src = batch_text.upper()
+            if any(m in upper_out and m not in upper_src for m in leaked_markers):
+                ai_out = ""
         if ai_out:
             formatted_chunks.append(enforce_wga_fountain_format(ai_out))
             used_engine = engine

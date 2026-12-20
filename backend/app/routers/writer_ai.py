@@ -463,10 +463,22 @@ def create_project_from_story(
         language=payload.language,
         api_key=x_gemini_key or "",
     )
+    extracted = extract_treatment_scenes(payload.story_text)
+    clean_logline_lines = [
+        ln.strip()
+        for ln in payload.story_text.splitlines()
+        if ln.strip()
+        and not ln.strip().lower().startswith(("script of ", "note:", "note ", "parts highlighted", "written by", "directed by", "title:"))
+    ]
+    auto_logline = (
+        (clean_logline_lines[0][:160] if clean_logline_lines else "")
+        or (extracted[0]["one_line"][:160] if extracted else "")
+        or payload.story_text.strip()[:160]
+    )
     with get_connection() as conn:
         cur = conn.execute(
             "INSERT INTO projects (title, director, logline, language, cinema_style) VALUES (?, ?, ?, ?, ?)",
-            (payload.title.strip(), payload.director.strip(), payload.story_text.strip()[:160], payload.language, payload.cinema_style),
+            (payload.title.strip(), payload.director.strip(), auto_logline, payload.language, payload.cinema_style),
         )
         project_id = int(cur.lastrowid)
         created = create_version_with_migration(
@@ -477,7 +489,6 @@ def create_project_from_story(
             source_filename="ai_story_draft.fountain",
         )
         ver_id = int(created["version"]["id"])
-        extracted = extract_treatment_scenes(payload.story_text)
         if len(extracted) >= 3:
             beats = [
                 {
