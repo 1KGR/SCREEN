@@ -463,28 +463,28 @@ export function ProjectHub({
         <div className="grid gap-3 sm:grid-cols-4">
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Current Streak</span>
-            <p className="mt-1 font-display text-lg font-bold text-[var(--accent-amber)]">
+            <p className="mt-1 font-hud text-lg font-bold text-[var(--accent-amber)]">
               {writingStats ? `${writingStats.current_streak}d` : "0d"}
             </p>
             <p className="text-[11px] text-[var(--text-muted)]">Consecutive writing days</p>
           </div>
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Today</span>
-            <p className="mt-1 font-display text-lg font-bold text-[var(--text-primary)]">
+            <p className="mt-1 font-hud text-lg font-bold text-[var(--text-primary)]">
               {writingStats ? `${writingStats.today_words} / ${writingStats.daily_goal}` : "0 / 500"}
             </p>
             <p className="text-[11px] text-[var(--text-muted)]">Daily word target</p>
           </div>
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">This Week</span>
-            <p className="mt-1 font-display text-lg font-bold text-[var(--accent-teal)]">
+            <p className="mt-1 font-hud text-lg font-bold text-[var(--accent-teal)]">
               {writingStats ? `${writingStats.week_words} words` : "0 words"}
             </p>
             <p className="text-[11px] text-[var(--text-muted)]">Last 7 days</p>
           </div>
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">All-Time Words</span>
-            <p className="mt-1 font-display text-lg font-bold text-[var(--accent-sky)]">
+            <p className="mt-1 font-hud text-lg font-bold text-[var(--accent-sky)]">
               {writingStats ? writingStats.all_time_words : 0}
             </p>
             <p className="text-[11px] text-[var(--text-muted)]">Tracked across studio</p>
