@@ -22,7 +22,8 @@ export interface ContinuityRow {
 
 // Strict filter so sluglines, transitions, or scene headers NEVER leak into WorldBook
 const NON_CHARACTER_RX =
-  /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\b|NIGHT\b|MORNING\b|EVENING\b|MONTAGE|FLASHBACK|CUT TO|FADE IN|FADE OUT|SMASH CUT|MATCH CUT|TITLE\b|LOGLINE\b|SYNOPSIS\b|AUTHOR\b|NOTE\b|SUPER:|INTERCUT)/i;
+  /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\b|NIGHT\b|MORNING\b|EVENING\b|MONTAGE|FLASHBACK|CUT\b|FADE\b|SMASH\b|MATCH\b|TITLE\b|LOGLINE\b|SYNOPSIS\b|AUTHOR\b|NOTE\b|WRITTEN BY|DIRECTED BY|MEAN\s*WHILE|BGM\d*|SUPER:|INTERCUT|POLICE STATION|HOTEL)/i;
+const TRAILING_TOD_RX = /\b(DAY|NIGHT|MORNING|EVENING|DUSK|DAWN|CONTINUOUS)\s*$/i;
 
 function normalizeCharName(raw: string): string | null {
   const cleaned = raw
@@ -33,6 +34,8 @@ function normalizeCharName(raw: string): string | null {
 
   if (cleaned.length < 2 || cleaned.length > 28) return null;
   if (NON_CHARACTER_RX.test(cleaned)) return null;
+  if (TRAILING_TOD_RX.test(cleaned)) return null;
+  if (/[()[\].]/.test(cleaned)) return null;
   if (/^\d+$/.test(cleaned)) return null;
   return cleaned;
 }
