@@ -548,9 +548,9 @@ export function ProjectHub({
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-[var(--text-base)] font-semibold leading-snug tracking-tight">{p.title}</h2>
+                    <h2 className="font-cinema text-[var(--text-base)] font-semibold leading-snug tracking-tight">{p.title}</h2>
                     {p.current_version && (
-                      <span className="shrink-0 rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
+                      <span className="font-script shrink-0 rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
                         v{p.current_version} · {p.current_color}
                       </span>
                     )}
@@ -559,14 +559,14 @@ export function ProjectHub({
                     <p className="mt-1 text-[var(--text-xs)] text-[var(--text-muted)]">{p.director}</p>
                   )}
                   {p.logline && (
-                    <p className="mt-2 line-clamp-2 text-[var(--text-xs)] leading-relaxed text-[var(--text-secondary)]">
+                    <p className="font-script mt-2 line-clamp-2 text-[var(--text-xs)] leading-relaxed text-[var(--text-secondary)]">
                       {p.logline}
                     </p>
                   )}
                 </div>
 
                 <div className="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-                  <div className="flex items-center gap-3 text-[11px] tabular-nums text-[var(--text-muted)]">
+                  <div className="font-script flex items-center gap-3 text-[11px] tabular-nums text-[var(--text-muted)]">
                     <span>{p.version_count} {t("hub.versions")}</span>
                     <span>{p.scene_count} {t("hub.scenes")}</span>
                     <span className="inline-flex items-center gap-1">
@@ -586,7 +586,7 @@ export function ProjectHub({
                     <button
                       type="button"
                       onClick={() => onOpenProject(p.id)}
-                      className="pc-btn-primary rounded-md px-3 py-1 text-[var(--text-xs)]"
+                      className="pc-btn-primary font-script rounded-md px-3 py-1 text-[var(--text-xs)]"
                     >
                       {t("hub.open")}
                     </button>
