@@ -48,6 +48,7 @@ import { GuidedDraftStudio } from "./GuidedDraftStudio";
 import { blocksToFountain, parseFountainToBlocks } from "../cinema/cinemaStudioEngine";
 import type { DraftBlock } from "../studio/scriptCraftEngine";
 import { scanCrewElements, type ScriptBlockItem } from "../studio/slateMarksEngine";
+import { loadStudioPrefs, saveStudioPrefs, subscribeStudioPrefs } from "../studio/retentionStore";
 import { buildAutoStripboard } from "../studio/stripboardEngine";
 import { WritingGamificationHud } from "./WritingGamificationHud";
 import { ScreenplayAcademyModal } from "./ScreenplayAcademyModal";
@@ -186,11 +187,32 @@ export function WriterAndBeatStudio({
   });
   const [beginnerMode, setBeginnerMode] = useState<boolean>(() => {
     try {
-      return localStorage.getItem("dr_screenplay_beginner_mode") === "1";
+      const prefs = loadStudioPrefs();
+      return prefs.guidedMode;
     } catch {
-      return false;
+      return true;
     }
   });
+
+  useEffect(() => {
+    return subscribeStudioPrefs((p) => {
+      setBeginnerMode(p.guidedMode);
+    });
+  }, []);
+
+  useEffect(() => {
+    const activeSc = scenes[activeFilmSceneIdx] ?? scenes[0];
+    if (!activeSc) return;
+    saveStudioPrefs({
+      lastScene: {
+        projectId,
+        projectTitle: tpTitle || "Active Script",
+        sceneNumber: String(activeSc.scene_number ?? activeFilmSceneIdx + 1),
+        slugline: activeSc.heading || "INT. SCENE",
+        updatedAt: Date.now(),
+      },
+    });
+  }, [projectId, activeFilmSceneIdx, scenes, tpTitle]);
   const [academyOpen, setAcademyOpen] = useState(false);
   const [tableReading, setTableReading] = useState(false);
   const tableReadStopRef = useRef(false);
@@ -697,6 +719,7 @@ export function WriterAndBeatStudio({
             onClick={() => {
               const next = !beginnerMode;
               setBeginnerMode(next);
+              saveStudioPrefs({ guidedMode: next });
               if (next && ["breakdown", "schedule", "budget"].includes(subTab)) {
                 setSubTab("writer");
               }
@@ -1707,6 +1730,52 @@ export function WriterAndBeatStudio({
                 + Add a new page
               </button>
             </div>
+
+            {beginnerMode && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#38B2AC]/30 bg-[#38B2AC]/8 px-3 py-2 text-[11px]">
+                <span className="font-medium text-[#38B2AC]">
+                  Zero-to-Scene Starters (1-click WGA beat):
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={onSetLock}
+                    onClick={() =>
+                      insertAtCursor(
+                        "\nEXT. BUS STAND - NIGHT\n\nRain hammers the tin roof. ARJUN (25) checks a cracked phone screen, hiding a brass key inside his jacket.\n\nARJUN\nFive minutes late. Still no signal.\n"
+                      )
+                    }
+                    className="rounded-md border border-[#38B2AC]/40 bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#38B2AC] disabled:opacity-40"
+                  >
+                    + Opening Hook
+                  </button>
+                  <button
+                    type="button"
+                    disabled={onSetLock}
+                    onClick={() =>
+                      insertAtCursor(
+                        "\nINT. TEA STALL - NIGHT\n\nSteam rises between them. MEERA slides a folded envelope across the wet table.\n\nMEERA\nYou promised nobody would trace this.\n\nARJUN\n(quietly)\nThen leave before the last bus.\n"
+                      )
+                    }
+                    className="rounded-md border border-[#38B2AC]/40 bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#38B2AC] disabled:opacity-40"
+                  >
+                    + Conflict Dialogue
+                  </button>
+                  <button
+                    type="button"
+                    disabled={onSetLock}
+                    onClick={() =>
+                      insertAtCursor(
+                        "\nINT. CORRIDOR - CONTINUOUS\n\nFootsteps stop outside the door. The brass key drops from Arjun's pocket—clattering across the stone floor.\n\nCUT TO:\n"
+                      )
+                    }
+                    className="rounded-md border border-[#38B2AC]/40 bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#38B2AC] disabled:opacity-40"
+                  >
+                    + Twist Beat
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Perforated 35mm Filmstrip Scene Scrubber */}
             {(() => {
