@@ -45,6 +45,9 @@ import { DrScreenplayPetDock, usePetReaction } from "./components/DrScreenplayPe
 import { PhoneMonitorView } from "./components/PhoneMonitorView";
 import { StudioCommandPalette } from "./components/StudioCommandPalette";
 import { VaultBindExportModal } from "./components/VaultBindExportModal";
+import { StudioErrorBoundary } from "./components/StudioErrorBoundary";
+import { WriterAndBeatStudio } from "./components/WriterAndBeatStudio";
+import { FolioTab } from "./components/FolioTab";
 import {
   loadStudioPrefs,
   saveStudioPrefs,
@@ -57,7 +60,6 @@ const SlateMarksStudio = lazy(() => import("./components/SlateMarksStudio").then
 const VersionsCompareView = lazy(() => import("./components/VersionsCompareView").then((m) => ({ default: m.VersionsCompareView })));
 const OpticsAnd3DStudio = lazy(() => import("./components/OpticsAnd3DStudio").then((m) => ({ default: m.OpticsAnd3DStudio })));
 const ShotListView = lazy(() => import("./components/ShotListView").then((m) => ({ default: m.ShotListView })));
-const WriterAndBeatStudio = lazy(() => import("./components/WriterAndBeatStudio").then((m) => ({ default: m.WriterAndBeatStudio })));
 const ProofScriptAnalyzer = lazy(() => import("./components/ProofScriptAnalyzer").then((m) => ({ default: m.ProofScriptAnalyzer })));
 const VisualBibleView = lazy(() => import("./components/VisualBibleView").then((m) => ({ default: m.VisualBibleView })));
 const WorldBookTab = lazy(() => import("./components/WorldBookTab"));
@@ -66,7 +68,6 @@ import { scanCrewElements } from "./studio/slateMarksEngine";
 import type { DraftBlock } from "./studio/scriptCraftEngine";
 const ReportsView = lazy(() => import("./components/ReportsView").then((m) => ({ default: m.ReportsView })));
 const ReportFileTab = lazy(() => import("./components/ReportFileTab").then((m) => ({ default: m.ReportFileTab })));
-const FolioTab = lazy(() => import("./components/FolioTab").then((m) => ({ default: m.FolioTab })));
 const KinoAiTab = lazy(() => import("./components/KinoAiTab").then((m) => ({ default: m.KinoAiTab })));
 const StoryPulseTab = lazy(() => import("./components/StoryPulseTab").then((m) => ({ default: m.StoryPulseTab })));
 const DraftLedgerTab = lazy(() => import("./components/DraftLedgerTab").then((m) => ({ default: m.DraftLedgerTab })));
@@ -835,6 +836,7 @@ export function App() {
           </>
         ) : (
           <main key={activeTab} className={`pc-aperture-enter ${activeTab === "scriptation" ? "min-h-screen" : "mx-auto max-w-7xl px-5 py-5"}`}>
+            <StudioErrorBoundary key={activeTab}>
             <Suspense
               fallback={
                 <div className="flex min-h-[280px] items-center justify-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] text-xs text-[var(--text-secondary)]">
@@ -1213,6 +1215,7 @@ export function App() {
               />
             )}
             </Suspense>
+            </StudioErrorBoundary>
           </main>
         )}
       </div>
