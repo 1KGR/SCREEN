@@ -127,7 +127,22 @@ export function SmartBlockScreenplayEditor({
     return parsed.length > 0 ? parsed : [{ type: "slugline", text: "INT. NEW SCENE - NIGHT" }, { type: "action", text: "" }];
   });
   const [activeIdx, setActiveIdx] = useState<number>(0);
+  const [visibleCount, setVisibleCount] = useState<number>(180);
   const [slashBusy, setSlashBusy] = useState(false);
+
+  // Deduplicate breakdown tags so repeated words across 50 scenes don't render 22x badges per block
+  const uniqueBreakdownTags = useMemo(() => {
+    const seen = new Set<string>();
+    const result: BreakdownTagPill[] = [];
+    for (const tag of breakdownTags) {
+      if (!tag.name) continue;
+      const key = `${(tag.category || "").toLowerCase()}::${tag.name.trim().toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(tag);
+    }
+    return result;
+  }, [breakdownTags]);
   const [selectedHighlight, setSelectedHighlight] = useState<{
     text: string;
     blockIdx: number;
@@ -151,7 +166,7 @@ export function SmartBlockScreenplayEditor({
       el.style.height = "auto";
       el.style.height = `${el.scrollHeight}px`;
     });
-  }, [zoomPct, blocks.length]);
+  }, [zoomPct, blocks.length, visibleCount]);
 
   useEffect(() => {
     const el = inputRefs.current[activeIdx];
@@ -397,8 +412,8 @@ export function SmartBlockScreenplayEditor({
         </div>
       )}
 
-      {/* True Visual WGA Block Stream */}
-      {blocks.map((block, idx) => {
+      {/* True Visual WGA Block Stream (windowed for instant load on 100+ page features) */}
+      {blocks.slice(0, visibleCount).map((block, idx) => {
         if (block.type === "slugline") {
           sceneCounter += 1;
           lastSpeaker = "";
@@ -417,9 +432,9 @@ export function SmartBlockScreenplayEditor({
         const isSlash = isActive && block.text.trim().startsWith("/");
 
         const currentSceneIdx = Math.max(0, sceneCounter - 1);
-        const matchedTags = breakdownTags.filter(
-          (tag) => tag.name && block.text.toLowerCase().includes(tag.name.toLowerCase()),
-        );
+        const matchedTags = uniqueBreakdownTags
+          .filter((tag) => block.text.toLowerCase().includes(tag.name.toLowerCase()))
+          .slice(0, 6);
 
         const layoutClass =
           block.type === "slugline"
@@ -620,6 +635,30 @@ export function SmartBlockScreenplayEditor({
           </div>
         );
       })}
+
+      {blocks.length > visibleCount && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-xs">
+          <span className="text-[var(--text-secondary)]">
+            Showing {visibleCount} of {blocks.length} script blocks for fast editing
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((c) => Math.min(blocks.length, c + 250))}
+              className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 font-medium text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
+            >
+              Load +250 Blocks
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisibleCount(blocks.length)}
+              className="rounded-md border border-[var(--border-hairline)] px-3 py-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              Show All ({blocks.length})
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
