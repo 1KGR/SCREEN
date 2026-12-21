@@ -305,7 +305,7 @@ export function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [activeTab]);
+  }, [activeTab, activeProjectId]);
 
   function toggleLanguage() {
     const next = i18n.language === "ta" ? "en" : "ta";

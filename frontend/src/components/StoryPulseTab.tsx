@@ -150,7 +150,12 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
 
           {svgCoords.map((c, idx) => {
             const labelStep = Math.max(1, Math.ceil(svgCoords.length / 10));
-            const showLabel = idx === 0 || idx === svgCoords.length - 1 || idx % labelStep === 0;
+            const tooCloseToEnd =
+              idx !== svgCoords.length - 1 &&
+              svgCoords.length > 10 &&
+              svgCoords.length - 1 - idx < Math.max(2, Math.floor(labelStep * 0.7));
+            const showLabel =
+              idx === 0 || idx === svgCoords.length - 1 || (idx % labelStep === 0 && !tooCloseToEnd);
             return (
               <g key={`${c.point.sceneNumber}-${idx}`}>
                 <circle

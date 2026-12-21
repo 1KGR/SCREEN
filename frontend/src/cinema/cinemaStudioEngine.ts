@@ -225,11 +225,13 @@ export function parseFountainToBlocks(fountainText: string): ScreenplayBlock[] {
       continue;
     }
 
+    const isFalseOcrInt = /^INT\.\s*(ERVAL|ERIOR|ERUPT|ERUPPT|IMATE|ERVIEW)\b/i.test(trimmed);
     const isSceneHeader =
-      /^(INT\.?|EXT\.?|I\/E\.?)\b/i.test(trimmed) ||
-      /^\.[^.\s]/.test(trimmed) ||
-      /^(?:SC(?:ENE)?\s*#?\s*\d+\b[\s.:-]*|காட்சி\s*\d+\b[\s.:-]*)/i.test(trimmed) ||
-      /^\d{1,3}[\s.)\-]+(?:INT\.?|EXT\.?|I\/E\.?)\b/i.test(trimmed);
+      !isFalseOcrInt &&
+      (/^(INT\.?|EXT\.?|I\/E\.?)\b/i.test(trimmed) ||
+        /^\.[^.\s]/.test(trimmed) ||
+        /^(?:SC(?:ENE)?\s*#?\s*\d+\b[\s.:-]*|காட்சி\s*\d+\b[\s.:-]*)/i.test(trimmed) ||
+        /^\d{1,3}[\s.)\-]+(?:INT\.?|EXT\.?|I\/E\.?)\b/i.test(trimmed));
 
     if (isSceneHeader) {
       const cleanSlug = trimmed.replace(/^\./, "").toUpperCase();

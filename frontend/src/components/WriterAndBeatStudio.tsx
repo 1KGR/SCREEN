@@ -2216,6 +2216,7 @@ export function WriterAndBeatStudio({
           <GuidedDraftStudio />
           <CraftAndStructureLab
           projectId={projectId}
+          projectTitle={projectTitle || tpTitle}
           scriptText={scriptText}
           geminiKey={geminiKey}
           onAdoptStructure={(fwId, fwName) => {

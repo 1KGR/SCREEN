@@ -433,7 +433,11 @@ export function SmartBlockScreenplayEditor({
 
         const currentSceneIdx = Math.max(0, sceneCounter - 1);
         const matchedTags = uniqueBreakdownTags
-          .filter((tag) => block.text.toLowerCase().includes(tag.name.toLowerCase()))
+          .filter((tag) => {
+            const escaped = tag.name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            if (!escaped) return false;
+            return new RegExp(`\\b${escaped}\\b`, "i").test(block.text);
+          })
           .slice(0, 6);
 
         const layoutClass =
