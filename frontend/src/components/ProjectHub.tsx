@@ -630,8 +630,8 @@ export function ProjectHub({
                           style={{ width: `${Math.max(8, sceneFillPct)}%` }}
                         />
                       </div>
-                      <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-                        <div className="font-script flex items-center gap-3 text-[11px] tabular-nums text-[var(--text-muted)]">
+                      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+                        <div className="font-script flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] tabular-nums text-[var(--text-muted)]">
                           <span>{p.version_count} {t("hub.versions")}</span>
                           <span>{p.scene_count} {t("hub.scenes")}</span>
                           <span className="inline-flex items-center gap-1">
@@ -651,7 +651,7 @@ export function ProjectHub({
                           <button
                             type="button"
                             onClick={() => onOpenProject(p.id)}
-                            className="pc-btn-primary font-script rounded-md px-3 py-1 text-[var(--text-xs)]"
+                            className="pc-btn-primary font-script shrink-0 whitespace-nowrap rounded-md px-3 py-1 text-[var(--text-xs)]"
                           >
                             {t("hub.open")}
                           </button>

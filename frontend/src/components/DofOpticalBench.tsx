@@ -52,9 +52,14 @@ export function DofOpticalBench({ camera, metrics, onChange }: Props) {
     <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
       {/* Header + Metric/Imperial Switch + Diffraction Badge */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-        <div className="flex items-center gap-2.5">
-          <Aperture className="h-4 w-4 text-[var(--accent-amber)]" />
-          <h2 className="text-[var(--text-base)] font-semibold tracking-tight">{t("optics.title")}</h2>
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2.5">
+            <Aperture className="h-4 w-4 text-[var(--accent-amber)]" />
+            <h2 className="text-[var(--text-base)] font-semibold tracking-tight">{t("optics.title")}</h2>
+          </div>
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Quick Guide: 24mm = wide room · 50mm = natural eye · 85mm = close portrait · Lower f/T-stop = softer background blur
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
