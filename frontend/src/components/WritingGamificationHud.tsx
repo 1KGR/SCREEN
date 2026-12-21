@@ -70,26 +70,26 @@ export function WritingGamificationHud({
   useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => {
-      setSeconds((prev) => {
-        const next = prev + 1;
-        try {
-          window.localStorage.setItem("dr_writing_session_sec_v1", String(next));
-          if (next % 10 === 0) {
-            saveStudioPrefs({ sessionSeconds: next });
-          }
-        } catch {
-          // ignore
-        }
-        if (next === 1800 && !fired30Ref.current) {
-          fired30Ref.current = true;
-          playReelChime();
-          triggerReaction("celebrate", "30-Minute Fire Mode unlocked! +150 XP!", 3500);
-        }
-        return next;
-      });
+      setSeconds((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [running, triggerReaction]);
+  }, [running]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("dr_writing_session_sec_v1", String(seconds));
+      if (seconds > 0 && seconds % 10 === 0) {
+        saveStudioPrefs({ sessionSeconds: seconds });
+      }
+    } catch {
+      // ignore
+    }
+    if (seconds === 1800 && !fired30Ref.current) {
+      fired30Ref.current = true;
+      playReelChime();
+      triggerReaction("celebrate", "30-Minute Fire Mode unlocked! +150 XP!", 3500);
+    }
+  }, [seconds, triggerReaction]);
 
   const isFireMode = seconds >= 1800;
   const mins = Math.floor(seconds / 60);

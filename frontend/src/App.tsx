@@ -928,6 +928,7 @@ export function App() {
             {activeTab === "writer" && (
               <WriterAndBeatStudio
                 projectId={activeProjectId}
+                projectTitle={activeProject?.title}
                 version={
                   liveDraftText && liveDraftText !== versionDetail.version.raw_text
                     ? { ...versionDetail.version, raw_text: liveDraftText }

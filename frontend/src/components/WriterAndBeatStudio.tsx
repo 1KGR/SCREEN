@@ -57,6 +57,7 @@ import { usePetReaction } from "./DrScreenplayPetDock";
 
 interface Props {
   projectId: number;
+  projectTitle?: string;
   version: ScreenplayVersion;
   scenes: SceneItem[];
   characters: CharacterItem[];
@@ -95,6 +96,7 @@ const BREAKDOWN_CATEGORIES: Array<{ name: string; color: string }> = [
 
 export function WriterAndBeatStudio({
   projectId,
+  projectTitle,
   version,
   scenes,
   characters,
@@ -206,13 +208,13 @@ export function WriterAndBeatStudio({
     saveStudioPrefs({
       lastScene: {
         projectId,
-        projectTitle: tpTitle || "Active Script",
+        projectTitle: projectTitle || tpTitle || "Active Script",
         sceneNumber: String(activeSc.scene_number ?? activeFilmSceneIdx + 1),
         slugline: activeSc.heading || "INT. SCENE",
         updatedAt: Date.now(),
       },
     });
-  }, [projectId, activeFilmSceneIdx, scenes, tpTitle]);
+  }, [projectId, projectTitle, activeFilmSceneIdx, scenes, tpTitle]);
   const [academyOpen, setAcademyOpen] = useState(false);
   const [tableReading, setTableReading] = useState(false);
   const tableReadStopRef = useRef(false);
