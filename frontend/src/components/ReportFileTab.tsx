@@ -190,7 +190,7 @@ export const ReportFileTab: React.FC<ReportFileTabProps> = ({
       </div>
 
       {/* Deterministic Code-First Script Doctor (Zero AI Needed) */}
-      <CodeFirstDoctorPanel blocks={blocks} />
+      <CodeFirstDoctorPanel blocks={blocks} scriptTitle={title} />
     </div>
   );
 };

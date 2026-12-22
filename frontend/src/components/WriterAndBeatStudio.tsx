@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { api } from "../lib/api";
 import { StoryCanvasBeats } from "./StoryCanvasBeats";
+import { CodeFirstDoctorPanel } from "./CodeFirstDoctorPanel";
+import { runCodeFirstScriptDoctor } from "../studio/codeFirstScriptDoctor";
 import { auditScriptCompleteness } from "../ai/hybridStudioRouter";
 import { SCRIPT_LANG_OPTIONS, transliterateLastWord, type ScriptLangMode } from "../lib/phonetic";
 import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVersion } from "../lib/types";
@@ -211,6 +213,7 @@ export function WriterAndBeatStudio({
     });
   }, [projectId, projectTitle, activeFilmSceneIdx, scenes, tpTitle]);
   const [academyOpen, setAcademyOpen] = useState(false);
+  const [doctorOpen, setDoctorOpen] = useState(false);
   const [tableReading, setTableReading] = useState(false);
   const tableReadStopRef = useRef(false);
 
@@ -391,6 +394,20 @@ export function WriterAndBeatStudio({
     api.listBeats(projectId).then(setBeats).catch(() => {});
     api.listBreakdown(version.id).then(setElements).catch(() => {});
   }, [projectId, version.id]);
+
+  const liveDraftBlocks = useMemo<DraftBlock[]>(() => {
+    let scNo = 0;
+    return parseFountainToBlocks(scriptText).map((b, i) => {
+      if (b.type === "slugline") scNo += 1;
+      return {
+        id: `live-${i}`,
+        kind: b.type,
+        text: b.text,
+        sceneNumber: String(Math.max(1, scNo)),
+      };
+    });
+  }, [scriptText]);
+  const liveDoctor = useMemo(() => runCodeFirstScriptDoctor(liveDraftBlocks), [liveDraftBlocks]);
 
   const metrics = useMemo(() => {
     const lines = scriptText.split("\n");
@@ -732,6 +749,15 @@ export function WriterAndBeatStudio({
             }`}
           >
             {beginnerMode ? "🌱 Beginner Mode: ON" : "Beginner Mode"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setDoctorOpen(true)}
+            title="Live Code-First Script Doctor (Zero AI)"
+            className="inline-flex items-center gap-1 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#FDB833] transition hover:border-[#FDB833]"
+          >
+            Craft {liveDoctor.craftScore}
+            {liveDoctor.unfilmableCount > 0 ? ` · ${liveDoctor.unfilmableCount} Unfilmable` : ""}
           </button>
           <button
             type="button"
@@ -2665,6 +2691,32 @@ export function WriterAndBeatStudio({
         characters={characters}
         onClose={() => setBoundModalOpen(false)}
       />
+      {doctorOpen && (
+        <div
+          onClick={() => setDoctorOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] p-4"
+          >
+            <div className="mb-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setDoctorOpen(false)}
+                className="inline-flex items-center gap-1 rounded border border-[#2C2C2E] bg-[#161618] px-2.5 py-1 text-xs text-[#A1A1AA] hover:text-[#F5F5F7]"
+              >
+                <X className="h-3.5 w-3.5" /> Close
+              </button>
+            </div>
+            <CodeFirstDoctorPanel
+              blocks={liveDraftBlocks}
+              scriptTitle={projectTitle || tpTitle || "SCREENPLAY"}
+            />
+          </div>
+        </div>
+      )}
+
       <ScreenplayAcademyModal open={academyOpen} onClose={() => setAcademyOpen(false)} />
     </div>
   );
