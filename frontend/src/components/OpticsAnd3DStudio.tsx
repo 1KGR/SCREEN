@@ -4,7 +4,10 @@ import { api } from "../lib/api";
 import { computeDofClient, SENSOR_PRESETS } from "../lib/optics";
 import type { CameraConfig, LightingConfig, SceneItem, ShotCard, StageObject } from "../lib/types";
 import { DofOpticalBench } from "./DofOpticalBench";
-import { CinemaOpticLightingStudio } from "./CinemaOpticLightingStudio";
+
+const RealOpticLightingStage = lazy(() =>
+  import("./RealOpticLightingStage").then((m) => ({ default: m.RealOpticLightingStage })),
+);
 
 const Playground3D = lazy(() => import("./Playground3D"));
 const OpticStage3D = lazy(() => import("./OpticStage3D"));
@@ -315,16 +318,24 @@ export function OpticsAnd3DStudio({
         </Suspense>
       ) : (
         <>
-          <CinemaOpticLightingStudio
-            camera={camera}
-            disabled={disabled}
-            onChange={(patch) => setCamera((prev) => ({ ...prev, ...patch }))}
-            onLightsChange={(patch) => setLights((prev) => ({ ...prev, ...patch }))}
-            onSaveToShotCard={(summary) => {
-              setStatusMsg(`Copied & synced: ${summary}`);
-              void handleSaveAsShot();
-            }}
-          />
+          <Suspense
+            fallback={
+              <div className="rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] p-10 text-center text-xs text-[#A1A1AA]">
+                Loading Real 3D Optical &amp; Lighting Viewfinder...
+              </div>
+            }
+          >
+            <RealOpticLightingStage
+              camera={camera}
+              disabled={disabled}
+              onChange={(patch) => setCamera((prev) => ({ ...prev, ...patch }))}
+              onLightsChange={(patch) => setLights((prev) => ({ ...prev, ...patch }))}
+              onSaveToShotCard={(summary) => {
+                setStatusMsg(`Copied & synced: ${summary}`);
+                void handleSaveAsShot();
+              }}
+            />
+          </Suspense>
 
           <details className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
