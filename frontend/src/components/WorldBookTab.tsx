@@ -60,13 +60,13 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
   };
 
   return (
-    <div className="space-y-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-6 text-[#F2EFE9]">
+    <div className="space-y-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-6 text-[#F5F5F7]">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#38B2AC]">
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D4D4D8]">
             WorldBook · Bible &amp; Continuity
           </p>
-          <h2 className="mt-1 text-lg font-semibold text-[#F2EFE9]">
+          <h2 className="mt-1 text-lg font-semibold text-[#F5F5F7]">
             Verified Cast ({characters.length}) &amp; Scene Continuity
           </h2>
         </div>
@@ -77,7 +77,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
             onClick={() => setView("characters")}
             className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 ${
               view === "characters"
-                ? "bg-[#E5A93B] font-semibold text-[#06080B]"
+                ? "bg-[#FDB833] font-semibold text-[#0A0A0A]"
                 : "text-[#8E98A8]"
             }`}
           >
@@ -88,7 +88,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
             onClick={() => setView("timeline")}
             className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 ${
               view === "timeline"
-                ? "bg-[#E5A93B] font-semibold text-[#06080B]"
+                ? "bg-[#FDB833] font-semibold text-[#0A0A0A]"
                 : "text-[#8E98A8]"
             }`}
           >
@@ -99,7 +99,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
             onClick={() => setView("continuity")}
             className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 ${
               view === "continuity"
-                ? "bg-[#E5A93B] font-semibold text-[#06080B]"
+                ? "bg-[#FDB833] font-semibold text-[#0A0A0A]"
                 : "text-[#8E98A8]"
             }`}
           >
@@ -111,7 +111,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
       {view === "timeline" ? (
         <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#38B2AC]">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#D4D4D8]">
               Top Cast Scene Presence Timeline
             </span>
             <span className="font-mono text-[10px] text-[#8E98A8]">
@@ -123,7 +123,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
             return (
               <div key={c.id} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#F2EFE9]">{c.name}</span>
+                  <span className="font-semibold text-[#F5F5F7]">{c.name}</span>
                   <span className="font-mono text-[10px] text-[#8E98A8]">
                     {c.scenesAppeared.length} sc · {c.dialogueCount} lines
                   </span>
@@ -138,7 +138,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
                         key={scNo}
                         title={`SC ${scNo}`}
                         style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                        className="absolute top-0 bottom-0 rounded-sm bg-[#E5A93B]"
+                        className="absolute top-0 bottom-0 rounded-sm bg-[#FDB833]"
                       />
                     );
                   })}
@@ -166,7 +166,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
               >
                 <div className="flex items-start justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
                   <div>
-                    <h3 className="font-mono text-base font-bold text-[#E5A93B]">{c.name}</h3>
+                    <h3 className="font-mono text-base font-bold text-[#FDB833]">{c.name}</h3>
                     <div className="mt-0.5 font-mono text-[11px] text-[#8E98A8]">
                       {c.dialogueCount} lines · Scenes: {c.scenesAppeared.map((s) => `SC ${s}`).join(", ")}
                     </div>
@@ -174,7 +174,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
                   <select
                     value={c.role}
                     onChange={(e) => updateField(c.id, "role", e.target.value)}
-                    className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[#38B2AC]"
+                    className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[#D4D4D8]"
                   >
                     {(["Protagonist", "Antagonist", "Supporting", "Ensemble"] as const).map((r) => (
                       <option key={r} value={r}>
@@ -193,19 +193,19 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
                     value={c.objective}
                     onChange={(e) => updateField(c.id, "objective", e.target.value)}
                     placeholder="Core Objective (What do they desperately want?)"
-                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#FDB833]"
                   />
                   <input
                     value={c.flawOrSecret}
                     onChange={(e) => updateField(c.id, "flawOrSecret", e.target.value)}
                     placeholder="Flaw / Hidden Secret (What holds them back?)"
-                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#FDB833]"
                   />
                   <input
                     value={c.castingNote}
                     onChange={(e) => updateField(c.id, "castingNote", e.target.value)}
                     placeholder="Casting / Look / Voice Reference"
-                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#FDB833]"
                   />
                 </div>
               </div>
@@ -231,19 +231,19 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E2530]/60">
+              <tbody className="divide-y divide-[#2C2C2E]/60">
                 {continuity.rows.map((row) => (
                   <tr key={`${row.category}-${row.item}`}>
-                    <td className="px-4 py-2.5 font-medium capitalize text-[#F2EFE9]">
+                    <td className="px-4 py-2.5 font-medium capitalize text-[#F5F5F7]">
                       {row.item}
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-[10px] text-[#38B2AC]">
+                    <td className="px-4 py-2.5 font-mono text-[10px] text-[#D4D4D8]">
                       {row.category}
                     </td>
                     {continuity.allScenes.map((sc) => (
                       <td key={sc} className="px-3 py-2.5 text-center">
                         {row.scenes.includes(sc) ? (
-                          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#E5A93B]" />
+                          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#FDB833]" />
                         ) : (
                           <span className="text-[#2A3240]">·</span>
                         )}

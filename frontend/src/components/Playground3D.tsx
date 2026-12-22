@@ -395,16 +395,28 @@ export default function Playground3D({
                 />
               </Canvas>
 
-              {/* Cinema Aspect Frame Lines */}
-              {(viewfinder || compareSplit) && aspectMaskHeight !== "0%" && (
+              {/* Cinema Aspect Frame Lines & OpticLab-Matched Viewfinder HUD */}
+              {(viewfinder || compareSplit) && (
                 <>
-                  <div className="pointer-events-none absolute inset-x-0 top-0 bg-black/75" style={{ height: aspectMaskHeight }} />
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/75" style={{ height: aspectMaskHeight }} />
+                  {aspectMaskHeight !== "0%" && (
+                    <>
+                      <div className="pointer-events-none absolute inset-x-0 top-0 bg-black/85" style={{ height: aspectMaskHeight }} />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/85" style={{ height: aspectMaskHeight }} />
+                    </>
+                  )}
+                  <div
+                    className="pointer-events-none absolute inset-x-0 grid grid-cols-3 grid-rows-3 border-y border-[#FDB833]/35"
+                    style={{ top: aspectMaskHeight, bottom: aspectMaskHeight }}
+                  >
+                    {Array.from({ length: 9 }).map((_, gridIdx) => (
+                      <div key={gridIdx} className="border border-white/10" />
+                    ))}
+                  </div>
                 </>
               )}
 
-              <div className="pointer-events-none absolute left-3 top-2 rounded bg-black/70 px-2.5 py-1 text-[var(--text-xs)] font-semibold text-white">
-                {focalVal}mm · f/{camera.aperture_f} · FOV {focalDof.fov_horizontal_deg}° · Sharp {focalDof.near_limit_m}m–{focalDof.far_limit_m ?? "∞"}m
+              <div className="pointer-events-none absolute left-3 top-2 rounded border border-[#2C2C2E] bg-[#0A0A0A]/80 px-2.5 py-1 font-mono text-[10px] font-medium text-[#F5F5F7]">
+                <span className="text-[#FDB833]">{focalVal}mm</span> · f/{camera.aperture_f} · {camera.aspect} · FOV {focalDof.fov_horizontal_deg}° · Sharp {focalDof.near_limit_m}m–{focalDof.far_limit_m ?? "∞"}m
               </div>
             </div>
           );

@@ -46,6 +46,24 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
   const [activeRail, setActiveRail] = useState<'A' | 'B' | 'C' | 'ALL'>('ALL');
   const [tab, setTab] = useState<'editor' | 'pro' | 'verdict' | 'vaultbind'>('editor');
 
+  // Keep SlateMarks synced when switching active projects
+  React.useEffect(() => {
+    const nextText =
+      initialScriptText?.trim() ||
+      'INT. KOVIL COURTYARD - NIGHT\n\nRain pools around brass lamps. Dharun waits with an unopened letter.';
+    const nextTitle = initialTitle?.trim() || 'UNTITLED SCRIPT';
+    const nextAuthor = initialAuthor?.trim() || 'Director';
+    setRawInput(nextText);
+    setTitle(nextTitle);
+    setProject(
+      compileFirstTakeFromRaw(nextText, {
+        title: nextTitle,
+        writer: nextAuthor,
+        director: nextAuthor,
+      })
+    );
+  }, [initialScriptText, initialTitle, initialAuthor]);
+
   const memory = useMemo(() => loadWriterMemory(), [project]);
   const verdict = useMemo(() => runCelluloidVerdict(project.blocks, memory), [project.blocks, memory]);
 
@@ -85,15 +103,15 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
   return (
     <div
       style={{ fontFamily: '"IBM Plex Sans", system-ui, sans-serif' }}
-      className="min-h-screen bg-[#06080B] text-[#F2EFE9] p-5 space-y-4"
+      className="min-h-screen bg-[#0A0A0A] text-[#F5F5F7] p-5 space-y-4"
     >
       {/* Editorial Header + Unique Display Font */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2C2E] pb-4">
         <div>
-          <h1 className="font-cinema text-2xl tracking-tight text-[#E5A93B]">
+          <h1 className="font-cinema text-2xl tracking-tight text-[#FDB833]">
             Dr.Screenplay · SlateMarks Studio
           </h1>
-          <p className="text-xs text-[#38B2AC]">{firstTimeHint}</p>
+          <p className="text-xs text-[#D4D4D8]">{firstTimeHint}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {(['editor', 'pro', 'verdict', 'vaultbind'] as const).map((t) => (
@@ -101,7 +119,7 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
               key={t}
               onClick={() => setTab(t)}
               className={`px-3 py-1.5 rounded-lg text-xs border ${
-                tab === t ? 'border-[#E5A93B] bg-[#E5A93B]/15 text-[#E5A93B]' : 'border-[#1E2530] bg-[#0C0F14]'
+                tab === t ? 'border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]' : 'border-[#2C2C2E] bg-[#161618]'
               }`}
             >
               {t === 'editor'
@@ -118,18 +136,18 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
 
       {tab === 'editor' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-5 space-y-2 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-4">
+          <div className="lg:col-span-5 space-y-2 rounded-xl border border-[#2C2C2E] bg-[#161618] p-4">
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-lg border border-[#1E2530] bg-[#06080B] px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-sm"
               placeholder="Project Title"
             />
             <textarea
               value={rawInput}
               onChange={(e) => setRawInput(e.target.value)}
               rows={10}
-              className="w-full rounded-lg border border-[#1E2530] bg-[#06080B] p-3 text-xs font-mono"
+              className="w-full rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] p-3 text-xs font-mono"
             />
             <button
               onClick={() => setProject(compileFirstTakeFromRaw(rawInput, { title, writer: defaultAuthor, director: defaultAuthor }))}
@@ -139,7 +157,7 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
             </button>
           </div>
 
-          <div className="lg:col-span-7 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-4 space-y-3">
+          <div className="lg:col-span-7 rounded-xl border border-[#2C2C2E] bg-[#161618] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs uppercase tracking-wider text-[#8E98A8]">CoverageRails</span>
               <div className="flex gap-1">
@@ -148,7 +166,7 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
                     key={r}
                     onClick={() => setActiveRail(r)}
                     className={`px-2 py-0.5 rounded text-[11px] border ${
-                      activeRail === r ? 'border-[#38B2AC] text-[#38B2AC]' : 'border-[#1E2530]'
+                      activeRail === r ? 'border-[#D4D4D8] text-[#D4D4D8]' : 'border-[#2C2C2E]'
                     }`}
                   >
                     {r}
@@ -160,9 +178,9 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
               {project.blocks
                 .filter((b) => activeRail === 'ALL' || b.liningRail === activeRail)
                 .map((b) => (
-                  <div key={b.id} className="flex gap-2 border-l-2 border-[#E5A93B]/60 pl-3 py-1">
-                    <span className="text-[10px] text-[#38B2AC]">{b.liningRail ?? '·'}</span>
-                    <span className={b.kind === 'slugline' ? 'font-bold text-[#E5A93B]' : ''}>{b.text}</span>
+                  <div key={b.id} className="flex gap-2 border-l-2 border-[#FDB833]/60 pl-3 py-1">
+                    <span className="text-[10px] text-[#D4D4D8]">{b.liningRail ?? '·'}</span>
+                    <span className={b.kind === 'slugline' ? 'font-bold text-[#FDB833]' : ''}>{b.text}</span>
                   </div>
                 ))}
             </div>
@@ -171,18 +189,18 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
       )}
 
       {tab === 'verdict' && (
-        <div className="rounded-xl border border-[#1E2530] bg-[#0C0F14] p-5 space-y-4">
+        <div className="rounded-xl border border-[#2C2C2E] bg-[#161618] p-5 space-y-4">
           <div className="flex flex-wrap gap-4 text-sm">
-            <div>Craft: <strong className="text-[#E5A93B]">{verdict.craftScore}</strong></div>
-            <div>Market: <strong className="text-[#38B2AC]">{verdict.marketScore}</strong></div>
+            <div>Craft: <strong className="text-[#FDB833]">{verdict.craftScore}</strong></div>
+            <div>Market: <strong className="text-[#D4D4D8]">{verdict.marketScore}</strong></div>
             <div>Tier: <strong>{verdict.band}</strong></div>
           </div>
           <p className="text-xs text-[#8E98A8]">{verdict.personalizedCoachingNote}</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {verdict.sceneAudits.map((a) => (
-              <div key={a.sceneRef} className="rounded-lg border border-[#1E2530] bg-[#06080B] p-3 text-xs space-y-1">
-                <div className="font-semibold text-[#E5A93B]">SC {a.sceneRef} · {a.tensionScore}/100</div>
-                <div className="text-[#38B2AC]">{a.momentum}</div>
+              <div key={a.sceneRef} className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] p-3 text-xs space-y-1">
+                <div className="font-semibold text-[#FDB833]">SC {a.sceneRef} · {a.tensionScore}/100</div>
+                <div className="text-[#D4D4D8]">{a.momentum}</div>
                 <p className="text-[#8E98A8]">{a.diagnosis}</p>
               </div>
             ))}
@@ -191,14 +209,14 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
       )}
 
       {tab === 'vaultbind' && (
-        <div className="rounded-xl border border-[#1E2530] bg-[#0C0F14] p-5 space-y-4 max-w-xl">
+        <div className="rounded-xl border border-[#2C2C2E] bg-[#161618] p-5 space-y-4 max-w-xl">
           <div className="text-xs text-[#8E98A8]">
             Order: 1. Title & Director → 2. Logline & Synopsis → 3. Character Sketches → 4. One-Line Order → 5. Treatment → 6. Screenplay
           </div>
           <select
             value={stock}
             onChange={(e) => setStock(e.target.value as VaultPaperStock)}
-            className="w-full rounded-lg border border-[#1E2530] bg-[#06080B] px-3 py-2 text-xs"
+            className="w-full rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-xs"
           >
             {(Object.keys(VAULT_STOCK_PALETTE) as VaultPaperStock[]).map((k) => (
               <option key={k} value={k}>
@@ -214,7 +232,7 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
             <button
               type="button"
               onClick={openVaultBindPreview}
-              className="rounded-lg bg-[#E5A93B] px-4 py-2 text-xs font-semibold text-[#06080B]"
+              className="rounded-lg bg-[#FDB833] px-4 py-2 text-xs font-semibold text-[#0A0A0A]"
             >
               Open 6-Part VaultBind Print/PDF Preview
             </button>
@@ -253,7 +271,7 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
                   w.document.close();
                 }
               }}
-              className="rounded-lg border border-[#E5A93B]/60 bg-[#E5A93B]/15 px-4 py-2 text-xs font-semibold text-[#E5A93B]"
+              className="rounded-lg border border-[#FDB833]/60 bg-[#FDB833]/15 px-4 py-2 text-xs font-semibold text-[#FDB833]"
             >
               WGA Letter Print (Nolan Red / Watermark)
             </button>
@@ -271,7 +289,7 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
                   exportToFountain(draftBlocks, { title: project.title, author: project.writer })
                 );
               }}
-              className="rounded-lg border border-[#38B2AC]/60 bg-[#38B2AC]/10 px-4 py-2 text-xs font-semibold text-[#38B2AC]"
+              className="rounded-lg border border-[#D4D4D8]/60 bg-[#D4D4D8]/10 px-4 py-2 text-xs font-semibold text-[#D4D4D8]"
             >
               Export .fountain
             </button>
@@ -290,7 +308,7 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
                   'application/xml'
                 );
               }}
-              className="rounded-lg border border-[#E5A93B]/50 bg-[#0C0F14] px-4 py-2 text-xs font-semibold text-[#E5A93B]"
+              className="rounded-lg border border-[#FDB833]/50 bg-[#161618] px-4 py-2 text-xs font-semibold text-[#FDB833]"
             >
               Export .fdx
             </button>
@@ -311,7 +329,7 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
                   history: createHistory(draftBlocks),
                 });
               }}
-              className="rounded-lg border border-[#1E2530] bg-[#0C0F14] px-4 py-2 text-xs font-semibold text-[#F2EFE9]"
+              className="rounded-lg border border-[#2C2C2E] bg-[#161618] px-4 py-2 text-xs font-semibold text-[#F5F5F7]"
             >
               Backup .drsp.json
             </button>

@@ -10,9 +10,9 @@ import {
 import { pushMonitorState } from "../studio/liveMonitorSync";
 
 const CAT_COLORS: Record<CrewCategory, string> = {
-  PROP: "#E5A93B",
+  PROP: "#FDB833",
   WARDROBE: "#A78BFA",
-  SFX: "#38B2AC",
+  SFX: "#D4D4D8",
   VEHICLE: "#60A5FA",
   STUNT: "#E05A4F",
 };
@@ -52,7 +52,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
   const [directorNotes, setDirectorNotes] = useState(
     "35mm low angle on Dharun. Backlight the rain with tungsten rim."
   );
-  const [penColor, setPenColor] = useState("#E5A93B");
+  const [penColor, setPenColor] = useState("#FDB833");
   const [monitorCopied, setMonitorCopied] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -142,9 +142,9 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
   let activeChar = "";
 
   return (
-    <div className="space-y-4 bg-[#06080B] p-4 text-[#F2EFE9]">
+    <div className="space-y-4 bg-[#0A0A0A] p-4 text-[#F5F5F7]">
       {/* Top Bar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] pb-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2C2E] pb-3">
         <div className="flex flex-wrap items-center gap-2">
           {(["edit", "slatemarks", "pdf"] as const).map((m) => (
             <button
@@ -153,14 +153,14 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
               onClick={() => setMode(m)}
               className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
                 mode === m
-                  ? "border-[#E5A93B] bg-[#E5A93B]/15 text-[#E5A93B]"
-                  : "border-[#1E2530] bg-[#0C0F14] text-[#8E98A8]"
+                  ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
+                  : "border-[#2C2C2E] bg-[#161618] text-[#8E98A8]"
               }`}
             >
               {m === "edit" ? "Live Edit" : m === "slatemarks" ? "SlateMarks Freeze" : "PDF Markup"}
             </button>
           ))}
-          <span className="ml-2 rounded border border-[#1E2530] bg-[#0C0F14] px-2.5 py-1 font-mono text-[11px] text-[#38B2AC]">
+          <span className="ml-2 rounded border border-[#2C2C2E] bg-[#161618] px-2.5 py-1 font-mono text-[11px] text-[#D4D4D8]">
             {eighths.formatted} · ~{eighths.estimatedShootMins}m shoot
           </span>
         </div>
@@ -169,7 +169,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
           <button
             type="button"
             onClick={handleAutoScan}
-            className="rounded-md border border-[#38B2AC]/50 bg-[#38B2AC]/10 px-3 py-1.5 text-xs font-medium text-[#38B2AC]"
+            className="rounded-md border border-[#D4D4D8]/50 bg-[#D4D4D8]/10 px-3 py-1.5 text-xs font-medium text-[#D4D4D8]"
           >
             Auto-Scan Crew
           </button>
@@ -177,7 +177,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
           <select
             value={actorFilter}
             onChange={(e) => setActorFilter(e.target.value)}
-            className="rounded-md border border-[#1E2530] bg-[#0C0F14] px-2.5 py-1.5 text-xs text-[#F2EFE9]"
+            className="rounded-md border border-[#2C2C2E] bg-[#161618] px-2.5 py-1.5 text-xs text-[#F5F5F7]"
           >
             <option value="">Actor Sides: All</option>
             {characters.map((c) => (
@@ -196,7 +196,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
               setMonitorCopied(true);
               window.setTimeout(() => setMonitorCopied(false), 2000);
             }}
-            className="rounded-md border border-[#E5A93B]/50 bg-[#0C0F14] px-3 py-1.5 text-xs font-medium text-[#E5A93B] hover:bg-[#E5A93B]/15"
+            className="rounded-md border border-[#FDB833]/50 bg-[#161618] px-3 py-1.5 text-xs font-medium text-[#FDB833] hover:bg-[#FDB833]/15"
           >
             {monitorCopied ? "✓ Link Copied" : "Phone Monitor Link"}
           </button>
@@ -204,7 +204,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
           <button
             type="button"
             onClick={handleShareDirectionPack}
-            className="rounded-md bg-[#E5A93B] px-3.5 py-1.5 text-xs font-semibold text-[#06080B]"
+            className="rounded-md bg-[#FDB833] px-3.5 py-1.5 text-xs font-semibold text-[#0A0A0A]"
           >
             Export Direction Team / Phone Pack
           </button>
@@ -214,7 +214,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
       {/* Main Split: Left Script/PDF | Right Facing Page + Freehand Canvas */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left Pane */}
-        <section className="rounded-xl border border-[#1E2530] bg-[#0C0F14] p-5 lg:col-span-7">
+        <section className="rounded-xl border border-[#2C2C2E] bg-[#161618] p-5 lg:col-span-7">
           {mode === "pdf" ? (
             <div className="space-y-3">
               <input
@@ -230,10 +230,10 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
                 <iframe
                   src={pdfUrl}
                   title="Uploaded Script PDF"
-                  className="h-[520px] w-full rounded-lg border border-[#1E2530]"
+                  className="h-[520px] w-full rounded-lg border border-[#2C2C2E]"
                 />
               ) : (
-                <div className="flex h-[420px] items-center justify-center rounded-lg border border-dashed border-[#1E2530] text-xs text-[#667085]">
+                <div className="flex h-[420px] items-center justify-center rounded-lg border border-dashed border-[#2C2C2E] text-xs text-[#667085]">
                   Upload any .pdf script to view &amp; pair with Director Facing Page
                 </div>
               )}
@@ -251,7 +251,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
                     key={b.id}
                     className={`transition-opacity ${dimmed ? "opacity-30" : "opacity-100"} ${
                       b.kind === "slugline"
-                        ? "font-bold text-[#E5A93B]"
+                        ? "font-bold text-[#FDB833]"
                         : b.kind === "character"
                         ? "ml-[30%] font-bold"
                         : b.kind === "dialogue"
@@ -267,7 +267,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
                             prev.map((x) => (x.id === b.id ? { ...x, text: e.target.value } : x))
                           )
                         }
-                        className="w-full border-b border-transparent bg-transparent outline-none focus:border-[#E5A93B]/50"
+                        className="w-full border-b border-transparent bg-transparent outline-none focus:border-[#FDB833]/50"
                       />
                     ) : (
                       <span>{b.text}</span>
@@ -277,7 +277,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
               })}
 
               {annotations.length > 0 && (
-                <div className="mt-6 flex flex-wrap gap-1.5 border-t border-[#1E2530] pt-3">
+                <div className="mt-6 flex flex-wrap gap-1.5 border-t border-[#2C2C2E] pt-3">
                   {annotations.map((a) => (
                     <span
                       key={a.id}
@@ -294,13 +294,13 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
         </section>
 
         {/* Right Pane: Scriptation-Style Facing Page + Freehand Blocking Sketch */}
-        <aside className="space-y-3 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-4 lg:col-span-5">
+        <aside className="space-y-3 rounded-xl border border-[#2C2C2E] bg-[#161618] p-4 lg:col-span-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#E5A93B]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#FDB833]">
               Facing Page · Director Blocking
             </span>
             <div className="flex items-center gap-1.5">
-              {["#E5A93B", "#38B2AC", "#E05A4F", "#F2EFE9"].map((c) => (
+              {["#FDB833", "#D4D4D8", "#E05A4F", "#F5F5F7"].map((c) => (
                 <button
                   key={c}
                   type="button"
@@ -324,7 +324,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
             onChange={(e) => setDirectorNotes(e.target.value)}
             rows={4}
             placeholder="Lens notes, camera blocking, continuity reminders..."
-            className="w-full rounded-lg border border-[#1E2530] bg-[#06080B] p-2.5 text-xs text-[#F2EFE9] outline-none"
+            className="w-full rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] p-2.5 text-xs text-[#F5F5F7] outline-none"
           />
 
           <canvas
@@ -335,7 +335,7 @@ export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
             onPointerMove={moveDraw}
             onPointerUp={endDraw}
             onPointerLeave={endDraw}
-            className="w-full cursor-crosshair touch-none rounded-lg border border-[#1E2530] bg-[#080B0F]"
+            className="w-full cursor-crosshair touch-none rounded-lg border border-[#2C2C2E] bg-[#080B0F]"
           />
           <p className="text-[11px] text-[#667085]">
             Draw overhead camera blocking or shot frames directly. Exported automatically inside the Direction Team Phone Pack.

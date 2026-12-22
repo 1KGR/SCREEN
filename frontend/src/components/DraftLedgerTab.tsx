@@ -16,7 +16,7 @@ interface DraftLedgerTabProps {
 }
 
 const REVISION_COLORS: Array<{ color: RevisionColor; dot: string }> = [
-  { color: 'White', dot: '#F2EFE9' },
+  { color: 'White', dot: '#F5F5F7' },
   { color: 'Blue', dot: '#60A5FA' },
   { color: 'Pink', dot: '#F472B6' },
   { color: 'Yellow', dot: '#FACC15' },
@@ -67,14 +67,14 @@ export const DraftLedgerTab: React.FC<DraftLedgerTabProps> = ({
   );
 
   return (
-    <div className="min-h-screen bg-[#06080B] p-6 text-[#F2EFE9] space-y-5">
+    <div className="min-h-screen bg-[#0A0A0A] p-6 text-[#F5F5F7] space-y-5">
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1C222B] pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2C2E] pb-4">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#E5A93B]">
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#FDB833]">
             DraftLedger · Revisions &amp; Authorship Seal
           </p>
-          <h2 className="mt-1 text-lg font-semibold text-[#F2EFE9]">
+          <h2 className="mt-1 text-lg font-semibold text-[#F5F5F7]">
             {projectTitle} ({snapshots.length} Locked Drafts)
           </h2>
         </div>
@@ -84,7 +84,7 @@ export const DraftLedgerTab: React.FC<DraftLedgerTabProps> = ({
           <select
             value={selectedColor}
             onChange={(e) => setSelectedColor(e.target.value as RevisionColor)}
-            className="rounded-md border border-[#1C222B] bg-[#0C0F14] px-2.5 py-1.5 text-xs text-[#F2EFE9]"
+            className="rounded-md border border-[#2C2C2E] bg-[#161618] px-2.5 py-1.5 text-xs text-[#F5F5F7]"
           >
             {REVISION_COLORS.map((r) => (
               <option key={r.color} value={r.color}>
@@ -96,12 +96,12 @@ export const DraftLedgerTab: React.FC<DraftLedgerTabProps> = ({
             value={commitNote}
             onChange={(e) => setCommitNote(e.target.value)}
             placeholder="Revision note (e.g. Climax tightened)..."
-            className="w-56 rounded-md border border-[#1C222B] bg-[#0C0F14] px-3 py-1.5 text-xs outline-none focus:border-[#E5A93B]"
+            className="w-56 rounded-md border border-[#2C2C2E] bg-[#161618] px-3 py-1.5 text-xs outline-none focus:border-[#FDB833]"
           />
           <button
             type="button"
             onClick={() => void handleLockSnapshot()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#E5A93B] px-3.5 py-1.5 text-xs font-semibold text-[#06080B]"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#FDB833] px-3.5 py-1.5 text-xs font-semibold text-[#0A0A0A]"
           >
             <Lock className="h-3.5 w-3.5" /> Lock &amp; Seal Draft
           </button>
@@ -111,7 +111,7 @@ export const DraftLedgerTab: React.FC<DraftLedgerTabProps> = ({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left: Revision Timeline + Seal Verifier */}
         <aside className="lg:col-span-5 space-y-4">
-          <section className="rounded-xl border border-[#1C222B] bg-[#0C0F14] p-4 space-y-3">
+          <section className="rounded-xl border border-[#2C2C2E] bg-[#161618] p-4 space-y-3">
             <div className="text-xs font-semibold uppercase tracking-wider text-[#8E98A8]">
               Locked Draft History
             </div>
@@ -127,12 +127,12 @@ export const DraftLedgerTab: React.FC<DraftLedgerTabProps> = ({
                     onClick={() => setCompareId(snap.id)}
                     className={`cursor-pointer rounded-lg border p-3 text-xs transition ${
                       compareSnap?.id === snap.id
-                        ? 'border-[#E5A93B] bg-[#E5A93B]/10'
-                        : 'border-[#1C222B] bg-[#06080B]'
+                        ? 'border-[#FDB833] bg-[#FDB833]/10'
+                        : 'border-[#2C2C2E] bg-[#0A0A0A]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-[#E5A93B]">
+                      <span className="font-mono font-bold text-[#FDB833]">
                         {snap.versionLabel}
                       </span>
                       <button
@@ -141,7 +141,7 @@ export const DraftLedgerTab: React.FC<DraftLedgerTabProps> = ({
                           e.stopPropagation();
                           onRestoreSnapshot(snap.blocks);
                         }}
-                        className="inline-flex items-center gap-1 text-[11px] text-[#38B2AC] hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] text-[#D4D4D8] hover:underline"
                       >
                         <RotateCcw className="h-3 w-3" /> Restore
                       </button>
@@ -157,8 +157,8 @@ export const DraftLedgerTab: React.FC<DraftLedgerTabProps> = ({
           </section>
 
           {/* Verify Seal Box */}
-          <section className="rounded-xl border border-[#1C222B] bg-[#0C0F14] p-4 space-y-2.5 text-xs">
-            <div className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[#38B2AC]">
+          <section className="rounded-xl border border-[#2C2C2E] bg-[#161618] p-4 space-y-2.5 text-xs">
+            <div className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[#D4D4D8]">
               <ShieldCheck className="h-4 w-4" /> Verify Authorship Seal
             </div>
             <div className="flex gap-2">
@@ -169,18 +169,18 @@ export const DraftLedgerTab: React.FC<DraftLedgerTabProps> = ({
                   setVerifyStatus('idle');
                 }}
                 placeholder="Paste SHA-256 seal hash..."
-                className="flex-1 rounded border border-[#1C222B] bg-[#06080B] px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-[#38B2AC]"
+                className="flex-1 rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-[#D4D4D8]"
               />
               <button
                 type="button"
                 onClick={() => void handleVerifySeal()}
-                className="rounded border border-[#38B2AC]/60 bg-[#38B2AC]/10 px-3 py-1.5 text-xs font-medium text-[#38B2AC]"
+                className="rounded border border-[#D4D4D8]/60 bg-[#D4D4D8]/10 px-3 py-1.5 text-xs font-medium text-[#D4D4D8]"
               >
                 Verify
               </button>
             </div>
             {verifyStatus === 'match' && (
-              <p className="flex items-center gap-1.5 text-[#38B2AC]">
+              <p className="flex items-center gap-1.5 text-[#D4D4D8]">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Exact match — script is unaltered since sealing.
               </p>
             )}
@@ -193,17 +193,17 @@ export const DraftLedgerTab: React.FC<DraftLedgerTabProps> = ({
         </aside>
 
         {/* Right: Line-by-Line Revision Diff Viewer */}
-        <section className="lg:col-span-7 rounded-xl border border-[#1C222B] bg-[#0C0F14] p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-[#1C222B] pb-2.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[#F2EFE9]">
-              <GitCompare className="h-4 w-4 text-[#E5A93B]" />
+        <section className="lg:col-span-7 rounded-xl border border-[#2C2C2E] bg-[#161618] p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-[#2C2C2E] pb-2.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[#F5F5F7]">
+              <GitCompare className="h-4 w-4 text-[#FDB833]" />
               {compareSnap
                 ? `Diff: ${compareSnap.versionLabel} → Current Working Draft`
                 : 'Revision Diff Viewer'}
             </span>
             {diff && (
               <span className="font-mono text-[11px]">
-                <span className="text-[#38B2AC]">+{diff.addedCount} added</span>
+                <span className="text-[#D4D4D8]">+{diff.addedCount} added</span>
                 {' · '}
                 <span className="text-[#E05A4F]">-{diff.removedCount} removed</span>
               </span>
@@ -221,7 +221,7 @@ export const DraftLedgerTab: React.FC<DraftLedgerTabProps> = ({
                   key={idx}
                   className={`rounded px-3 py-1.5 ${
                     line.status === 'added'
-                      ? 'border-l-2 border-[#38B2AC] bg-[#38B2AC]/10 text-[#E2E8F0]'
+                      ? 'border-l-2 border-[#D4D4D8] bg-[#D4D4D8]/10 text-[#E2E8F0]'
                       : line.status === 'removed'
                       ? 'border-l-2 border-[#E05A4F] bg-[#E05A4F]/10 text-[#FCA5A5] line-through'
                       : 'text-[#8E98A8]'

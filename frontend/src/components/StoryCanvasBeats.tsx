@@ -12,8 +12,8 @@ interface StoryCanvasBeatsProps {
 }
 
 const ACT_META: Record<BeatActTag, { label: string; border: string; badge: string }> = {
-  ACT_1: { label: 'Act I · Setup', border: '#38B2AC', badge: 'text-[#38B2AC]' },
-  INTERVAL: { label: 'Midpoint / Interval', border: '#E5A93B', badge: 'text-[#E5A93B]' },
+  ACT_1: { label: 'Act I · Setup', border: '#D4D4D8', badge: 'text-[#D4D4D8]' },
+  INTERVAL: { label: 'Midpoint / Interval', border: '#FDB833', badge: 'text-[#FDB833]' },
   ACT_2: { label: 'Act II · Escalation', border: '#CBD5E1', badge: 'text-[#CBD5E1]' },
   CLIMAX: { label: 'Act III · Climax', border: '#D97757', badge: 'text-[#D97757]' },
 };
@@ -143,14 +143,14 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] p-6 text-[#F2EFE9] space-y-5">
+    <div className="min-h-screen bg-[var(--bg-canvas)] p-6 text-[#F5F5F7] space-y-5">
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <div>
-          <p className="font-hud text-[10px] uppercase tracking-[0.22em] text-[#38B2AC]">
+          <p className="font-hud text-[10px] uppercase tracking-[0.22em] text-[#D4D4D8]">
             StoryCanvas · Scene Index Board
           </p>
-          <h2 className="mt-1 text-lg font-semibold text-[#F2EFE9]">
+          <h2 className="mt-1 text-lg font-semibold text-[#F5F5F7]">
             Visual Beat Corkboard ({scenes.length} Scenes)
           </h2>
         </div>
@@ -158,7 +158,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
           <button
             type="button"
             onClick={() => setTemplatesOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#38B2AC]/50 bg-[#38B2AC]/10 px-3 py-1.5 text-xs font-semibold text-[#38B2AC] hover:bg-[#38B2AC]/20"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D4D8]/50 bg-[#D4D4D8]/10 px-3 py-1.5 text-xs font-semibold text-[#D4D4D8] hover:bg-[#D4D4D8]/20"
           >
             <Sparkles className="h-3.5 w-3.5" />
             {templatesOpen ? 'Hide Beat Templates' : 'Pick a Beat Sheet Template'}
@@ -176,11 +176,11 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
               key={tpl.id}
               type="button"
               onClick={() => applyTemplate(tpl.id)}
-              className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-left transition hover:border-[#E5A93B]"
+              className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-left transition hover:border-[#FDB833]"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#F2EFE9]">{tpl.name}</span>
-                <span className="font-hud text-[10px] text-[#E5A93B]">{tpl.beats.length} BEATS</span>
+                <span className="text-xs font-semibold text-[#F5F5F7]">{tpl.name}</span>
+                <span className="font-hud text-[10px] text-[#FDB833]">{tpl.beats.length} BEATS</span>
               </div>
               <p className="mt-1 text-[11px] text-[#8E98A8]">{tpl.desc}</p>
             </button>
@@ -197,17 +197,17 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
           value={newSlug}
           onChange={(e) => setNewSlug(e.target.value)}
           placeholder="Slugline (e.g. EXT. BUS STAND - NIGHT)"
-          className="w-64 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-hud text-xs outline-none focus:border-[#E5A93B]"
+          className="w-64 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-hud text-xs outline-none focus:border-[#FDB833]"
         />
         <input
           value={newBeat}
           onChange={(e) => setNewBeat(e.target.value)}
           placeholder="What happens in this beat?"
-          className="min-w-[220px] flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs outline-none focus:border-[#E5A93B]"
+          className="min-w-[220px] flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs outline-none focus:border-[#FDB833]"
         />
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#E5A93B] px-4 py-1.5 text-xs font-semibold text-[#06080B]"
+          className="inline-flex items-center gap-1.5 rounded-md bg-[#FDB833] px-4 py-1.5 text-xs font-semibold text-[#0A0A0A]"
         >
           <Plus className="h-3.5 w-3.5" /> Add Scene Card
         </button>
@@ -232,7 +232,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-hud text-xs font-bold text-[#E5A93B]">
+                    <span className="font-hud text-xs font-bold text-[#FDB833]">
                       SC {idx + 1}
                     </span>
                     <select
@@ -253,14 +253,14 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                     </select>
                   </div>
 
-                  <div className="font-hud text-xs font-semibold text-[#F2EFE9]">
+                  <div className="font-hud text-xs font-semibold text-[#F5F5F7]">
                     {sc.slugline}
                   </div>
                   <p className="text-xs leading-relaxed text-[#8E98A8]">{sc.previewLine}</p>
                 </div>
 
                 <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-2.5 text-[11px]">
-                  <span className="inline-flex items-center gap-1 font-hud text-[#38B2AC]">
+                  <span className="inline-flex items-center gap-1 font-hud text-[#D4D4D8]">
                     <Sparkles className="h-3 w-3" /> Tension {sc.tensionScore}
                   </span>
 
@@ -270,7 +270,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                       onClick={() => moveScene(idx, -1)}
                       disabled={idx === 0}
                       title="Move Earlier"
-                      className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-[#CBD5E1] disabled:opacity-30 hover:border-[#E5A93B]"
+                      className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-[#CBD5E1] disabled:opacity-30 hover:border-[#FDB833]"
                     >
                       <ArrowLeft className="h-3 w-3" />
                     </button>
@@ -279,7 +279,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                       onClick={() => moveScene(idx, 1)}
                       disabled={idx === scenes.length - 1}
                       title="Move Later"
-                      className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-[#CBD5E1] disabled:opacity-30 hover:border-[#E5A93B]"
+                      className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-[#CBD5E1] disabled:opacity-30 hover:border-[#FDB833]"
                     >
                       <ArrowRight className="h-3 w-3" />
                     </button>
@@ -287,7 +287,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                       <button
                         type="button"
                         onClick={() => onJumpToScene(sc.sceneNumber)}
-                        className="ml-1 rounded border border-[var(--border-hairline)] px-2 py-0.5 text-[10px] text-[#E5A93B] hover:border-[#E5A93B]"
+                        className="ml-1 rounded border border-[var(--border-hairline)] px-2 py-0.5 text-[10px] text-[#FDB833] hover:border-[#FDB833]"
                       >
                         Edit
                       </button>

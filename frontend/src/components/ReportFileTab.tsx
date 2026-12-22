@@ -99,14 +99,14 @@ export const ReportFileTab: React.FC<ReportFileTabProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#06080B] p-6 text-[#F2EFE9] space-y-5">
+    <div className="min-h-screen bg-[#0A0A0A] p-6 text-[#F5F5F7] space-y-5">
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1C222B] pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2C2E] pb-4">
         <div>
-          <p className="font-hud text-[10px] uppercase tracking-[0.22em] text-[#E5A93B]">
+          <p className="font-hud text-[10px] uppercase tracking-[0.22em] text-[#FDB833]">
             Report File · Executive Script Coverage
           </p>
-          <h2 className="mt-1 text-lg font-semibold text-[#F2EFE9]">
+          <h2 className="mt-1 text-lg font-semibold text-[#F5F5F7]">
             {title} — Producer Dossier
           </h2>
         </div>
@@ -114,16 +114,16 @@ export const ReportFileTab: React.FC<ReportFileTabProps> = ({
         <button
           type="button"
           onClick={handlePrintCoverage}
-          className="inline-flex items-center gap-2 rounded-md bg-[#E5A93B] px-4 py-2 text-xs font-semibold text-[#06080B] hover:brightness-110"
+          className="inline-flex items-center gap-2 rounded-md bg-[#FDB833] px-4 py-2 text-xs font-semibold text-[#0A0A0A] hover:brightness-110"
         >
           <Printer className="h-3.5 w-3.5" /> Print / Save Coverage PDF
         </button>
       </header>
 
       {/* Studio Grade Banner */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1C222B] bg-[#0C0F14] p-5">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2C2C2E] bg-[#161618] p-5">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 font-hud text-[11px] text-[#38B2AC]">
+          <div className="inline-flex items-center gap-1.5 font-hud text-[11px] text-[#D4D4D8]">
             <FileText className="h-3.5 w-3.5" /> COMPOSITE COVERAGE SCORE
           </div>
           <p className="max-w-2xl text-sm text-[#CBD5E1]">{critic.overallVerdict}</p>
@@ -131,15 +131,15 @@ export const ReportFileTab: React.FC<ReportFileTabProps> = ({
 
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <div className="font-hud text-3xl font-bold text-[#E5A93B]">{compositeScore}</div>
+            <div className="font-hud text-3xl font-bold text-[#FDB833]">{compositeScore}</div>
             <div className="font-hud text-[10px] text-[#8E98A8]">OUT OF 100</div>
           </div>
           <span
             className={`rounded-md border px-3.5 py-2 font-hud text-xs font-bold tracking-wider ${
               studioGrade === 'RECOMMEND'
-                ? 'border-[#38B2AC] bg-[#38B2AC]/15 text-[#38B2AC]'
+                ? 'border-[#D4D4D8] bg-[#D4D4D8]/15 text-[#D4D4D8]'
                 : studioGrade === 'CONSIDER'
-                ? 'border-[#E5A93B] bg-[#E5A93B]/15 text-[#E5A93B]'
+                ? 'border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]'
                 : 'border-[#E05A4F] bg-[#E05A4F]/15 text-[#E05A4F]'
             }`}
           >
@@ -156,17 +156,17 @@ export const ReportFileTab: React.FC<ReportFileTabProps> = ({
           { label: 'Est. Runtime', val: `~${pulse.totalMinutes} min` },
           { label: 'Verified Cast', val: `${characters.length} roles` },
         ].map((m) => (
-          <div key={m.label} className="rounded-xl border border-[#1C222B] bg-[#0C0F14] p-4">
+          <div key={m.label} className="rounded-xl border border-[#2C2C2E] bg-[#161618] p-4">
             <div className="text-[11px] uppercase tracking-wider text-[#8E98A8]">{m.label}</div>
-            <div className="mt-1 font-hud text-xl font-bold text-[#F2EFE9]">{m.val}</div>
+            <div className="mt-1 font-hud text-xl font-bold text-[#F5F5F7]">{m.val}</div>
           </div>
         ))}
       </div>
 
       {/* Strengths & Development Notes */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <section className="rounded-xl border border-[#1C222B] bg-[#0C0F14] p-5 space-y-2">
-          <h3 className="font-hud text-xs font-semibold uppercase tracking-wider text-[#38B2AC]">
+        <section className="rounded-xl border border-[#2C2C2E] bg-[#161618] p-5 space-y-2">
+          <h3 className="font-hud text-xs font-semibold uppercase tracking-wider text-[#D4D4D8]">
             What Works (Strengths)
           </h3>
           <ul className="list-disc pl-4 space-y-1.5 text-xs text-[#CBD5E1]">
@@ -176,7 +176,7 @@ export const ReportFileTab: React.FC<ReportFileTabProps> = ({
           </ul>
         </section>
 
-        <section className="rounded-xl border border-[#1C222B] bg-[#0C0F14] p-5 space-y-2">
+        <section className="rounded-xl border border-[#2C2C2E] bg-[#161618] p-5 space-y-2">
           <h3 className="font-hud text-xs font-semibold uppercase tracking-wider text-[#E05A4F]">
             Development Notes (Next Draft)
           </h3>
