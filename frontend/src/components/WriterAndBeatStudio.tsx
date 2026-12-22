@@ -1301,7 +1301,82 @@ export function WriterAndBeatStudio({
       {/* 1. LIVE SMART SCREENPLAY WRITER (Final Draft / Arc Studio / ScriptPad) */}
       {subTab === "writer" && (
         <div className="grid gap-4 lg:grid-cols-12">
-          <div className={`space-y-3 ${focusMode ? "lg:col-span-12" : splitScreenAi ? "lg:col-span-7" : "lg:col-span-9"}`}>
+          {/* ScriptPad-Style Left Scene & Character Navigator */}
+          {!focusMode && (
+            <aside className="hidden lg:block lg:col-span-3">
+              <div className="sticky top-4 max-h-[82vh] space-y-4 overflow-y-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3.5 text-xs">
+                {/* Scenes Navigator */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      SCENES ({scenes.length})
+                    </span>
+                    <button
+                      type="button"
+                      disabled={onSetLock}
+                      title="Insert New Scene"
+                      onClick={() => insertAtCursor("\nINT. NEW SCENE - NIGHT\n\n")}
+                      className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-[var(--text-secondary)] hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)] disabled:opacity-40"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
+                  {scenes.length === 0 ? (
+                    <p className="text-[11px] italic leading-relaxed text-[var(--text-muted)]">
+                      Start typing a scene heading like <span className="font-script text-[var(--text-secondary)]">INT. ROOM - DAY</span>.
+                    </p>
+                  ) : (
+                    <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
+                      {scenes.map((sc, idx) => (
+                        <button
+                          key={sc.id}
+                          type="button"
+                          onClick={() => setActiveFilmSceneIdx(idx)}
+                          className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition ${
+                            activeFilmSceneIdx === idx
+                              ? "bg-[var(--accent-gold)]/15 font-semibold text-[var(--accent-gold)]"
+                              : "text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
+                          }`}
+                        >
+                          <span className="font-mono text-[10px] opacity-70">{sc.scene_number}</span>
+                          <span className="truncate font-script">{sc.heading}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Auto-Populated Characters */}
+                <div className="space-y-2 border-t border-[var(--border-hairline)] pt-3">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    CHARACTERS ({characters.length})
+                  </span>
+                  {characters.length === 0 ? (
+                    <p className="text-[11px] italic leading-relaxed text-[var(--text-muted)]">
+                      Characters auto-populate as you write dialogue.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {characters.slice(0, 24).map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          disabled={onSetLock}
+                          onClick={() => insertAtCursor(`\n${c.name.toUpperCase()}\n`)}
+                          title="Click to insert character cue"
+                          className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-teal)] hover:text-[var(--accent-teal)] disabled:opacity-40"
+                        >
+                          {c.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </aside>
+          )}
+
+          <div className={`space-y-3 ${focusMode ? "lg:col-span-12" : splitScreenAi ? "lg:col-span-5" : "lg:col-span-6"}`}>
             {/* Top Compact Utility Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1837,10 +1912,44 @@ export function WriterAndBeatStudio({
                 </div>
               );
             })()}
+
+            {/* ScriptPad-Style Bottom Status Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3.5 py-2 text-[11px] text-[var(--text-muted)]">
+              <div className="flex items-center gap-2">
+                <span className={scriptText === version.raw_text ? "text-[#38B2AC] font-medium" : "text-[var(--accent-gold)] font-medium"}>
+                  {scriptText === version.raw_text ? "✓ Saved" : "● Unsaved edits"}
+                </span>
+                <span className="hidden sm:inline text-[var(--border-strong)]">|</span>
+                <span className="hidden sm:inline font-mono text-[10px]">Ctrl+S to save</span>
+              </div>
+              <div className="flex items-center gap-3 font-mono text-[11px]">
+                <span>{metrics.estPages} pg · ~{metrics.runtimeMin} min</span>
+                <span>{metrics.words} words</span>
+                <div className="flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setZoomPct((z) => Math.max(75, z - 10))}
+                    className="px-1 hover:text-[var(--text-primary)]"
+                    aria-label="Zoom out"
+                  >
+                    -
+                  </button>
+                  <span className="w-9 text-center text-[var(--text-primary)]">{zoomPct}%</span>
+                  <button
+                    type="button"
+                    onClick={() => setZoomPct((z) => Math.min(140, z + 10))}
+                    className="px-1 hover:text-[var(--text-primary)]"
+                    aria-label="Zoom in"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
           {!focusMode && (
-          <aside className={`space-y-4 ${splitScreenAi ? "lg:col-span-5" : "lg:col-span-3"}`}>
+          <aside className={`space-y-4 ${splitScreenAi ? "lg:col-span-4" : "lg:col-span-3"}`}>
             {/* Right AI Tab Switcher: AI Director (Chat & Execute) | Quick Tools */}
             <div className="flex gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs">
               <button
