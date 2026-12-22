@@ -89,12 +89,12 @@ function StageScene({
 }) {
   const { invalidate } = useThree();
   const keyColor = kelvinToHex(lights.kelvin);
-  const rimColor = lights.preset === "neon" ? "#38bdf8" : "#e2e8f0";
+  const rimColor = lights.preset === "neon" ? "#FDB833" : "#D4D4D8";
   const objRefs = useRef<Record<string, THREE.Group | null>>({});
 
   return (
     <>
-      <color attach="background" args={[lights.preset === "noir" ? "#05070b" : "#0b111e"]} />
+      <color attach="background" args={[lights.preset === "noir" ? "#050506" : "#0A0A0A"]} />
       <ambientLight intensity={lights.fillIntensity * 0.45} />
       <directionalLight
         position={[4, 6, 3]}
@@ -104,7 +104,7 @@ function StageScene({
       />
       <directionalLight position={[-4, 3, -3]} intensity={lights.rimIntensity} color={rimColor} />
 
-      <Grid args={[18, 18]} cellSize={1} sectionSize={3} fadeDistance={22} cellColor="#1e293b" sectionColor="#334155" />
+      <Grid args={[18, 18]} cellSize={1} sectionSize={3} fadeDistance={22} cellColor="#1F1F23" sectionColor="#2C2C2E" />
 
       <ViewfinderSync active={viewfinder} cameraConfig={cameraConfig} overrideFocalMm={overrideFocalMm} />
 
@@ -131,20 +131,20 @@ function StageScene({
             <group position={[cameraConfig.position[0], cameraConfig.height_m, camZ]}>
               <mesh>
                 <boxGeometry args={[0.35, 0.24, 0.45]} />
-                <meshStandardMaterial color="#f59e0b" />
+                <meshStandardMaterial color="#FDB833" />
               </mesh>
               <mesh position={[0, 0, -0.3]} rotation={[Math.PI / 2, 0, 0]}>
                 <cylinderGeometry args={[0.09, 0.11, 0.22, 16]} />
-                <meshStandardMaterial color="#cbd5e1" />
+                <meshStandardMaterial color="#D4D4D8" />
               </mesh>
             </group>
             <mesh position={[cameraConfig.position[0], 0.02, bandCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
               <planeGeometry args={[6, bandDepth]} />
-              <meshBasicMaterial color="#34d399" transparent opacity={0.22} side={THREE.DoubleSide} />
+              <meshBasicMaterial color="#FDB833" transparent opacity={0.16} side={THREE.DoubleSide} />
             </mesh>
             <mesh position={[cameraConfig.position[0], 0.03, focusPlaneZ]} rotation={[-Math.PI / 2, 0, 0]}>
               <planeGeometry args={[6.2, 0.08]} />
-              <meshBasicMaterial color="#fbbf24" side={THREE.DoubleSide} />
+              <meshBasicMaterial color="#FDB833" side={THREE.DoubleSide} />
             </mesh>
           </>
         );

@@ -58,7 +58,7 @@ const ActorDummy: React.FC<{
     </mesh>
     <mesh position={[0, 1.65, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
       <coneGeometry args={[0.05, 0.12, 8]} />
-      <meshStandardMaterial color="#E5A93B" />
+      <meshStandardMaterial color="#FDB833" />
     </mesh>
   </group>
 );
@@ -118,25 +118,25 @@ export const OpticStage3D: React.FC<OpticStage3DProps> = ({
     aspect === "2.39:1" ? "14%" : aspect === "1.85:1" ? "4%" : "0%";
 
   return (
-    <div className="space-y-5 rounded-2xl border border-[#1E2530] bg-[#06080B] p-5 text-[#F2EFE9]">
+    <div className="space-y-5 rounded-2xl border border-[#2C2C2E] bg-[#0A0A0A] p-5 text-[#F5F5F7]">
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2C2E] pb-4">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#38B2AC]">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#D4D4D8]">
             OpticStage 3D · SC {sceneNumber}
           </p>
-          <h2 className="text-base font-semibold text-[#F2EFE9]">{sceneSlugline}</h2>
+          <h2 className="text-base font-semibold text-[#F5F5F7]">{sceneSlugline}</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-md border border-[#1E2530] bg-[#0C0F14] p-0.5 text-xs">
+          <div className="flex rounded-md border border-[#2C2C2E] bg-[#161618] p-0.5 text-xs">
             {([24, 35, 50, 85] as FocalLengthMm[]).map((mm) => (
               <button
                 key={mm}
                 type="button"
                 onClick={() => setFocalMm(mm)}
                 className={`rounded px-2.5 py-1 font-mono ${
-                  focalMm === mm ? "bg-[#E5A93B] font-semibold text-[#06080B]" : "text-[#8E98A8]"
+                  focalMm === mm ? "bg-[#FDB833] font-semibold text-[#0A0A0A]" : "text-[#A1A1AA]"
                 }`}
               >
                 {mm}mm
@@ -144,14 +144,14 @@ export const OpticStage3D: React.FC<OpticStage3DProps> = ({
             ))}
           </div>
 
-          <div className="flex rounded-md border border-[#1E2530] bg-[#0C0F14] p-0.5 text-xs">
+          <div className="flex rounded-md border border-[#2C2C2E] bg-[#161618] p-0.5 text-xs">
             {(["16:9", "1.85:1", "2.39:1"] as AspectMask[]).map((ar) => (
               <button
                 key={ar}
                 type="button"
                 onClick={() => setAspect(ar)}
                 className={`rounded px-2 py-1 font-mono ${
-                  aspect === ar ? "bg-[#38B2AC]/20 text-[#38B2AC]" : "text-[#8E98A8]"
+                  aspect === ar ? "bg-[#FDB833]/20 text-[#FDB833]" : "text-[#A1A1AA]"
                 }`}
               >
                 {ar}
@@ -195,18 +195,18 @@ export const OpticStage3D: React.FC<OpticStage3DProps> = ({
                 color="#FFE8C2"
                 castShadow
               />
-              <directionalLight position={[-4, 2.5, -3]} intensity={1.1} color="#38B2AC" />
+              <directionalLight position={[-4, 2.5, -3]} intensity={1.1} color="#D4D4D8" />
 
               <Grid
                 args={[16, 16]}
                 cellSize={1}
-                cellColor="#1E2530"
-                sectionColor="#334155"
+                cellColor="#1F1F23"
+                sectionColor="#2C2C2E"
                 fadeDistance={16}
               />
 
-              <ActorDummy position={[actorAX, 0, actorAZ]} color="#E5A93B" label="A" />
-              <ActorDummy position={[actorBX, 0, actorBZ]} color="#38B2AC" label="B" />
+              <ActorDummy position={[actorAX, 0, actorAZ]} color="#FDB833" label="A" />
+              <ActorDummy position={[actorBX, 0, actorBZ]} color="#D4D4D8" label="B" />
 
               <OrbitControls target={[0, 1.2, 0]} maxPolarAngle={Math.PI / 2 - 0.04} />
             </Canvas>
@@ -232,17 +232,17 @@ export const OpticStage3D: React.FC<OpticStage3DProps> = ({
               </div>
             )}
 
-            <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded bg-black/70 px-2.5 py-1 font-mono text-[11px] text-[#E5A93B]">
+            <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded bg-black/70 px-2.5 py-1 font-mono text-[11px] text-[#FDB833]">
               {focalMm}mm · {aspect} · Drag to Orbit / Scroll to Dolly
             </div>
           </div>
 
           {/* Capture Shot Card Bar */}
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#2C2C2E] bg-[#161618] p-3">
             <select
               value={shotSize}
               onChange={(e) => setShotSize(e.target.value as ShotSize)}
-              className="rounded-md border border-[#1E2530] bg-[#06080B] px-2.5 py-1.5 font-mono text-xs text-[#E5A93B]"
+              className="rounded-md border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 font-mono text-xs text-[#FDB833]"
             >
               {(["WS", "MS", "MCU", "CU", "OTS"] as ShotSize[]).map((s) => (
                 <option key={s} value={s}>
@@ -254,12 +254,12 @@ export const OpticStage3D: React.FC<OpticStage3DProps> = ({
               value={shotNote}
               onChange={(e) => setShotNote(e.target.value)}
               placeholder="Camera movement / blocking note..."
-              className="min-w-[200px] flex-1 rounded-md border border-[#1E2530] bg-[#06080B] px-3 py-1.5 text-xs outline-none focus:border-[#E5A93B]"
+              className="min-w-[200px] flex-1 rounded-md border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-1.5 text-xs outline-none focus:border-[#FDB833]"
             />
             <button
               type="button"
               onClick={captureShotCard}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#E5A93B] px-4 py-1.5 text-xs font-semibold text-[#06080B] hover:brightness-110"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#FDB833] px-4 py-1.5 text-xs font-semibold text-[#0A0A0A] hover:brightness-110"
             >
               <Camera className="h-3.5 w-3.5" />
               Capture Shot Card
