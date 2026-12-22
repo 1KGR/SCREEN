@@ -46,10 +46,10 @@
   --text-secondary: #A1A1A6;
   --text-muted: #8E8E93;
 
-  /* Brand & Functional Accents — Crisp Signal Crimson + Studio Silver */
-  --accent-gold: #E50914;
-  --accent-amber-mid: #B80710;
-  --accent-amber-muted: #6E0A0F;
+  /* Brand & Functional Accents — Crisp #FDB833 Cinema Gold + Studio Silver on A24 Noir */
+  --accent-gold: #FDB833;
+  --accent-amber-mid: #D9991F;
+  --accent-amber-muted: #7C5811;
   --accent-teal: #D4D4D8;
   --accent-coral: #FF453A;
 
@@ -57,8 +57,8 @@
   --accent-amber: var(--accent-gold);
   --accent-sky: var(--accent-teal);
   --accent-emerald: var(--accent-teal);
-  --btn-primary-bg: #E50914;
-  --btn-primary-fg: #FFFFFF;
+  --btn-primary-bg: #FDB833;
+  --btn-primary-fg: #0A0A0A;
   --btn-danger-bg: #FF453A;
   --btn-danger-fg: #FFFFFF;
 }

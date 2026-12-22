@@ -13,6 +13,7 @@ import { createHistory, type DraftBlock } from '../studio/scriptCraftEngine';
 import { downloadProjectBackup } from '../studio/studioImportBackup';
 import { buildVaultBindHtml, type PaperStock } from '../studio/vaultBindEngine';
 import { SlateMarksProWorkspace } from './SlateMarksProWorkspace';
+import type { ScriptBlockItem } from '../studio/slateMarksEngine';
 
 interface SlateMarksStudioProps {
   initialTitle?: string;
@@ -131,8 +132,8 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
               className="w-full rounded-lg border border-[#1E2530] bg-[#06080B] p-3 text-xs font-mono"
             />
             <button
-              onClick={() => setProject(compileFirstTakeFromRaw(rawInput, { title, writer: 'KGR', director: 'KGR' }))}
-              className="w-full rounded-lg bg-[#E5A93B] py-2 text-xs font-semibold text-[#06080B]"
+              onClick={() => setProject(compileFirstTakeFromRaw(rawInput, { title, writer: defaultAuthor, director: defaultAuthor }))}
+              className="w-full rounded-lg bg-[var(--accent-gold)] py-2 text-xs font-semibold text-[#0A0A0A]"
             >
               Compile 0→1 (Beats + Treatment + Blocks)
             </button>
@@ -318,7 +319,19 @@ export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
         </div>
       )}
 
-      {tab === 'pro' && <SlateMarksProWorkspace />}
+      {tab === 'pro' && (
+        <SlateMarksProWorkspace
+          initialTitle={title}
+          initialBlocks={project.blocks
+            .filter((b) => b.kind !== 'slate-note')
+            .map((b) => ({
+              id: b.id,
+              kind: b.kind as ScriptBlockItem['kind'],
+              text: b.text,
+              sceneNumber: b.sceneRef,
+            }))}
+        />
+      )}
     </div>
   );
 };

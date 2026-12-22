@@ -17,23 +17,35 @@ const CAT_COLORS: Record<CrewCategory, string> = {
   STUNT: "#E05A4F",
 };
 
-export const SlateMarksProWorkspace: React.FC = () => {
+interface SlateMarksProWorkspaceProps {
+  initialTitle?: string;
+  initialBlocks?: ScriptBlockItem[];
+}
+
+export const SlateMarksProWorkspace: React.FC<SlateMarksProWorkspaceProps> = ({
+  initialTitle,
+  initialBlocks,
+}) => {
   const [mode, setMode] = useState<"edit" | "slatemarks" | "pdf">("slatemarks");
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
-  const [blocks, setBlocks] = useState<ScriptBlockItem[]>([
-    { id: "b1", kind: "slugline", text: "EXT. KOVIL COURTYARD - NIGHT", sceneNumber: "1" },
-    {
-      id: "b2",
-      kind: "action",
-      text: "Heavy rain pours. Dharun grips a rusted key under his black jacket. A temple bell rings.",
-    },
-    { id: "b3", kind: "character", text: "DHARUN" },
-    {
-      id: "b4",
-      kind: "dialogue",
-      text: "Car enga? Police siren kekkuthu, seekiram kelambanum.",
-    },
-  ]);
+  const [blocks, setBlocks] = useState<ScriptBlockItem[]>(() =>
+    initialBlocks && initialBlocks.length > 0
+      ? initialBlocks
+      : [
+          { id: "b1", kind: "slugline", text: "EXT. KOVIL COURTYARD - NIGHT", sceneNumber: "1" },
+          {
+            id: "b2",
+            kind: "action",
+            text: "Heavy rain pours. Dharun grips a rusted key under his black jacket. A temple bell rings.",
+          },
+          { id: "b3", kind: "character", text: "DHARUN" },
+          {
+            id: "b4",
+            kind: "dialogue",
+            text: "Car enga? Police siren kekkuthu, seekiram kelambanum.",
+          },
+        ]
+  );
 
   const [annotations, setAnnotations] = useState<SlateAnnotation[]>([]);
   const [actorFilter, setActorFilter] = useState<string>("");
@@ -49,7 +61,7 @@ export const SlateMarksProWorkspace: React.FC = () => {
   const syncToMonitor = useCallback(() => {
     const sketchDataUrl = canvasRef.current?.toDataURL("image/png") ?? "";
     void pushMonitorState({
-      projectTitle: "MANDAPAM",
+      projectTitle: initialTitle?.trim() || "ACTIVE SCRIPT",
       draftLabel: "ON-SET LIVE",
       updatedAt: Date.now(),
       blocks,
@@ -57,7 +69,7 @@ export const SlateMarksProWorkspace: React.FC = () => {
       directorNotes,
       sketchDataUrl,
     });
-  }, [blocks, annotations, directorNotes]);
+  }, [blocks, annotations, directorNotes, initialTitle]);
 
   useEffect(() => {
     syncToMonitor();

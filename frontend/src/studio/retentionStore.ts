@@ -1,6 +1,6 @@
 // src/studio/retentionStore.ts
 
-export type StudioAccentId = "crimson" | "silver" | "cobalt" | "gold";
+export type StudioAccentId = "gold" | "silver" | "crimson" | "cobalt";
 
 export interface LastEditedScene {
   projectId: number;
@@ -24,17 +24,17 @@ export const ACCENT_PRESETS: Record<
   StudioAccentId,
   { label: string; hex: string; soft: string }
 > = {
-  crimson: { label: "Cinema Crimson", hex: "#E50914", soft: "rgba(229, 9, 20, 0.14)" },
+  gold: { label: "Cinema Gold", hex: "#FDB833", soft: "rgba(253, 184, 51, 0.14)" },
   silver: { label: "A24 Silver", hex: "#E5E5EA", soft: "rgba(229, 229, 234, 0.12)" },
+  crimson: { label: "Netflix Crimson", hex: "#E50914", soft: "rgba(229, 9, 20, 0.14)" },
   cobalt: { label: "Leica Cobalt", hex: "#5E9EFF", soft: "rgba(94, 158, 255, 0.14)" },
-  gold: { label: "Studio Amber", hex: "#E5A93B", soft: "rgba(229, 169, 59, 0.14)" },
 };
 
-const PREFS_KEY = "dr_screenplay_studio_prefs_v2";
+const PREFS_KEY = "dr_screenplay_studio_prefs_v3";
 const RETENTION_EVENT = "dr-screenplay-retention-change";
 
 const DEFAULT_PREFS: StudioPrefs = {
-  accent: "crimson",
+  accent: "gold",
   dailyGoal: 500,
   cardColumns: 3,
   guidedMode: true,
@@ -80,7 +80,7 @@ export function subscribeStudioPrefs(cb: (prefs: StudioPrefs) => void): () => vo
 
 export function applyStudioAccentCss(accent: StudioAccentId) {
   if (typeof document === "undefined") return;
-  const preset = ACCENT_PRESETS[accent] ?? ACCENT_PRESETS.crimson;
+  const preset = ACCENT_PRESETS[accent] ?? ACCENT_PRESETS.gold;
   document.documentElement.style.setProperty("--accent-gold", preset.hex);
   document.documentElement.style.setProperty("--accent-amber", preset.hex);
   document.documentElement.style.setProperty("--btn-primary-bg", preset.hex);

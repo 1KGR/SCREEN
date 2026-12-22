@@ -82,6 +82,23 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
   const peakCount = points.filter((p) => p.pacingFlag === "Peak").length;
   const activePoint = points[selectedIdx] ?? points[0];
 
+  const avgActionRatio = points.length
+    ? Math.round(points.reduce((s, p) => s + p.actionRatio, 0) / points.length)
+    : 50;
+  const act1Count = Math.max(0, Math.round(points.length * 0.25));
+  const act3Count = Math.max(0, Math.round(points.length * 0.25));
+  const act2Count = Math.max(0, points.length - act1Count - act3Count);
+  const pacingVerdict =
+    avgTension >= 65
+      ? "High-Octane Thriller Arc"
+      : avgActionRatio >= 70
+      ? "Visual / Action-Driven"
+      : avgActionRatio <= 35
+      ? "Dialogue-Led Drama"
+      : flatScenes.length >= Math.max(2, Math.round(points.length * 0.2))
+      ? "Needs Midpoint Lift"
+      : "Balanced Feature Arc";
+
   return (
     <div className="space-y-6 text-[#F2EFE9]">
       {/* Minimal Editorial Header */}
@@ -142,7 +159,39 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
             {flatScenes.length ? flatScenes.slice(0, 4).join(", ") : "Crisp pacing"}
           </span>
         </div>
+        <div>
+          <span className="block font-mono text-[10px] uppercase tracking-wider text-[#8E98A8]">Verdict</span>
+          <span className="font-mono text-sm font-semibold text-[var(--accent-gold)]">{pacingVerdict}</span>
+        </div>
       </div>
+
+      {/* 3-Act Structure & Action/Dialogue Balance */}
+      {points.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#8E98A8]">
+              <span>3-Act Distribution</span>
+              <span>I: {act1Count} · II: {act2Count} · III: {act3Count}</span>
+            </div>
+            <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)]">
+              <span style={{ width: `${(act1Count / Math.max(1, points.length)) * 100}%` }} className="bg-[#D4D4D8]" />
+              <span style={{ width: `${(act2Count / Math.max(1, points.length)) * 100}%` }} className="bg-[var(--accent-gold)]" />
+              <span style={{ width: `${(act3Count / Math.max(1, points.length)) * 100}%` }} className="bg-[#FF453A]" />
+            </div>
+          </div>
+
+          <div className="space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#8E98A8]">
+              <span>Action vs. Dialogue</span>
+              <span>{avgActionRatio}% / {100 - avgActionRatio}%</span>
+            </div>
+            <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)]">
+              <span style={{ width: `${avgActionRatio}%` }} className="bg-[var(--accent-gold)]" />
+              <span style={{ width: `${100 - avgActionRatio}%` }} className="bg-[#D4D4D8]" />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Smooth Bezier Area Tension Graph */}
       <section className="apple-rim rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">

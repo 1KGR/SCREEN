@@ -13,7 +13,7 @@
   --ink-muted: #a1a1a6;
   --ink-faint: #636366;
 
-  --accent-gold: #e50914;
+  --accent-gold: #fdb833;
   --accent-teal: #d4d4d8;
   --accent-tally: #ff453a;
   --accent-danger: #ff453a;
@@ -31,7 +31,7 @@
 html,
 body {
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(229, 9, 20, 0.07), transparent 68%);
+  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(253, 184, 51, 0.06), transparent 68%);
   background-attachment: fixed;
   color: var(--ink-primary);
   font-family: var(--font-body);
