@@ -387,6 +387,7 @@ export function ProjectHub({
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <button
           type="button"
+          data-tour="dock-fresh"
           disabled={busy || onSetLock}
           onPointerMove={handleCardSpotlight}
           onClick={() => {
@@ -408,6 +409,7 @@ export function ProjectHub({
 
         <button
           type="button"
+          data-tour="dock-upload"
           disabled={busy || onSetLock}
           onPointerMove={handleCardSpotlight}
           onClick={() => {
@@ -428,6 +430,7 @@ export function ProjectHub({
 
         <button
           type="button"
+          data-tour="dock-forge"
           disabled={busy || onSetLock}
           onPointerMove={handleCardSpotlight}
           onClick={() => setShowAiStoryModal(true)}
@@ -586,7 +589,8 @@ export function ProjectHub({
         )}
       </div>
 
-      <StudioCustomizerAndGamification
+      <div data-tour="hub-gamification">
+        <StudioCustomizerAndGamification
         projectCount={projects.length}
         totalScenes={projects.reduce((acc, p) => acc + (p.scene_count ?? 0), 0)}
         todayWords={writingStats?.today_words ?? 0}
@@ -597,6 +601,7 @@ export function ProjectHub({
         onColumnsChange={setSlateCols}
         onResumeProject={onOpenProject}
       />
+      </div>
 
       {projects.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-12 text-center">
@@ -607,7 +612,7 @@ export function ProjectHub({
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div data-tour="hub-slates" className="space-y-4">
           {projects.length > 2 && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
               <input

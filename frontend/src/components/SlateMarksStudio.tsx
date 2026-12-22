@@ -14,13 +14,31 @@ import { downloadProjectBackup } from '../studio/studioImportBackup';
 import { buildVaultBindHtml, type PaperStock } from '../studio/vaultBindEngine';
 import { SlateMarksProWorkspace } from './SlateMarksProWorkspace';
 
-export const SlateMarksStudio: React.FC = () => {
-  const [rawInput, setRawInput] = useState(
-    'INT. KOVIL COURTYARD - NIGHT\n\nRain pools around brass lamps. Dharun waits with an unopened letter.'
-  );
-  const [title, setTitle] = useState('MANDAPAM');
+interface SlateMarksStudioProps {
+  initialTitle?: string;
+  initialAuthor?: string;
+  initialScriptText?: string;
+}
+
+export const SlateMarksStudio: React.FC<SlateMarksStudioProps> = ({
+  initialTitle,
+  initialAuthor,
+  initialScriptText,
+}) => {
+  const defaultScript =
+    initialScriptText?.trim() ||
+    'INT. KOVIL COURTYARD - NIGHT\n\nRain pools around brass lamps. Dharun waits with an unopened letter.';
+  const defaultTitle = initialTitle?.trim() || 'UNTITLED SCRIPT';
+  const defaultAuthor = initialAuthor?.trim() || 'Director';
+
+  const [rawInput, setRawInput] = useState(defaultScript);
+  const [title, setTitle] = useState(defaultTitle);
   const [project, setProject] = useState<FirstTakeProject>(() =>
-    compileFirstTakeFromRaw(rawInput, { title: 'MANDAPAM', writer: 'KGR', director: 'KGR' })
+    compileFirstTakeFromRaw(defaultScript, {
+      title: defaultTitle,
+      writer: defaultAuthor,
+      director: defaultAuthor,
+    })
   );
   const [stock, setStock] = useState<VaultPaperStock>('crimson-vault');
   const [easyRead, setEasyRead] = useState(true);

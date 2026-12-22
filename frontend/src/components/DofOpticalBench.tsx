@@ -52,14 +52,37 @@ export function DofOpticalBench({ camera, metrics, onChange }: Props) {
     <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
       {/* Header + Metric/Imperial Switch + Diffraction Badge */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2.5">
             <Aperture className="h-4 w-4 text-[var(--accent-amber)]" />
             <h2 className="text-[var(--text-base)] font-semibold tracking-tight">{t("optics.title")}</h2>
           </div>
-          <p className="text-[11px] text-[var(--text-muted)]">
-            Quick Guide: 24mm = wide room · 50mm = natural eye · 85mm = close portrait · Lower f/T-stop = softer background blur
-          </p>
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <p className="text-[#CBD5E1]">
+              Quick Guide: 24mm = wide · 50mm = natural eye · 85mm = portrait · Lower T-stop = softer background
+            </p>
+            <div className="inline-flex flex-wrap items-center gap-1">
+              {[
+                { mm: 24, label: "24mm Wide" },
+                { mm: 35, label: "35mm Classic" },
+                { mm: 50, label: "50mm Natural" },
+                { mm: 85, label: "85mm Portrait" },
+              ].map((lens) => (
+                <button
+                  key={lens.mm}
+                  type="button"
+                  onClick={() => onChange({ focal_length_mm: lens.mm })}
+                  className={`rounded border px-2 py-0.5 font-mono text-[10px] transition ${
+                    camera.focal_length_mm === lens.mm
+                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-gold)]/50"
+                  }`}
+                >
+                  {lens.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

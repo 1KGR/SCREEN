@@ -1610,7 +1610,11 @@ export function App() {
             </button>
           </div>
           <Suspense fallback={<div className="p-8 text-center text-xs text-[#8E98A8]">Loading SlateMarks Studio…</div>}>
-            <SlateMarksStudio />
+            <SlateMarksStudio
+              initialTitle={activeProject?.title}
+              initialAuthor={activeProject?.director ?? undefined}
+              initialScriptText={liveDraftText || versionDetail?.version.raw_text || ""}
+            />
           </Suspense>
         </div>
       )}
