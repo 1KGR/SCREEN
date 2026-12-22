@@ -50,25 +50,47 @@ const GENRES = [
 const LANGUAGES: Array<FolioProjectMeta['language']> = ['English', 'Tamil', 'Tanglish'];
 
 function buildSeedCards(project: FolioProjectMeta): DeskCard[] {
-  const scenes = project.history.present.filter((b) => b.kind === 'slugline').slice(0, 3);
+  const blocks = project.history.present;
+  const firstSlugIdx = blocks.findIndex((b) => b.kind === 'slugline');
+  const scriptBodyBlocks = firstSlugIdx >= 0 ? blocks.slice(firstSlugIdx) : blocks;
+
+  const scenes = scriptBodyBlocks.filter((b) => b.kind === 'slugline').slice(0, 3);
+  const forbidden = new Set(
+    [project.title, project.director, project.writer, 'NOTE', 'TITLE', 'DRAFT', 'END']
+      .map((s) => (s || '').trim().toUpperCase())
+      .filter(Boolean)
+  );
+
   const chars = Array.from(
     new Set(
-      project.history.present
+      scriptBodyBlocks
         .filter((b) => b.kind === 'character')
         .map((b) => b.text.replace(/\s*\([^)]+\)/g, '').trim().toUpperCase())
-        .filter((c) => c.length >= 2 && c.length <= 24)
+        .filter(
+          (c) =>
+            c.length >= 2 &&
+            c.length <= 24 &&
+            !forbidden.has(c) &&
+            !/^(INT\.?|EXT\.?|CUT\b|FADE\b|WRITTEN BY|DIRECTED BY)/i.test(c)
+        )
     )
   ).slice(0, 2);
+
+  const cleanLogline =
+    project.logline && project.logline.trim().length > 10 && !/^note\b/i.test(project.logline.trim())
+      ? project.logline.trim()
+      : project.synopsis?.trim() ||
+        'Keep the camera anchored to physical behavior. Let props, framing, and silence carry subtext.';
 
   const cards: DeskCard[] = [
     {
       id: 'seed-tone',
       stamp: 'TONE',
-      title: `${project.title || 'UNTITLED'} · DIRECTION`,
-      body: project.logline || 'Keep the camera close to physical behavior. Let props and silence carry subtext.',
-      x: 24,
+      title: `${(project.title || 'UNTITLED').toUpperCase()} · DIRECTION`,
+      body: cleanLogline,
+      x: 28,
       y: 26,
-      rot: -1.6,
+      rot: -1.4,
       accent: '#E5A93B',
     },
   ];
@@ -79,9 +101,9 @@ function buildSeedCards(project: FolioProjectMeta): DeskCard[] {
       stamp: 'SCENE',
       title: `SC ${sc.sceneNumber || idx + 1}`,
       body: sc.text,
-      x: 270 + idx * 210,
-      y: 34 + (idx % 2) * 38,
-      rot: idx % 2 === 0 ? 1.4 : -1.2,
+      x: 280 + idx * 215,
+      y: 34 + (idx % 2) * 34,
+      rot: idx % 2 === 0 ? 1.2 : -1.1,
       accent: '#38B2AC',
     });
   });
@@ -91,11 +113,11 @@ function buildSeedCards(project: FolioProjectMeta): DeskCard[] {
       id: `seed-ch-${idx}`,
       stamp: 'CAST',
       title: ch,
-      body: 'What secret is this character hiding in Act I?',
-      x: 40 + idx * 240,
-      y: 215,
-      rot: idx % 2 === 0 ? 1.2 : -1.8,
-      accent: '#E05A4F',
+      body: 'Core objective & hidden flaw in Act I.',
+      x: 46 + idx * 250,
+      y: 220,
+      rot: idx % 2 === 0 ? 1.1 : -1.5,
+      accent: '#D97757',
     });
   });
 
@@ -109,7 +131,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
   onOpenVaultBind,
 }) => {
   const [activeFolder, setActiveFolder] = useState<FolderId>('credits');
-  const storageKey = `dr_screenplay_desk_${(project.title || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+  const storageKey = `dr_screenplay_desk_v2_${(project.title || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
 
   const [deskCards, setDeskCards] = useState<DeskCard[]>(() => {
     if (typeof window !== 'undefined') {
@@ -126,6 +148,8 @@ export const FolioTab: React.FC<FolioTabProps> = ({
     return buildSeedCards(project);
   });
 
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
   const [newNoteTitle, setNewNoteTitle] = useState('');
   const [newNoteBody, setNewNoteBody] = useState('');
 
@@ -162,6 +186,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
   const handlePointerDownCard = (e: React.PointerEvent<HTMLDivElement>, card: DeskCard) => {
     if ((e.target as HTMLElement).closest('button')) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    setDraggingId(card.id);
     dragRef.current = {
       id: card.id,
       startX: e.clientX,
@@ -169,7 +194,6 @@ export const FolioTab: React.FC<FolioTabProps> = ({
       origX: card.x,
       origY: card.y,
     };
-    // Bring dragged card to top of stack
     setDeskCards((prev) => [...prev.filter((c) => c.id !== card.id), card]);
   };
 
@@ -178,9 +202,9 @@ export const FolioTab: React.FC<FolioTabProps> = ({
     if (!drag) return;
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
-    const maxW = deskRef.current ? Math.max(260, deskRef.current.clientWidth - 230) : 700;
+    const maxW = deskRef.current ? Math.max(260, deskRef.current.clientWidth - 235) : 700;
     const nextX = Math.max(8, Math.min(maxW, drag.origX + dx));
-    const nextY = Math.max(8, Math.min(340, drag.origY + dy));
+    const nextY = Math.max(8, Math.min(330, drag.origY + dy));
     setDeskCards((prev) =>
       prev.map((c) => (c.id === drag.id ? { ...c, x: nextX, y: nextY } : c))
     );
@@ -188,6 +212,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
 
   const handlePointerUpCard = () => {
     dragRef.current = null;
+    setDraggingId(null);
   };
 
   const addDeskNote = (e: React.FormEvent) => {
@@ -211,11 +236,18 @@ export const FolioTab: React.FC<FolioTabProps> = ({
   const folders: Array<{ id: FolderId; code: string; label: string; color: string }> = [
     { id: 'credits', code: '01', label: 'Title & Credits', color: '#E5A93B' },
     { id: 'treatment', code: '02', label: 'Logline & Treatment', color: '#38B2AC' },
-    { id: 'pinboard', code: '03', label: "Director's Desk Pinboard", color: '#E05A4F' },
+    { id: 'pinboard', code: '03', label: "Director's Desk Pinboard", color: '#D97757' },
   ];
 
   return (
     <div className="min-h-screen bg-[#06080B] p-6 text-[#F2EFE9] space-y-5">
+      <style>{`
+        @keyframes folioUnfold {
+          0% { opacity: 0.65; transform: perspective(1100px) rotateX(2deg) translateY(4px); }
+          100% { opacity: 1; transform: perspective(1100px) rotateX(0deg) translateY(0px); }
+        }
+      `}</style>
+
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1C222B] pb-4">
         <div>
@@ -235,7 +267,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
             <button
               type="button"
               onClick={onOpenDraftRoom}
-              className="rounded-md border border-[#1C222B] bg-[#0C0F14] px-3.5 py-1.5 text-xs text-[#F2EFE9] hover:border-[#E5A93B]"
+              className="rounded-md border border-[#1C222B] bg-[#0C0F14] px-3.5 py-1.5 text-xs text-[#F2EFE9] transition hover:border-[#E5A93B]"
             >
               Open DraftRoom
             </button>
@@ -244,7 +276,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
             <button
               type="button"
               onClick={onOpenVaultBind}
-              className="rounded-md bg-[#E5A93B] px-3.5 py-1.5 text-xs font-semibold text-[#06080B]"
+              className="rounded-md bg-[#E5A93B] px-3.5 py-1.5 text-xs font-semibold text-[#06080B] transition hover:brightness-105"
             >
               Compile VaultBind PDF
             </button>
@@ -252,7 +284,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
         </div>
       </header>
 
-      {/* Mosby-Style Stacked Archive Folder Tabs */}
+      {/* Stacked Archival Folder Tabs */}
       <div>
         <div className="flex flex-wrap items-end gap-1.5 pl-2">
           {folders.map((f) => {
@@ -268,10 +300,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                     : 'translate-y-0.5 border-[#171C24] bg-[#090B0F] text-[#8E98A8] hover:translate-y-0 hover:text-[#F2EFE9]'
                 }`}
               >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: f.color }}
-                />
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: f.color }} />
                 <span className="font-mono text-[10px] opacity-70">{f.code}</span>
                 <span>{f.label}</span>
               </button>
@@ -279,13 +308,17 @@ export const FolioTab: React.FC<FolioTabProps> = ({
           })}
         </div>
 
-        {/* Unfolded Archive Folder Body */}
-        <div className="relative rounded-b-xl rounded-tr-xl border border-[#2C3545] bg-[#0C0F14] p-5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
+        {/* Unfolded Archive Folder Body with 3D Depth Transition */}
+        <div
+          key={activeFolder}
+          style={{ animation: 'folioUnfold 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards' }}
+          className="relative rounded-b-xl rounded-tr-xl border border-[#2C3545] bg-[#0C0F14] p-5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
+        >
           {/* Folder 01: Title & Credits */}
           {activeFolder === 'credits' && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <aside className="lg:col-span-5">
-                <div className="viewfinder-frame flex min-h-[380px] flex-col justify-between rounded-xl border border-[#1C222B] bg-[#080A0E] p-8 text-center">
+                <div className="viewfinder-frame flex min-h-[380px] flex-col justify-between rounded-xl border border-[#1C222B] bg-[#080A0E] p-8 text-center transition-transform duration-300 hover:[transform:perspective(900px)_rotateY(1.5deg)_rotateX(1deg)]">
                   <div className="font-hud text-[10px] uppercase tracking-[0.24em] text-[#8E98A8]">
                     {(project.productionBanner || 'KATHAI KURAL PRODUCTIONS').toUpperCase()}
                   </div>
@@ -424,18 +457,18 @@ export const FolioTab: React.FC<FolioTabProps> = ({
             </div>
           )}
 
-          {/* Folder 03: Mosby-Style Draggable Director's Desk Pinboard */}
+          {/* Folder 03: Tactile 3D Director's Desk Pinboard */}
           {activeFolder === 'pinboard' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-hud text-[11px] uppercase tracking-wider text-[#E05A4F]">
+                <div className="flex items-center gap-2 font-hud text-[11px] uppercase tracking-wider text-[#D97757]">
                   <FolderOpen className="h-3.5 w-3.5" />
-                  <span>Draggable Director&apos;s Desk — Drag &amp; Overlap Cards Freely</span>
+                  <span>Director&apos;s Desk Pinboard — Drag, Tilt &amp; Arrange Index Cards</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDeskCards(buildSeedCards(project))}
-                  className="inline-flex items-center gap-1 rounded border border-[#1C222B] bg-[#06080B] px-2.5 py-1 text-[11px] text-[#8E98A8] hover:text-[#F2EFE9]"
+                  className="inline-flex items-center gap-1 rounded border border-[#1C222B] bg-[#06080B] px-2.5 py-1 text-[11px] text-[#8E98A8] transition hover:text-[#F2EFE9]"
                 >
                   <RotateCcw className="h-3 w-3" /> Reset Desk
                 </button>
@@ -462,57 +495,72 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                 </button>
               </form>
 
-              {/* Tactile Dark Desk Surface */}
+              {/* Tactile Optical Grid Desk Surface */}
               <div
                 ref={deskRef}
                 className="relative h-[440px] w-full overflow-hidden rounded-xl border border-[#1C222B] bg-[#07090D]"
                 style={{
                   backgroundImage:
-                    'radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)',
-                  backgroundSize: '20px 20px',
+                    'linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px)',
+                  backgroundSize: '36px 36px',
                 }}
               >
-                {deskCards.map((card) => (
-                  <div
-                    key={card.id}
-                    onPointerDown={(e) => handlePointerDownCard(e, card)}
-                    onPointerMove={handlePointerMoveCard}
-                    onPointerUp={handlePointerUpCard}
-                    style={{
-                      left: card.x,
-                      top: card.y,
-                      transform: `rotate(${card.rot}deg)`,
-                      borderTopColor: card.accent,
-                    }}
-                    className="group absolute w-56 cursor-grab select-none rounded-lg border border-[#242C38] border-t-[3px] bg-[#0F131A] p-3.5 shadow-[0_12px_28px_rgba(0,0,0,0.55)] transition-shadow hover:z-30 hover:shadow-[0_16px_34px_rgba(0,0,0,0.75)] active:cursor-grabbing"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider"
-                        style={{ borderColor: `${card.accent}55`, color: card.accent }}
-                      >
-                        <StickyNote className="h-2.5 w-2.5" />
-                        {card.stamp}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Remove desk card"
-                        onClick={() =>
-                          setDeskCards((prev) => prev.filter((c) => c.id !== card.id))
-                        }
-                        className="text-[#5B6678] opacity-0 transition group-hover:opacity-100 hover:text-[#E05A4F]"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
+                {deskCards.map((card) => {
+                  const isDragging = draggingId === card.id;
+                  const isHovered = hoveredCardId === card.id;
+                  return (
+                    <div
+                      key={card.id}
+                      onPointerDown={(e) => handlePointerDownCard(e, card)}
+                      onPointerMove={handlePointerMoveCard}
+                      onPointerUp={handlePointerUpCard}
+                      onMouseEnter={() => setHoveredCardId(card.id)}
+                      onMouseLeave={() => setHoveredCardId(null)}
+                      style={{
+                        left: card.x,
+                        top: card.y,
+                        transform: isDragging
+                          ? 'perspective(900px) translateZ(18px) scale(1.04) rotate(0deg)'
+                          : isHovered
+                          ? 'perspective(900px) rotateX(2deg) rotateY(-2deg) scale(1.02) rotate(0deg)'
+                          : `perspective(900px) rotate(${card.rot}deg)`,
+                        borderTopColor: card.accent,
+                        zIndex: isDragging ? 40 : isHovered ? 30 : 10,
+                      }}
+                      className={`group absolute w-56 cursor-grab select-none rounded-lg border border-[#262F3D] border-t-[3px] bg-[#0E1219] p-3.5 transition-[transform,box-shadow] duration-200 ease-out active:cursor-grabbing ${
+                        isDragging
+                          ? 'shadow-[0_24px_48px_rgba(0,0,0,0.8)]'
+                          : 'shadow-[0_10px_24px_rgba(0,0,0,0.5)] hover:shadow-[0_18px_36px_rgba(0,0,0,0.7)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider"
+                          style={{ borderColor: `${card.accent}55`, color: card.accent }}
+                        >
+                          <StickyNote className="h-2.5 w-2.5" />
+                          {card.stamp}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Remove desk card"
+                          onClick={() =>
+                            setDeskCards((prev) => prev.filter((c) => c.id !== card.id))
+                          }
+                          className="text-[#5B6678] opacity-0 transition group-hover:opacity-100 hover:text-[#D97757]"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                      <h4 className="mt-2 font-mono text-[11px] font-bold text-[#F2EFE9] truncate">
+                        {card.title}
+                      </h4>
+                      <p className="font-script mt-1.5 line-clamp-4 text-[11px] leading-relaxed text-[#CBD5E1]">
+                        {card.body}
+                      </p>
                     </div>
-                    <h4 className="mt-2 font-mono text-[11px] font-bold text-[#F2EFE9] truncate">
-                      {card.title}
-                    </h4>
-                    <p className="font-script mt-1.5 line-clamp-4 text-[11px] leading-relaxed text-[#CBD5E1]">
-                      {card.body}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

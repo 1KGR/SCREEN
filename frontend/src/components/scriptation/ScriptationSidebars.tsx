@@ -136,9 +136,16 @@ export function ScriptationSidebars({
   }
 
   return (
+    <div
+      onClick={onClose}
+      className={`fixed inset-0 z-50 flex bg-black/50 backdrop-blur-[2px] ${
+        isLeft ? "justify-start" : "justify-end"
+      }`}
+    >
     <aside
-      className={`fixed top-12 bottom-12 z-40 w-80 overflow-y-auto border-[var(--border-strong)] bg-[var(--bg-surface)]/95 p-4 shadow-2xl backdrop-blur ${
-        isLeft ? "left-0 border-r" : "right-0 border-l"
+      onClick={(e) => e.stopPropagation()}
+      className={`h-full w-80 overflow-y-auto border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 shadow-2xl ${
+        isLeft ? "border-r" : "border-l"
       }`}
     >
       {/* FILE BROWSER SIDEBAR */}
@@ -468,5 +475,6 @@ export function ScriptationSidebars({
         </div>
       )}
     </aside>
+    </div>
   );
 }
