@@ -14,8 +14,8 @@ interface StoryCanvasBeatsProps {
 const ACT_META: Record<BeatActTag, { label: string; border: string; badge: string }> = {
   ACT_1: { label: 'Act I · Setup', border: '#38B2AC', badge: 'text-[#38B2AC]' },
   INTERVAL: { label: 'Midpoint / Interval', border: '#E5A93B', badge: 'text-[#E5A93B]' },
-  ACT_2: { label: 'Act II · Escalation', border: '#60A5FA', badge: 'text-[#60A5FA]' },
-  CLIMAX: { label: 'Act III · Climax', border: '#E05A4F', badge: 'text-[#E05A4F]' },
+  ACT_2: { label: 'Act II · Escalation', border: '#CBD5E1', badge: 'text-[#CBD5E1]' },
+  CLIMAX: { label: 'Act III · Climax', border: '#D97757', badge: 'text-[#D97757]' },
 };
 
 function defaultActForIndex(idx: number, total: number): BeatActTag {
@@ -228,7 +228,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
               <div
                 key={`${sc.sceneNumber}-${idx}`}
                 style={{ borderTopColor: meta.border }}
-                className="flex flex-col justify-between rounded-xl border border-[#1C222B] border-t-2 bg-[#0C0F14] p-4 space-y-3"
+                className="flex flex-col justify-between rounded-xl border border-[#1C222B] border-t-2 bg-[#0C0F14] p-4 space-y-3 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:[transform:perspective(900px)_rotateX(1.5deg)_rotateY(-1.5deg)_translateY(-2px)] hover:border-[#2C3545] hover:shadow-[0_14px_30px_rgba(0,0,0,0.5)]"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">

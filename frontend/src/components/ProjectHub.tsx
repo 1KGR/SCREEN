@@ -656,7 +656,7 @@ export function ProjectHub({
                         className="mx-2 h-2 rounded-t-md border-x border-t border-[#222936] bg-[#151B26] transition-transform duration-200 group-hover:-translate-y-0.5"
                       />
                       {/* Main Folder Body */}
-                      <div className="flex flex-col justify-between rounded-b-xl rounded-tr-xl border border-[#2C3545] bg-[var(--bg-surface)] p-5 shadow-[0_14px_30px_rgba(0,0,0,0.45)] transition duration-200 group-hover:-translate-y-1 group-hover:border-[#E5A93B]/60">
+                      <div className="flex flex-col justify-between rounded-b-xl rounded-tr-xl border border-[#2C3545] bg-[var(--bg-surface)] p-5 shadow-[0_14px_30px_rgba(0,0,0,0.45)] transition-[transform,box-shadow,border-color] duration-200 ease-out group-hover:[transform:perspective(900px)_rotateX(1.5deg)_translateY(-4px)] group-hover:border-[#E5A93B]/60 group-hover:shadow-[0_22px_40px_rgba(0,0,0,0.65)]">
                         <div>
                           <div className="flex items-start justify-between gap-2">
                             <h2 className="font-cinema text-[var(--text-base)] font-semibold leading-snug tracking-tight group-hover:text-[var(--accent-gold)]">

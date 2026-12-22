@@ -12,6 +12,9 @@ import {
 import { chunkScenesForAi, parseRawTreatment } from '../utils/treatmentParser';
 import { compileFirstTakeFromRaw, renderVaultBindHtml } from '../studio/firstTakePipeline';
 import { loadWriterMemory, runCelluloidVerdict } from '../studio/pulseArcEngine';
+import { buildStoryPulseMetrics } from '../studio/storyPulseEngine';
+import { buildWorldBookCharacters } from '../studio/worldBookEngine';
+import type { DraftBlock } from '../studio/scriptCraftEngine';
 import {
   CORRUPTED_LLM_JSON_WITH_FENCES,
   ONE_PARAGRAPH_HALF_DONE_SEED,
@@ -176,5 +179,25 @@ describe('Dr.Screenplay Principal QA Stress Scenarios', () => {
     expect(html).toContain('6 · Screenplay');
     expect(html).toContain('CrimsonVault (Anti-Leak)');
     expect(html).toContain('COPY: UNIT-01');
+  });
+
+  it('Scenario F: StoryPulse natural runtime + WorldBook OCR cast merge', () => {
+    const shortBlocks: DraftBlock[] = [];
+    for (let i = 1; i <= 10; i++) {
+      shortBlocks.push(
+        { id: `s-${i}`, kind: 'slugline', text: `INT. ROOM ${i} - NIGHT`, sceneNumber: String(i) },
+        { id: `a-${i}`, kind: 'action', text: 'Dharun checks the brass key quietly.', sceneNumber: String(i) },
+        { id: `c1-${i}`, kind: 'character', text: i % 2 === 0 ? 'A I Y A A' : 'A1 YAA', sceneNumber: String(i) },
+        { id: `d-${i}`, kind: 'dialogue', text: 'Seekiram vaa!', sceneNumber: String(i) }
+      );
+    }
+    shortBlocks.push({ id: 'cue-leak', kind: 'character', text: 'WIDE', sceneNumber: '10' });
+
+    const pulse = buildStoryPulseMetrics(shortBlocks);
+    // 10 very short scenes (~9 words each) must stay proportional (~1.0 min), never padded to 4+ min
+    expect(pulse.totalMinutes).toBeLessThan(2.5);
+
+    const chars = buildWorldBookCharacters(shortBlocks);
+    expect(chars.map((c) => c.name)).toEqual(['AIYAA']);
   });
 });
