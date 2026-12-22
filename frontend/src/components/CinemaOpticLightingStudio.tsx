@@ -12,7 +12,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { SENSOR_PRESETS } from '../lib/optics';
-import type { CameraConfig } from '../lib/types';
+import type { CameraConfig, LightingConfig } from '../lib/types';
 
 interface CameraPreset {
   id: string;
@@ -135,6 +135,7 @@ interface Props {
   camera?: CameraConfig;
   disabled?: boolean;
   onChange?: (patch: Partial<CameraConfig>) => void;
+  onLightsChange?: (patch: Partial<LightingConfig>) => void;
   onSaveToShotCard?: (summary: string) => void;
 }
 
@@ -142,6 +143,7 @@ export const CinemaOpticLightingStudio: React.FC<Props> = ({
   camera,
   disabled = false,
   onChange,
+  onLightsChange,
   onSaveToShotCard,
 }) => {
   // 1. Optics State (synced with OpticStage live camera when provided)
@@ -216,6 +218,21 @@ export const CinemaOpticLightingStudio: React.FC<Props> = ({
     setRimIntensity(p.rimIntensity);
     setRimColor(p.rimColor);
     setLightingId(p.sceneId);
+    const mappedPreset: LightingConfig['preset'] =
+      p.id === 'noir' || p.id === 'split-horror' || p.id === 'silhouette'
+        ? 'noir'
+        : p.id === 'rembrandt'
+        ? 'golden_hour'
+        : p.id === 'teal-orange'
+        ? 'neon'
+        : 'three_point';
+    onLightsChange?.({
+      preset: mappedPreset,
+      keyIntensity: Number(((p.keyIntensity / 100) * 3.5).toFixed(2)),
+      fillIntensity: Number(((p.fillIntensity / 100) * 2.0).toFixed(2)),
+      rimIntensity: Number(((p.rimIntensity / 100) * 3.0).toFixed(2)),
+      kelvin: wbKelvin,
+    });
   };
 
   const fmtDist = (m: number) => {
@@ -547,7 +564,11 @@ export const CinemaOpticLightingStudio: React.FC<Props> = ({
               min={0}
               max={100}
               value={keyIntensity}
-              onChange={(e) => setKeyIntensity(Number(e.target.value))}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setKeyIntensity(v);
+                onLightsChange?.({ keyIntensity: Number(((v / 100) * 3.5).toFixed(2)) });
+              }}
               className="w-full accent-[#FDB833]"
             />
             <div className="flex items-center gap-1.5 pt-1">
@@ -576,7 +597,11 @@ export const CinemaOpticLightingStudio: React.FC<Props> = ({
                 min={0}
                 max={100}
                 value={fillIntensity}
-                onChange={(e) => setFillIntensity(Number(e.target.value))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setFillIntensity(v);
+                  onLightsChange?.({ fillIntensity: Number(((v / 100) * 2.0).toFixed(2)) });
+                }}
                 className="w-full accent-[#D4D4D8]"
               />
             </label>
@@ -587,7 +612,11 @@ export const CinemaOpticLightingStudio: React.FC<Props> = ({
                 min={0}
                 max={100}
                 value={rimIntensity}
-                onChange={(e) => setRimIntensity(Number(e.target.value))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setRimIntensity(v);
+                  onLightsChange?.({ rimIntensity: Number(((v / 100) * 3.0).toFixed(2)) });
+                }}
                 className="w-full accent-[#FF453A]"
               />
             </label>
@@ -727,7 +756,19 @@ export const CinemaOpticLightingStudio: React.FC<Props> = ({
             </label>
             <label className="space-y-0.5">
               <span className="font-hud text-[9px] text-[#A1A1AA]">WB {wbKelvin}K</span>
-              <input type="range" min={2500} max={9000} step={100} value={wbKelvin} onChange={(e) => setWbKelvin(Number(e.target.value))} className="w-full accent-[#FDB833]" />
+              <input
+                type="range"
+                min={2500}
+                max={9000}
+                step={100}
+                value={wbKelvin}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setWbKelvin(v);
+                  onLightsChange?.({ kelvin: v });
+                }}
+                className="w-full accent-[#FDB833]"
+              />
             </label>
 
             <select value={shutterDenom} onChange={(e) => setShutterDenom(Number(e.target.value))} className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-1.5 font-hud text-[11px] text-[#F5F5F7]">

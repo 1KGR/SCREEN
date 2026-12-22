@@ -319,6 +319,7 @@ export function OpticsAnd3DStudio({
             camera={camera}
             disabled={disabled}
             onChange={(patch) => setCamera((prev) => ({ ...prev, ...patch }))}
+            onLightsChange={(patch) => setLights((prev) => ({ ...prev, ...patch }))}
             onSaveToShotCard={(summary) => {
               setStatusMsg(`Copied & synced: ${summary}`);
               void handleSaveAsShot();
