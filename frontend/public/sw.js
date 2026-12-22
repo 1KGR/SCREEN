@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dr-screenplay-v2';
+const CACHE_NAME = 'dr-screenplay-v3';
 const APP_SHELL = ['/', '/index.html', '/manifest.json', '/logo-dark.png'];
 
 self.addEventListener('install', (event) => {

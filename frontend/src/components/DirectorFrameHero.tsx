@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 
 interface DirectorFrameHeroProps {
   /** Path to transparent logo fallback in /public */
@@ -40,6 +41,7 @@ export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
 }) => {
   const [fadingOut, setFadingOut] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [muted, setMuted] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const bgSampleRef = useRef<[number, number, number] | null>(null);
@@ -196,7 +198,7 @@ export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
           <video
             ref={videoRef}
             src={videoSrc}
-            muted
+            muted={muted}
             playsInline
             preload="auto"
             className="hidden"
@@ -218,6 +220,22 @@ export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
           alt="Dr.Screenplay"
           className="h-28 w-auto select-none object-contain sm:h-36"
         />
+      )}
+
+      {!videoFailed && (
+        <button
+          type="button"
+          aria-label={muted ? "Unmute intro" : "Mute intro"}
+          onClick={(e) => {
+            e.stopPropagation();
+            const next = !muted;
+            setMuted(next);
+            if (videoRef.current) videoRef.current.muted = next;
+          }}
+          className="fixed bottom-5 right-5 rounded-full border border-[#2C2C2E] bg-[#161618]/80 p-2 text-[#A1A1AA] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+        >
+          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        </button>
       )}
     </div>
   );
