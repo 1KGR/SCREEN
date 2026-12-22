@@ -211,13 +211,13 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose, mode = "h
       <div
         onClick={(e) => e.stopPropagation()}
         style={rect ? tooltipStyle : undefined}
-        className={`apple-rim z-[97] rounded-2xl border border-[#E5A93B]/60 bg-[#0B0E13] p-5 text-[#F2EFE9] shadow-2xl transition-all duration-300 ease-out ${
+        className={`apple-rim z-[97] rounded-2xl border border-[#E5A93B]/60 bg-[var(--bg-surface)] p-5 text-[#F2EFE9] shadow-2xl transition-all duration-300 ease-out ${
           rect
             ? "fixed"
             : "fixed left-1/2 top-1/2 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[#1C222B] pb-2.5">
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#E5A93B]">
             Guided Tour · {step.code} / 0{steps.length}
           </span>
@@ -236,12 +236,12 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose, mode = "h
             {step.title}
           </h3>
           <p className="text-xs leading-relaxed text-[#CBD5E1]">{step.body}</p>
-          <p className="rounded-lg border border-[#1C222B] bg-[#06080B] px-2.5 py-1.5 text-[11px] text-[#45A29E]">
+          <p className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] text-[#45A29E]">
             {step.tip}
           </p>
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#1C222B] pt-3 text-xs">
+        <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-3 text-xs">
           <button
             type="button"
             onClick={complete}
@@ -264,7 +264,7 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose, mode = "h
               <button
                 type="button"
                 onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-                className="inline-flex items-center gap-1 rounded-md border border-[#1C222B] bg-[#06080B] px-2.5 py-1 text-[#CBD5E1] hover:border-[#2C3545]"
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[#CBD5E1] hover:border-[#2C3545]"
               >
                 <ArrowLeft className="h-3 w-3" /> Back
               </button>

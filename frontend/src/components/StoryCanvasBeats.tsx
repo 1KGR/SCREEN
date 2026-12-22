@@ -143,9 +143,9 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#06080B] p-6 text-[#F2EFE9] space-y-5">
+    <div className="min-h-screen bg-[var(--bg-canvas)] p-6 text-[#F2EFE9] space-y-5">
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1C222B] pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <div>
           <p className="font-hud text-[10px] uppercase tracking-[0.22em] text-[#38B2AC]">
             StoryCanvas · Scene Index Board
@@ -170,13 +170,13 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
       </header>
 
       {templatesOpen && (
-        <div className="grid gap-3 rounded-xl border border-[#1C222B] bg-[#0C0F14] p-4 sm:grid-cols-3">
+        <div className="grid gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:grid-cols-3">
           {BEAT_TEMPLATES.map((tpl) => (
             <button
               key={tpl.id}
               type="button"
               onClick={() => applyTemplate(tpl.id)}
-              className="rounded-lg border border-[#1C222B] bg-[#06080B] p-3 text-left transition hover:border-[#E5A93B]"
+              className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-left transition hover:border-[#E5A93B]"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[#F2EFE9]">{tpl.name}</span>
@@ -191,19 +191,19 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
       {/* Quick Add Beat Card */}
       <form
         onSubmit={handleAddBeatCard}
-        className="flex flex-wrap items-center gap-2 rounded-xl border border-[#1C222B] bg-[#0C0F14] p-3"
+        className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3"
       >
         <input
           value={newSlug}
           onChange={(e) => setNewSlug(e.target.value)}
           placeholder="Slugline (e.g. EXT. BUS STAND - NIGHT)"
-          className="w-64 rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-1.5 font-hud text-xs outline-none focus:border-[#E5A93B]"
+          className="w-64 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-hud text-xs outline-none focus:border-[#E5A93B]"
         />
         <input
           value={newBeat}
           onChange={(e) => setNewBeat(e.target.value)}
           placeholder="What happens in this beat?"
-          className="min-w-[220px] flex-1 rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-1.5 text-xs outline-none focus:border-[#E5A93B]"
+          className="min-w-[220px] flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs outline-none focus:border-[#E5A93B]"
         />
         <button
           type="submit"
@@ -215,7 +215,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
 
       {/* Corkboard Grid */}
       {scenes.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#1C222B] p-12 text-center text-xs text-[#525D6E]">
+        <div className="rounded-xl border border-dashed border-[var(--border-hairline)] p-12 text-center text-xs text-[#525D6E]">
           No scenes yet. Add your first Scene Card above to start building your beat board.
         </div>
       ) : (
@@ -228,7 +228,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
               <div
                 key={`${sc.sceneNumber}-${idx}`}
                 style={{ borderTopColor: meta.border }}
-                className="flex flex-col justify-between rounded-xl border border-[#1C222B] border-t-2 bg-[#0C0F14] p-4 space-y-3 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:[transform:perspective(900px)_rotateX(1.5deg)_rotateY(-1.5deg)_translateY(-2px)] hover:border-[#2C3545] hover:shadow-[0_14px_30px_rgba(0,0,0,0.5)]"
+                className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] border-t-2 bg-[var(--bg-surface)] p-4 space-y-3 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:[transform:perspective(900px)_rotateX(1.5deg)_rotateY(-1.5deg)_translateY(-2px)] hover:border-[#2C3545] hover:shadow-[0_14px_30px_rgba(0,0,0,0.5)]"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -243,7 +243,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                           [sc.sceneNumber]: e.target.value as BeatActTag,
                         }))
                       }
-                      className={`rounded border border-[#1C222B] bg-[#06080B] px-2 py-0.5 font-hud text-[10px] ${meta.badge}`}
+                      className={`rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-hud text-[10px] ${meta.badge}`}
                     >
                       {(Object.keys(ACT_META) as BeatActTag[]).map((k) => (
                         <option key={k} value={k}>
@@ -259,7 +259,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                   <p className="text-xs leading-relaxed text-[#8E98A8]">{sc.previewLine}</p>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-[#1C222B] pt-2.5 text-[11px]">
+                <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-2.5 text-[11px]">
                   <span className="inline-flex items-center gap-1 font-hud text-[#38B2AC]">
                     <Sparkles className="h-3 w-3" /> Tension {sc.tensionScore}
                   </span>
@@ -270,7 +270,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                       onClick={() => moveScene(idx, -1)}
                       disabled={idx === 0}
                       title="Move Earlier"
-                      className="rounded border border-[#1C222B] bg-[#06080B] p-1 text-[#CBD5E1] disabled:opacity-30 hover:border-[#E5A93B]"
+                      className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-[#CBD5E1] disabled:opacity-30 hover:border-[#E5A93B]"
                     >
                       <ArrowLeft className="h-3 w-3" />
                     </button>
@@ -279,7 +279,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                       onClick={() => moveScene(idx, 1)}
                       disabled={idx === scenes.length - 1}
                       title="Move Later"
-                      className="rounded border border-[#1C222B] bg-[#06080B] p-1 text-[#CBD5E1] disabled:opacity-30 hover:border-[#E5A93B]"
+                      className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-[#CBD5E1] disabled:opacity-30 hover:border-[#E5A93B]"
                     >
                       <ArrowRight className="h-3 w-3" />
                     </button>
@@ -287,7 +287,7 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
                       <button
                         type="button"
                         onClick={() => onJumpToScene(sc.sceneNumber)}
-                        className="ml-1 rounded border border-[#1C222B] px-2 py-0.5 text-[10px] text-[#E5A93B] hover:border-[#E5A93B]"
+                        className="ml-1 rounded border border-[var(--border-hairline)] px-2 py-0.5 text-[10px] text-[#E5A93B] hover:border-[#E5A93B]"
                       >
                         Edit
                       </button>

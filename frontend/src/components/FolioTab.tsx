@@ -240,7 +240,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-[#06080B] p-6 text-[#F2EFE9] space-y-5">
+    <div className="min-h-screen bg-[var(--bg-canvas)] p-6 text-[#F2EFE9] space-y-5">
       <style>{`
         @keyframes folioUnfold {
           0% { opacity: 0.65; transform: perspective(1100px) rotateX(2deg) translateY(4px); }
@@ -249,7 +249,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
       `}</style>
 
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1C222B] pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <div>
           <p className="font-hud text-[10px] uppercase tracking-[0.22em] text-[#E5A93B]">
             Folio · Director&apos;s Archive Desk
@@ -260,14 +260,14 @@ export const FolioTab: React.FC<FolioTabProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded border border-[#1C222B] bg-[#0C0F14] px-2.5 py-1 font-hud text-[10px] text-[#38B2AC]">
+          <span className="inline-flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-hud text-[10px] text-[#38B2AC]">
             <Check className="h-3 w-3" /> Auto-Synced to VaultBind
           </span>
           {onOpenDraftRoom && (
             <button
               type="button"
               onClick={onOpenDraftRoom}
-              className="rounded-md border border-[#1C222B] bg-[#0C0F14] px-3.5 py-1.5 text-xs text-[#F2EFE9] transition hover:border-[#E5A93B]"
+              className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs text-[#F2EFE9] transition hover:border-[#E5A93B]"
             >
               Open DraftRoom
             </button>
@@ -296,7 +296,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                 onClick={() => setActiveFolder(f.id)}
                 className={`relative flex items-center gap-2 rounded-t-lg border-x border-t px-4 py-2 text-xs font-semibold transition-all duration-200 ${
                   active
-                    ? '-mb-px z-10 translate-y-0 border-[#2C3545] bg-[#0C0F14] text-[#F2EFE9]'
+                    ? '-mb-px z-10 translate-y-0 border-[#2C3545] bg-[var(--bg-surface)] text-[#F2EFE9]'
                     : 'translate-y-0.5 border-[#171C24] bg-[#090B0F] text-[#8E98A8] hover:translate-y-0 hover:text-[#F2EFE9]'
                 }`}
               >
@@ -312,13 +312,13 @@ export const FolioTab: React.FC<FolioTabProps> = ({
         <div
           key={activeFolder}
           style={{ animation: 'folioUnfold 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards' }}
-          className="relative rounded-b-xl rounded-tr-xl border border-[#2C3545] bg-[#0C0F14] p-5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
+          className="relative rounded-b-xl rounded-tr-xl border border-[#2C3545] bg-[var(--bg-surface)] p-5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
         >
           {/* Folder 01: Title & Credits */}
           {activeFolder === 'credits' && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <aside className="lg:col-span-5">
-                <div className="viewfinder-frame flex min-h-[380px] flex-col justify-between rounded-xl border border-[#1C222B] bg-[#080A0E] p-8 text-center transition-transform duration-300 hover:[transform:perspective(900px)_rotateY(1.5deg)_rotateX(1deg)]">
+                <div className="viewfinder-frame flex min-h-[380px] flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[#080A0E] p-8 text-center transition-transform duration-300 hover:[transform:perspective(900px)_rotateY(1.5deg)_rotateX(1deg)]">
                   <div className="font-hud text-[10px] uppercase tracking-[0.24em] text-[#8E98A8]">
                     {(project.productionBanner || 'KATHAI KURAL PRODUCTIONS').toUpperCase()}
                   </div>
@@ -335,7 +335,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-[#1C222B] pt-4 font-hud text-[10px] text-[#8E98A8]">
+                  <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 font-hud text-[10px] text-[#8E98A8]">
                     <span>{project.genre.toUpperCase()} · {project.language.toUpperCase()}</span>
                     <span>{sceneCount} SCENES · {wordCount} WORDS</span>
                   </div>
@@ -353,7 +353,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                     <input
                       value={project.title}
                       onChange={(e) => onUpdateMeta({ title: e.target.value })}
-                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 font-cinema-serif text-sm text-[#E5A93B] outline-none focus:border-[#E5A93B]"
+                      className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-cinema-serif text-sm text-[#E5A93B] outline-none focus:border-[#E5A93B]"
                     />
                   </label>
 
@@ -362,7 +362,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                     <input
                       value={project.productionBanner ?? 'KATHAI KURAL PRODUCTIONS'}
                       onChange={(e) => onUpdateMeta({ productionBanner: e.target.value })}
-                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                      className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 outline-none focus:border-[#E5A93B]"
                     />
                   </label>
 
@@ -371,7 +371,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                     <input
                       value={project.writer}
                       onChange={(e) => onUpdateMeta({ writer: e.target.value })}
-                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                      className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 outline-none focus:border-[#E5A93B]"
                     />
                   </label>
 
@@ -380,7 +380,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                     <input
                       value={project.director}
                       onChange={(e) => onUpdateMeta({ director: e.target.value })}
-                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                      className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 outline-none focus:border-[#E5A93B]"
                     />
                   </label>
 
@@ -389,7 +389,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                     <select
                       value={project.genre}
                       onChange={(e) => onUpdateMeta({ genre: e.target.value })}
-                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                      className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 outline-none focus:border-[#E5A93B]"
                     >
                       {GENRES.map((g) => (
                         <option key={g} value={g}>{g}</option>
@@ -404,7 +404,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                       onChange={(e) =>
                         onUpdateMeta({ language: e.target.value as FolioProjectMeta['language'] })
                       }
-                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                      className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 outline-none focus:border-[#E5A93B]"
                     >
                       {LANGUAGES.map((l) => (
                         <option key={l} value={l}>{l}</option>
@@ -429,7 +429,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                   value={project.logline}
                   onChange={(e) => onUpdateMeta({ logline: e.target.value })}
                   placeholder="When [inciting incident], a [protagonist] must [goal] before [stakes]..."
-                  className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                  className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 outline-none focus:border-[#E5A93B]"
                 />
               </label>
 
@@ -440,7 +440,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                   value={project.synopsis ?? ''}
                   onChange={(e) => onUpdateMeta({ synopsis: e.target.value })}
                   placeholder="1-paragraph narrative overview for producers and actors..."
-                  className="w-full rounded-md border border-[#1C222B] bg-[#06080B] p-3 outline-none focus:border-[#E5A93B]"
+                  className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 outline-none focus:border-[#E5A93B]"
                 />
               </label>
 
@@ -451,7 +451,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                   value={project.treatmentSummary ?? ''}
                   onChange={(e) => onUpdateMeta({ treatmentSummary: e.target.value })}
                   placeholder="Act-by-act prose summary or directorial tone notes..."
-                  className="w-full rounded-md border border-[#1C222B] bg-[#06080B] p-3 outline-none focus:border-[#E5A93B]"
+                  className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 outline-none focus:border-[#E5A93B]"
                 />
               </label>
             </div>
@@ -468,7 +468,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setDeskCards(buildSeedCards(project))}
-                  className="inline-flex items-center gap-1 rounded border border-[#1C222B] bg-[#06080B] px-2.5 py-1 text-[11px] text-[#8E98A8] transition hover:text-[#F2EFE9]"
+                  className="inline-flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] text-[#8E98A8] transition hover:text-[#F2EFE9]"
                 >
                   <RotateCcw className="h-3 w-3" /> Reset Desk
                 </button>
@@ -479,13 +479,13 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                   value={newNoteTitle}
                   onChange={(e) => setNewNoteTitle(e.target.value)}
                   placeholder="Card title (e.g. CLIMAX PROP)"
-                  className="w-48 rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                  className="w-48 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
                 />
                 <input
                   value={newNoteBody}
                   onChange={(e) => setNewNoteBody(e.target.value)}
                   placeholder="Jot a margin note, visual reference, or twist..."
-                  className="min-w-[220px] flex-1 rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                  className="min-w-[220px] flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
                 />
                 <button
                   type="submit"
@@ -498,7 +498,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
               {/* Tactile Optical Grid Desk Surface */}
               <div
                 ref={deskRef}
-                className="relative h-[440px] w-full overflow-hidden rounded-xl border border-[#1C222B] bg-[#07090D]"
+                className="relative h-[440px] w-full overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[#07090D]"
                 style={{
                   backgroundImage:
                     'linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px)',

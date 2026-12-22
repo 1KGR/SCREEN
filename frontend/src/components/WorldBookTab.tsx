@@ -60,8 +60,8 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
   };
 
   return (
-    <div className="space-y-5 rounded-2xl border border-[#1E2530] bg-[#06080B] p-6 text-[#F2EFE9]">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] pb-4">
+    <div className="space-y-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-6 text-[#F2EFE9]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#38B2AC]">
             WorldBook · Bible &amp; Continuity
@@ -71,7 +71,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
           </h2>
         </div>
 
-        <div className="flex rounded-md border border-[#1E2530] bg-[#0C0F14] p-0.5 text-xs">
+        <div className="flex rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-xs">
           <button
             type="button"
             onClick={() => setView("characters")}
@@ -109,7 +109,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
       </header>
 
       {view === "timeline" ? (
-        <div className="space-y-3 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-4">
+        <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
           <div className="flex items-center justify-between text-xs">
             <span className="font-mono text-[10px] uppercase tracking-wider text-[#38B2AC]">
               Top Cast Scene Presence Timeline
@@ -128,7 +128,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
                     {c.scenesAppeared.length} sc · {c.dialogueCount} lines
                   </span>
                 </div>
-                <div className="relative flex h-2 w-full overflow-hidden rounded-full bg-[#06080B]">
+                <div className="relative flex h-2 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)]">
                   {c.scenesAppeared.map((scNo) => {
                     const idx = Math.max(0, continuity.allScenes.indexOf(scNo));
                     const leftPct = (idx / totalSc) * 100;
@@ -154,7 +154,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
         </div>
       ) : view === "characters" ? (
         characters.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#1E2530] p-10 text-center text-xs text-[#667085]">
+          <div className="rounded-xl border border-dashed border-[var(--border-hairline)] p-10 text-center text-xs text-[#667085]">
             No speaking characters detected yet. Add dialogue in DraftRoom (e.g., &quot;Dharun: Nee yen vandha?&quot;) to auto-build your Character Bible.
           </div>
         ) : (
@@ -162,9 +162,9 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
             {characters.map((c) => (
               <div
                 key={c.id}
-                className="space-y-3 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-4"
+                className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
               >
-                <div className="flex items-start justify-between gap-2 border-b border-[#1E2530] pb-2.5">
+                <div className="flex items-start justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
                   <div>
                     <h3 className="font-mono text-base font-bold text-[#E5A93B]">{c.name}</h3>
                     <div className="mt-0.5 font-mono text-[11px] text-[#8E98A8]">
@@ -174,7 +174,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
                   <select
                     value={c.role}
                     onChange={(e) => updateField(c.id, "role", e.target.value)}
-                    className="rounded border border-[#1E2530] bg-[#06080B] px-2 py-1 text-[11px] text-[#38B2AC]"
+                    className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[#38B2AC]"
                   >
                     {(["Protagonist", "Antagonist", "Supporting", "Ensemble"] as const).map((r) => (
                       <option key={r} value={r}>
@@ -184,7 +184,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
                   </select>
                 </div>
 
-                <p className="rounded bg-[#06080B] px-3 py-2 font-mono text-[11px] italic text-[#CBD5E1]">
+                <p className="rounded bg-[var(--bg-canvas)] px-3 py-2 font-mono text-[11px] italic text-[#CBD5E1]">
                   &ldquo;{c.sampleLine}&rdquo;
                 </p>
 
@@ -193,19 +193,19 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
                     value={c.objective}
                     onChange={(e) => updateField(c.id, "objective", e.target.value)}
                     placeholder="Core Objective (What do they desperately want?)"
-                    className="w-full rounded border border-[#1E2530] bg-[#06080B] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
                   />
                   <input
                     value={c.flawOrSecret}
                     onChange={(e) => updateField(c.id, "flawOrSecret", e.target.value)}
                     placeholder="Flaw / Hidden Secret (What holds them back?)"
-                    className="w-full rounded border border-[#1E2530] bg-[#06080B] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
                   />
                   <input
                     value={c.castingNote}
                     onChange={(e) => updateField(c.id, "castingNote", e.target.value)}
                     placeholder="Casting / Look / Voice Reference"
-                    className="w-full rounded border border-[#1E2530] bg-[#06080B] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
                   />
                 </div>
               </div>
@@ -213,14 +213,14 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
           </div>
         )
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[#1E2530] bg-[#0C0F14]">
+        <div className="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
           {continuity.rows.length === 0 ? (
             <div className="p-8 text-center text-xs text-[#667085]">
               Highlight props, wardrobe, or vehicles in SlateMarks (or click Auto-Scan Crew) to populate your scene-by-scene Continuity Matrix.
             </div>
           ) : (
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#1E2530] bg-[#10141C] font-mono text-[10px] uppercase text-[#8E98A8]">
+              <thead className="border-b border-[var(--border-hairline)] bg-[#10141C] font-mono text-[10px] uppercase text-[#8E98A8]">
                 <tr>
                   <th className="px-4 py-3">Element</th>
                   <th className="px-4 py-3">Dept</th>

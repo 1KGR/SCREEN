@@ -85,7 +85,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
   return (
     <div className="space-y-6 text-[#F2EFE9]">
       {/* Minimal Editorial Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C222B] pb-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#45A29E]">
             StoryPulse · Pacing &amp; Table-Read
@@ -109,7 +109,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
             <button
               type="button"
               onClick={stopRead}
-              className="rounded-md border border-[#1C222B] bg-[#0B0E13] p-1.5 text-[#D97757]"
+              className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[#D97757]"
               title="Stop"
             >
               <Square className="h-3.5 w-3.5" />
@@ -119,7 +119,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
       </header>
 
       {/* Hairline Telemetry Strip (Clean, Zero Chunky Cards) */}
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-[#1C222B] pb-4 text-xs">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-[var(--border-hairline)] pb-4 text-xs">
         <div>
           <span className="block font-mono text-[10px] uppercase tracking-wider text-[#8E98A8]">Scenes</span>
           <span className="font-mono text-lg font-semibold text-[#F2EFE9]">{points.length}</span>
@@ -145,7 +145,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
       </div>
 
       {/* Smooth Bezier Area Tension Graph */}
-      <section className="apple-rim rounded-xl border border-[#1C222B] bg-[#0B0E13] p-5 space-y-4">
+      <section className="apple-rim rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#8E98A8]">
           <span>Scene-by-Scene Tension</span>
           <span>Click any beat to inspect</span>
@@ -216,7 +216,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
         </svg>
 
         {activePoint && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1C222B] pt-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-xs">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="font-mono font-semibold text-[#E5A93B]">
                 SC {activePoint.sceneNumber}
@@ -236,7 +236,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
 
       {/* Active Table-Read Line */}
       {activeCueIdx >= 0 && queue[activeCueIdx] && (
-        <div className="flex items-start gap-3 rounded-xl border border-[#E5A93B]/35 bg-[#0B0E13] px-4 py-3 text-xs">
+        <div className="flex items-start gap-3 rounded-xl border border-[#E5A93B]/35 bg-[var(--bg-surface)] px-4 py-3 text-xs">
           <Volume2 className="mt-0.5 h-4 w-4 text-[#E5A93B]" />
           <div>
             <span className="font-mono text-[10px] uppercase text-[#E5A93B]">

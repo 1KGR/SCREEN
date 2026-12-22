@@ -25,41 +25,42 @@
 
 :root,
 :root[data-theme="dark"] {
-  --bg-canvas: #06080B;
-  --bg-sidebar: #0A0D12;
-  --bg-panel: #0C0F14;
-  --bg-script-sheet: #10141B;
-  --bg-script-stack: #0B0E13;
-  --bg-pill: #151A22;
-  --border-hairline: #1C222B;
+  /* Warm Kodak Darkroom / Espresso-Obsidian & Aged Brass Cinema Palette */
+  --bg-canvas: #0E0D0B;
+  --bg-sidebar: #13110E;
+  --bg-panel: #181512;
+  --bg-script-sheet: #1E1A16;
+  --bg-script-stack: #14120F;
+  --bg-pill: #221E19;
+  --border-hairline: #2E2821;
 
   /* Backwards-compatible aliases */
   --bg-surface: var(--bg-panel);
   --bg-elevated: var(--bg-pill);
   --bg-script: var(--bg-script-sheet);
   --border-subtle: var(--border-hairline);
-  --border-strong: #273040;
+  --border-strong: #433A30;
 
-  /* Typography */
-  --text-primary: #F2EFE9;
-  --text-secondary: #8E98A8;
-  --text-muted: #7C8798;
+  /* Typography Ink (Fonts strictly untouched) */
+  --text-primary: #F3EDE2;
+  --text-secondary: #B0A79A;
+  --text-muted: #8B8275;
 
-  /* Brand & Functional Accents */
-  --accent-gold: #E5A93B;
-  --accent-amber-mid: #C88A2E;
-  --accent-amber-muted: #8F6424;
-  --accent-teal: #38B2AC;
-  --accent-coral: #E05A4F;
+  /* Brand & Functional Accents — 2 Signature Accents + Muted Alert */
+  --accent-gold: #DDA15E;
+  --accent-amber-mid: #BC8343;
+  --accent-amber-muted: #7C552B;
+  --accent-teal: #6B9080;
+  --accent-coral: #C96A52;
 
   /* Aliases & Primary CTA */
   --accent-amber: var(--accent-gold);
   --accent-sky: var(--accent-teal);
   --accent-emerald: var(--accent-teal);
   --btn-primary-bg: var(--accent-gold);
-  --btn-primary-fg: #06080B;
+  --btn-primary-fg: #0E0D0B;
   --btn-danger-bg: var(--accent-coral);
-  --btn-danger-fg: #ffffff;
+  --btn-danger-fg: #F3EDE2;
 }
 
 :root[data-theme="light"] {
