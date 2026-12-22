@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clapperboard, Cpu, Film, Flame, Lock, Plus, Trash2, Wand2 } from "lucide-react";
+import { Clapperboard, Cpu, Film, Flame, LayoutGrid, List, Lock, Plus, Trash2, Wand2 } from "lucide-react";
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { ProjectSummary } from "../lib/types";
@@ -78,6 +78,7 @@ export function ProjectHub({
   const [engineSample, setEngineSample] = useState<string>("");
   const [testingEngine, setTestingEngine] = useState(false);
   const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(() => !enteredStudioInTab);
+  const [slateView, setSlateView] = useState<"grid" | "list">("grid");
   const [showHeroLanding, setShowHeroLanding] = useState<boolean>(false);
   const [hubSearch, setHubSearch] = useState("");
   const [customDailyGoal, setCustomDailyGoal] = useState(500);
@@ -536,6 +537,7 @@ export function ProjectHub({
         projectCount={projects.length}
         totalScenes={projects.reduce((acc, p) => acc + (p.scene_count ?? 0), 0)}
         todayWords={writingStats?.today_words ?? 0}
+        weekWords={writingStats?.week_words ?? 0}
         allTimeWords={writingStats?.all_time_words ?? 0}
         streakDays={writingStats?.current_streak ?? 0}
         onDailyGoalChange={setCustomDailyGoal}
@@ -561,21 +563,49 @@ export function ProjectHub({
                 placeholder="Filter productions by title, director, or logline..."
                 className="w-full max-w-sm bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
               />
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                {projects.filter((p) => {
-                  const q = hubSearch.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    p.title.toLowerCase().includes(q) ||
-                    (p.director || "").toLowerCase().includes(q) ||
-                    (p.logline || "").toLowerCase().includes(q)
-                  );
-                }).length}{" "}
-                / {projects.length} SLATES
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  {projects.filter((p) => {
+                    const q = hubSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      p.title.toLowerCase().includes(q) ||
+                      (p.director || "").toLowerCase().includes(q) ||
+                      (p.logline || "").toLowerCase().includes(q)
+                    );
+                  }).length}{" "}
+                  / {projects.length} SLATES
+                </span>
+                <div className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setSlateView("grid")}
+                    title="Grid View"
+                    className={`inline-flex items-center gap-1 rounded px-2 py-1 ${
+                      slateView === "grid"
+                        ? "bg-[var(--accent-gold)] text-[#0A0D12] font-semibold"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <LayoutGrid className="h-3 w-3" /> Grid
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlateView("list")}
+                    title="Slate List View"
+                    className={`inline-flex items-center gap-1 rounded px-2 py-1 ${
+                      slateView === "list"
+                        ? "bg-[var(--accent-gold)] text-[#0A0D12] font-semibold"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <List className="h-3 w-3" /> Slate List
+                  </button>
+                </div>
+              </div>
             </div>
           )}
-          <div className={`grid gap-3.5 sm:grid-cols-2 ${slateCols === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
+          <div className={slateView === "list" ? "space-y-2" : `grid gap-3.5 sm:grid-cols-2 ${slateCols === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
             {projects
               .filter((p) => {
                 const q = hubSearch.trim().toLowerCase();

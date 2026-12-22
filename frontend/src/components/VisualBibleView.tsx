@@ -51,7 +51,16 @@ export function VisualBibleView({ projectId, scenes, onSetLock }: Props) {
   }
 
   const graph = useMemo(() => {
-    const nodes = characters.slice(0, 10).map((c, idx, arr) => {
+    // Filter out slugline leaks and rank top 10 speaking/recurring cast across scenes
+    const validChars = characters.filter(
+      (c) => !/\b(DAY|NIGHT|CORRIDOR|LODGE|INT\.|EXT\.|ROOM|STREET)\b/i.test(c.name) && c.name.trim().length >= 2,
+    );
+    const ranked = [...validChars].sort((a, b) => {
+      const countA = scenes.filter((s) => s.body_text.toUpperCase().includes(a.name.toUpperCase())).length;
+      const countB = scenes.filter((s) => s.body_text.toUpperCase().includes(b.name.toUpperCase())).length;
+      return countB - countA;
+    });
+    const nodes = ranked.slice(0, 10).map((c, idx, arr) => {
       const angle = (idx / Math.max(1, arr.length)) * Math.PI * 2 - Math.PI / 2;
       const r = arr.length <= 2 ? 70 : 95;
       return {

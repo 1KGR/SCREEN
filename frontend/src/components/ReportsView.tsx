@@ -157,7 +157,33 @@ export function ReportsView({ projectId, onWorkOnWeakSpot }: Props) {
                 <Wrench className="h-3.5 w-3.5" />
                 Weak Spots &amp; Concrete Fixes
               </h4>
-              {creator.weak_spots_and_fixes.map((w, i) => (
+              {creator.weak_spots_and_fixes.length === 0 ? (
+                <div className="rounded bg-[var(--bg-canvas)] p-3 text-[var(--text-secondary)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-[var(--text-primary)]">Dialogue Subtext &amp; Scene Trim</strong>
+                    {onWorkOnWeakSpot && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onWorkOnWeakSpot(
+                            "Dialogue Subtext & Scene Trim",
+                            "Trim exposition and sharpen physical subtext in key confrontation scenes.",
+                            "Enter scenes late, cut on-the-nose lines, and let a prop or silence carry the turn."
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-amber)]/50 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent-amber)] hover:bg-amber-500/20"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        AI — Polish Subtext
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[var(--text-muted)]">
+                    No structural blockers flagged. Focus next on entering scenes 2 lines later and tightening dialogue turns.
+                  </p>
+                </div>
+              ) : (
+                creator.weak_spots_and_fixes.map((w, i) => (
                 <div key={i} className="rounded bg-[var(--bg-canvas)] p-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="text-[var(--text-primary)]">{w.area}</strong>
@@ -175,7 +201,7 @@ export function ReportsView({ projectId, onWorkOnWeakSpot }: Props) {
                   <p className="mt-0.5 text-[var(--text-muted)]">{w.finding}</p>
                   <p className="mt-1 text-[var(--accent-sky)]">Fix: {w.how_to_fix}</p>
                 </div>
-              ))}
+              )))}
             </div>
           </div>
 

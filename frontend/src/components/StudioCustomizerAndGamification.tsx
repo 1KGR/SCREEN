@@ -30,6 +30,7 @@ interface Props {
   projectCount: number;
   totalScenes: number;
   todayWords: number;
+  weekWords?: number;
   allTimeWords: number;
   streakDays: number;
   onDailyGoalChange?: (goal: number) => void;
@@ -41,6 +42,7 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
   projectCount,
   totalScenes,
   todayWords,
+  weekWords = 0,
   allTimeWords,
   streakDays,
   onDailyGoalChange,
@@ -267,6 +269,29 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
               {b.label}
             </span>
           ))}
+        </div>
+      </div>
+
+      {/* Original Weekly Reel Sprint Progress */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[11px]">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+            Weekly Reel Sprint
+          </span>
+          <span className="text-[var(--text-muted)]">
+            {weekWords.toLocaleString()} / 2,500 script words this 7-day shoot cycle
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="h-1.5 w-28 overflow-hidden rounded-full bg-[var(--bg-surface)]">
+            <div
+              className="h-full rounded-full bg-[var(--accent-teal)] transition-all duration-300"
+              style={{ width: `${Math.min(100, Math.round((weekWords / 2500) * 100))}%` }}
+            />
+          </div>
+          <span className="font-mono text-[10px] text-[var(--accent-teal)]">
+            {Math.min(100, Math.round((weekWords / 2500) * 100))}%
+          </span>
         </div>
       </div>
 

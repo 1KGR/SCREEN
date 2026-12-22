@@ -26,11 +26,20 @@ const NON_CHARACTER_RX =
 const TRAILING_TOD_RX = /\b(DAY|NIGHT|MORNING|EVENING|DUSK|DAWN|CONTINUOUS|SHOT)\s*$/i;
 
 function normalizeCharName(raw: string): string | null {
-  const cleaned = raw
+  let cleaned = raw
     .replace(/\s*\((?:V\.O\.|O\.S\.|CONT'D|FILTERED|ON PHONE|\d{1,3}(?:\s*YRS?)?)\)\s*/gi, "")
     .replace(/[:\-–]+$/, "")
     .trim()
     .toUpperCase();
+
+  // Collapse OCR-spaced single letters (e.g. "A I Y A A" -> "AIYAA") and digit-1 OCR slips ("A1 YAA" -> "AIYAA")
+  if (/^(?:[A-Z0-9]\s+){2,}[A-Z0-9]$/.test(cleaned)) {
+    cleaned = cleaned.replace(/\s+/g, "");
+  }
+  cleaned = cleaned.replace(/\bA1\s*YAA\b/g, "AIYAA").replace(/\bAI\s+YAA\b/g, "AIYAA");
+  if (/^[A-Z]*1[A-Z]+$/.test(cleaned)) {
+    cleaned = cleaned.replace(/1/g, "I");
+  }
 
   if (cleaned.length < 2 || cleaned.length > 28) return null;
   if (NON_CHARACTER_RX.test(cleaned)) return null;
