@@ -25,42 +25,42 @@
 
 :root,
 :root[data-theme="dark"] {
-  /* Warm Kodak Darkroom / Espresso-Obsidian & Aged Brass Cinema Palette */
-  --bg-canvas: #0E0D0B;
-  --bg-sidebar: #13110E;
-  --bg-panel: #181512;
-  --bg-script-sheet: #1E1A16;
-  --bg-script-stack: #14120F;
-  --bg-pill: #221E19;
-  --border-hairline: #2E2821;
+  /* Apple / A24 / Netflix "Cinematic Noir" — Pure Monochrome + Signal Crimson (matches logo slash) */
+  --bg-canvas: #0A0A0A;
+  --bg-sidebar: #0F0F10;
+  --bg-panel: #161618;
+  --bg-script-sheet: #1C1C1E;
+  --bg-script-stack: #121214;
+  --bg-pill: #222225;
+  --border-hairline: #2C2C2E;
 
   /* Backwards-compatible aliases */
   --bg-surface: var(--bg-panel);
   --bg-elevated: var(--bg-pill);
   --bg-script: var(--bg-script-sheet);
   --border-subtle: var(--border-hairline);
-  --border-strong: #433A30;
+  --border-strong: #3A3A3C;
 
   /* Typography Ink (Fonts strictly untouched) */
-  --text-primary: #F3EDE2;
-  --text-secondary: #B0A79A;
-  --text-muted: #8B8275;
+  --text-primary: #F5F5F7;
+  --text-secondary: #A1A1A6;
+  --text-muted: #8E8E93;
 
-  /* Brand & Functional Accents — 2 Signature Accents + Muted Alert */
-  --accent-gold: #DDA15E;
-  --accent-amber-mid: #BC8343;
-  --accent-amber-muted: #7C552B;
-  --accent-teal: #6B9080;
-  --accent-coral: #C96A52;
+  /* Brand & Functional Accents — Crisp Signal Crimson + Studio Silver */
+  --accent-gold: #E50914;
+  --accent-amber-mid: #B80710;
+  --accent-amber-muted: #6E0A0F;
+  --accent-teal: #D4D4D8;
+  --accent-coral: #FF453A;
 
   /* Aliases & Primary CTA */
   --accent-amber: var(--accent-gold);
   --accent-sky: var(--accent-teal);
   --accent-emerald: var(--accent-teal);
-  --btn-primary-bg: var(--accent-gold);
-  --btn-primary-fg: #0E0D0B;
-  --btn-danger-bg: var(--accent-coral);
-  --btn-danger-fg: #F3EDE2;
+  --btn-primary-bg: #E50914;
+  --btn-primary-fg: #FFFFFF;
+  --btn-danger-bg: #FF453A;
+  --btn-danger-fg: #FFFFFF;
 }
 
 :root[data-theme="light"] {
@@ -267,7 +267,7 @@ kbd,
     box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
   background-image: radial-gradient(
     320px circle at var(--mx, 50%) var(--my, 0%),
-    rgba(229, 169, 59, 0.085),
+    rgba(245, 245, 247, 0.065),
     transparent 70%
   );
 }

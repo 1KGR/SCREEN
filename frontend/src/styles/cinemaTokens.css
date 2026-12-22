@@ -2,21 +2,21 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap');
 
 :root {
-  --bg-canvas: #0e0d0b;
-  --bg-surface: #181512;
-  --bg-elevated: #221e19;
-  --border-hairline: #2e2821;
-  --border-active: #433a30;
+  --bg-canvas: #0a0a0a;
+  --bg-surface: #161618;
+  --bg-elevated: #222225;
+  --border-hairline: #2c2c2e;
+  --border-active: #3a3a3c;
 
-  --ink-primary: #f3ede2;
-  --ink-secondary: #d4cbc0;
-  --ink-muted: #9e9587;
-  --ink-faint: #6f675b;
+  --ink-primary: #f5f5f7;
+  --ink-secondary: #d4d4d8;
+  --ink-muted: #a1a1a6;
+  --ink-faint: #636366;
 
-  --accent-gold: #dda15e;
-  --accent-teal: #6b9080;
-  --accent-tally: #c96a52;
-  --accent-danger: #c96a52;
+  --accent-gold: #e50914;
+  --accent-teal: #d4d4d8;
+  --accent-tally: #ff453a;
+  --accent-danger: #ff453a;
 
   /* Movie-poster display + Syne hero + crisp UI + true screenplay Courier */
   --font-hero: 'Syne', 'Space Grotesk', sans-serif;
@@ -31,7 +31,7 @@
 html,
 body {
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(221, 161, 94, 0.08), transparent 70%);
+  background-image: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(229, 9, 20, 0.07), transparent 68%);
   background-attachment: fixed;
   color: var(--ink-primary);
   font-family: var(--font-body);

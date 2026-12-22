@@ -1,6 +1,6 @@
 // src/studio/retentionStore.ts
 
-export type StudioAccentId = "gold" | "teal" | "crimson" | "cobalt";
+export type StudioAccentId = "crimson" | "silver" | "cobalt" | "gold";
 
 export interface LastEditedScene {
   projectId: number;
@@ -24,17 +24,17 @@ export const ACCENT_PRESETS: Record<
   StudioAccentId,
   { label: string; hex: string; soft: string }
 > = {
-  gold: { label: "Cinema Gold", hex: "#E5A93B", soft: "rgba(229, 169, 59, 0.14)" },
-  teal: { label: "Optical Teal", hex: "#38B2AC", soft: "rgba(56, 178, 172, 0.14)" },
-  crimson: { label: "Nolan Crimson", hex: "#E05A4F", soft: "rgba(224, 90, 79, 0.14)" },
-  cobalt: { label: "Cobalt Slate", hex: "#60A5FA", soft: "rgba(96, 165, 250, 0.14)" },
+  crimson: { label: "Cinema Crimson", hex: "#E50914", soft: "rgba(229, 9, 20, 0.14)" },
+  silver: { label: "A24 Silver", hex: "#E5E5EA", soft: "rgba(229, 229, 234, 0.12)" },
+  cobalt: { label: "Leica Cobalt", hex: "#5E9EFF", soft: "rgba(94, 158, 255, 0.14)" },
+  gold: { label: "Studio Amber", hex: "#E5A93B", soft: "rgba(229, 169, 59, 0.14)" },
 };
 
-const PREFS_KEY = "dr_screenplay_studio_prefs_v1";
+const PREFS_KEY = "dr_screenplay_studio_prefs_v2";
 const RETENTION_EVENT = "dr-screenplay-retention-change";
 
 const DEFAULT_PREFS: StudioPrefs = {
-  accent: "gold",
+  accent: "crimson",
   dailyGoal: 500,
   cardColumns: 3,
   guidedMode: true,
@@ -80,10 +80,14 @@ export function subscribeStudioPrefs(cb: (prefs: StudioPrefs) => void): () => vo
 
 export function applyStudioAccentCss(accent: StudioAccentId) {
   if (typeof document === "undefined") return;
-  const preset = ACCENT_PRESETS[accent] ?? ACCENT_PRESETS.gold;
+  const preset = ACCENT_PRESETS[accent] ?? ACCENT_PRESETS.crimson;
   document.documentElement.style.setProperty("--accent-gold", preset.hex);
   document.documentElement.style.setProperty("--accent-amber", preset.hex);
   document.documentElement.style.setProperty("--btn-primary-bg", preset.hex);
+  document.documentElement.style.setProperty(
+    "--btn-primary-fg",
+    accent === "silver" || accent === "gold" ? "#0A0A0A" : "#FFFFFF"
+  );
 }
 
 export interface RetentionSummary {
