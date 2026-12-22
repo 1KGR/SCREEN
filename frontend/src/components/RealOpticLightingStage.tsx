@@ -2,11 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
   AlertTriangle,
+  Camera,
   Check,
   Copy,
   Crosshair,
   Grid,
   Lightbulb,
+  RotateCcw,
   Sliders,
 } from 'lucide-react';
 import { SENSOR_PRESETS } from '../lib/optics';
@@ -201,10 +203,13 @@ function buildThalapathySilhouette(): THREE.Group {
   add(head, new THREE.SphereGeometry(0.114, 20, 20), hairBeardMat, [0, 0.01, -0.058], [1.02, 1.08, 0.88]);
 
   // --- ICONIC DARK AVIATOR / WAYFARER SUNGLASSES ---
-  add(head, new THREE.BoxGeometry(0.062, 0.036, 0.012), glassLensMat, [-0.044, 0.022, 0.108], [1, 1, 1], [0, 0.12, 0]);
-  add(head, new THREE.BoxGeometry(0.062, 0.036, 0.012), glassLensMat, [0.044, 0.022, 0.108], [1, 1, 1], [0, -0.12, 0]);
-  add(head, new THREE.BoxGeometry(0.165, 0.006, 0.014), frameMetalMat, [0, 0.04, 0.11]);
-  add(head, new THREE.BoxGeometry(0.03, 0.006, 0.014), frameMetalMat, [0, 0.024, 0.112]);
+  const sunglassesGroup = new THREE.Group();
+  sunglassesGroup.name = 'sunglasses';
+  add(sunglassesGroup, new THREE.BoxGeometry(0.062, 0.036, 0.012), glassLensMat, [-0.044, 0.022, 0.108], [1, 1, 1], [0, 0.12, 0]);
+  add(sunglassesGroup, new THREE.BoxGeometry(0.062, 0.036, 0.012), glassLensMat, [0.044, 0.022, 0.108], [1, 1, 1], [0, -0.12, 0]);
+  add(sunglassesGroup, new THREE.BoxGeometry(0.165, 0.006, 0.014), frameMetalMat, [0, 0.04, 0.11]);
+  add(sunglassesGroup, new THREE.BoxGeometry(0.03, 0.006, 0.014), frameMetalMat, [0, 0.024, 0.112]);
+  head.add(sunglassesGroup);
 
   // --- NECK & POPPED-COLLAR JACKET ---
   add(hero, new THREE.CylinderGeometry(0.054, 0.068, 0.16, 24), skinMat, [0, 1.35, -0.005]);
@@ -249,6 +254,14 @@ export const RealOpticLightingStage: React.FC<Props> = ({
 
   const [localAspectId, setLocalAspectId] = useState('2.39:1');
   const [showGrid, setShowGrid] = useState(true);
+  const [showShades, setShowShades] = useState(true);
+  const [heroYaw, setHeroYaw] = useState(0);
+  const [lastCaptureUrl, setLastCaptureUrl] = useState<string | null>(null);
+  const rotatingRef = useRef<{ active: boolean; startX: number; startYaw: number }>({
+    active: false,
+    startX: 0,
+    startYaw: 0,
+  });
   const [keyAngle, setKeyAngle] = useState(-62);
   const [keyHeight, setKeyHeight] = useState(1.9);
   const [keyIntensity, setKeyIntensity] = useState(65);
@@ -294,6 +307,8 @@ export const RealOpticLightingStage: React.FC<Props> = ({
     renderer: THREE.WebGLRenderer;
     scene: THREE.Scene;
     camera: THREE.PerspectiveCamera;
+    hero: THREE.Group;
+    sunglasses: THREE.Object3D | null;
     keyLight: THREE.SpotLight;
     fillLight: THREE.DirectionalLight;
     rimLight: THREE.SpotLight;
@@ -363,7 +378,11 @@ export const RealOpticLightingStage: React.FC<Props> = ({
     persp.position.set(0, 1.52, 1.8);
     persp.lookAt(0, 1.48, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
@@ -376,6 +395,7 @@ export const RealOpticLightingStage: React.FC<Props> = ({
 
     const bust = buildThalapathySilhouette();
     scene.add(bust);
+    const sunglasses = bust.getObjectByName('sunglasses') ?? null;
 
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(14, 14),
@@ -429,7 +449,7 @@ export const RealOpticLightingStage: React.FC<Props> = ({
     rimLight.target.position.set(0, 1.5, 0);
     scene.add(rimLight, rimLight.target);
 
-    threeRef.current = { renderer, scene, camera: persp, keyLight, fillLight, rimLight, bokehOrbs };
+    threeRef.current = { renderer, scene, camera: persp, hero: bust, sunglasses, keyLight, fillLight, rimLight, bokehOrbs };
 
     const onResize = () => {
       if (!container) return;
@@ -484,7 +504,9 @@ export const RealOpticLightingStage: React.FC<Props> = ({
     t.rimLight.color.set(rimColor);
 
     t.bokehOrbs.forEach((orb) => orb.scale.setScalar(calc.bokehScale));
-  }, [calc, distanceM, keyAngle, keyHeight, keyIntensity, keyColor, fillIntensity, rimIntensity, rimColor]);
+    t.hero.rotation.y = heroYaw;
+    if (t.sunglasses) t.sunglasses.visible = showShades;
+  }, [calc, distanceM, keyAngle, keyHeight, keyIntensity, keyColor, fillIntensity, rimIntensity, rimColor, heroYaw, showShades]);
 
   const applyPreset = (p: (typeof LIGHTING_PRESETS)[number]) => {
     setKeyAngle(p.keyAngle);
@@ -521,6 +543,15 @@ export const RealOpticLightingStage: React.FC<Props> = ({
   };
 
   const handleSave = () => {
+    const t = threeRef.current;
+    if (t) {
+      try {
+        t.renderer.render(t.scene, t.camera);
+        setLastCaptureUrl(t.renderer.domElement.toDataURL('image/png'));
+      } catch {
+        // Ignore if tainted canvas in restricted contexts
+      }
+    }
     const spec = `${cam.label} | ${focalMm}mm f/${aperture} (${aspect.label}) | Dist ${fmtDist(
       distanceM
     )} | 1/${shutterDenom}s ISO ${iso} ND-${ndStops} | Key ${keyAngle}° (${keyColor}) · Fill ${fillIntensity}% · Rim ${rimIntensity}% (${rimColor})`;
@@ -598,6 +629,23 @@ export const RealOpticLightingStage: React.FC<Props> = ({
               ))}
               <button
                 type="button"
+                onClick={() => setShowShades((v) => !v)}
+                className={`rounded border px-1.5 py-0.5 transition ${
+                  showShades ? 'border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]' : 'border-[#2C2C2E] text-[#A1A1AA]'
+                }`}
+              >
+                {showShades ? 'Shades ON' : 'Shades OFF'}
+              </button>
+              <button
+                type="button"
+                title="Reset Hero Angle"
+                onClick={() => setHeroYaw(0)}
+                className="rounded border border-[#2C2C2E] p-1 text-[#A1A1AA] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+              >
+                <RotateCcw className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
                 onClick={() => setShowGrid((v) => !v)}
                 className={`rounded border p-1 transition ${
                   showGrid ? 'border-[#FDB833] text-[#FDB833]' : 'border-[#2C2C2E] text-[#A1A1AA]'
@@ -608,8 +656,28 @@ export const RealOpticLightingStage: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="relative h-[340px] w-full overflow-hidden rounded-lg border border-[#2C2C2E] bg-black">
+          <div
+            className="relative h-[340px] w-full cursor-grab overflow-hidden rounded-lg border border-[#2C2C2E] bg-black active:cursor-grabbing"
+            onPointerDown={(e) => {
+              rotatingRef.current = { active: true, startX: e.clientX, startYaw: heroYaw };
+              (e.currentTarget as HTMLDivElement).setPointerCapture?.(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (!rotatingRef.current.active) return;
+              const delta = e.clientX - rotatingRef.current.startX;
+              setHeroYaw(rotatingRef.current.startYaw + delta * 0.01);
+            }}
+            onPointerUp={() => {
+              rotatingRef.current.active = false;
+            }}
+            onPointerLeave={() => {
+              rotatingRef.current.active = false;
+            }}
+          >
             <div ref={mountRef} className="h-full w-full" />
+            <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 font-hud text-[9px] text-[#A1A1AA]">
+              Drag to Rotate Hero · {Math.round((heroYaw * 180) / Math.PI)}°
+            </div>
 
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div
@@ -630,6 +698,31 @@ export const RealOpticLightingStage: React.FC<Props> = ({
               </div>
             </div>
           </div>
+
+          {lastCaptureUrl && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] p-2">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={lastCaptureUrl}
+                  alt="Captured Lighting Frame"
+                  className="h-12 w-20 rounded border border-[#2C2C2E] object-cover"
+                />
+                <div className="font-hud text-[10px]">
+                  <div className="inline-flex items-center gap-1 text-[#FDB833]">
+                    <Camera className="h-3 w-3" /> Frame Captured
+                  </div>
+                  <div className="text-[#A1A1AA]">{focalMm}mm · f/{aperture} · {aspect.label}</div>
+                </div>
+              </div>
+              <a
+                href={lastCaptureUrl}
+                download={`opticstage-${focalMm}mm-${aspect.id.replace(':', 'x')}.png`}
+                className="rounded border border-[#2C2C2E] px-2.5 py-1 font-hud text-[10px] text-[#F5F5F7] hover:border-[#FDB833] hover:text-[#FDB833]"
+              >
+                Download PNG
+              </a>
+            </div>
+          )}
 
           <div className="grid grid-cols-4 gap-2 font-hud text-[11px]">
             <div className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5">
