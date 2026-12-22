@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Camera, Check, Copy, Grid, Sparkles } from 'lucide-react';
+import { AlertTriangle, Camera, Check, CheckCircle2, Copy, Grid, Sparkles } from 'lucide-react';
+import { SENSOR_PRESETS } from '../lib/optics';
+import type { CameraConfig, DofMetrics } from '../lib/types';
 
 interface SensorSpec {
   id: string;
@@ -9,43 +11,84 @@ interface SensorSpec {
   crop: number;
 }
 
-const SENSORS: SensorSpec[] = [
-  { id: 'ff', label: 'Full Frame (36×24mm)', widthMm: 36, heightMm: 24, crop: 1.0 },
-  { id: 's35', label: 'ARRI Alexa 35 (Super 35)', widthMm: 27.99, heightMm: 19.22, crop: 1.27 },
-  { id: 'apsc', label: 'APS-C Cinema (23.5mm)', widthMm: 23.5, heightMm: 15.6, crop: 1.53 },
-  { id: 'mft', label: 'Micro Four Thirds (17.3mm)', widthMm: 17.3, heightMm: 13.0, crop: 2.0 },
-  { id: 'phone', label: 'Smartphone 1/1.3" Sensor', widthMm: 9.8, heightMm: 7.3, crop: 3.67 },
-];
+const FULL_FRAME_DIAG = Math.hypot(36, 24);
+const SENSORS: SensorSpec[] = Object.values(SENSOR_PRESETS)
+  .filter((s) => s.key !== 'custom')
+  .map((s) => ({
+    id: s.key,
+    label: s.label,
+    widthMm: s.width_mm,
+    heightMm: s.height_mm,
+    crop: Number((FULL_FRAME_DIAG / Math.hypot(s.width_mm, s.height_mm)).toFixed(2)),
+  }));
 
 const ASPECT_RATIOS = [
-  { id: '2.39', label: '2.39:1 Scope', ratio: 2.39 },
-  { id: '1.85', label: '1.85:1 Flat', ratio: 1.85 },
-  { id: '16:9', label: '16:9 HD', ratio: 16 / 9 },
-  { id: '4:3', label: '4:3 Academy', ratio: 4 / 3 },
-  { id: '9:16', label: '9:16 Vertical', ratio: 9 / 16 },
+  { id: '2.39:1', label: '2.39:1 Scope', ratio: 2.39, cameraAspect: '2.39:1' as const },
+  { id: '1.85:1', label: '1.85:1 Flat', ratio: 1.85, cameraAspect: '1.85:1' as const },
+  { id: '16:9', label: '16:9 HD', ratio: 16 / 9, cameraAspect: '16:9' as const },
+  { id: '4:3', label: '4:3 Academy', ratio: 4 / 3, cameraAspect: null },
+  { id: '9:16', label: '9:16 Vertical', ratio: 9 / 16, cameraAspect: null },
 ];
 
 const FOCAL_PRESETS = [18, 24, 35, 50, 85, 100, 135];
 const APERTURE_PRESETS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16];
 
 interface OpticLabVisualizerProps {
+  camera?: CameraConfig;
+  metrics?: DofMetrics;
+  disabled?: boolean;
+  onChange?: (patch: Partial<CameraConfig>) => void;
   onSaveToShotCard?: (summary: string) => void;
 }
 
-export const OpticLabVisualizer: React.FC<OpticLabVisualizerProps> = ({ onSaveToShotCard }) => {
-  const [sensorId, setSensorId] = useState('s35');
-  const [focalMm, setFocalMm] = useState(35);
-  const [aperture, setAperture] = useState(2.0);
-  const [subjectDistM, setSubjectDistM] = useState(4.5);
-  const [aspectId, setAspectId] = useState('2.39');
+export const OpticLabVisualizer: React.FC<OpticLabVisualizerProps> = ({
+  camera,
+  metrics,
+  disabled = false,
+  onChange,
+  onSaveToShotCard,
+}) => {
+  const [localSensorId, setLocalSensorId] = useState('alexa35');
+  const [localFocalMm, setLocalFocalMm] = useState(35);
+  const [localAperture, setLocalAperture] = useState(2.0);
+  const [localSubjectDistM, setLocalSubjectDistM] = useState(4.5);
+  const [localAspectId, setLocalAspectId] = useState('2.39:1');
   const [anamorphic, setAnamorphic] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
   const [copied, setCopied] = useState(false);
 
+  const sensorId = camera?.sensor_key && SENSOR_PRESETS[camera.sensor_key] ? camera.sensor_key : localSensorId;
+  const focalMm = camera?.focal_length_mm ?? localFocalMm;
+  const aperture = camera?.aperture_f ?? localAperture;
+  const subjectDistM = camera?.subject_distance_m ?? localSubjectDistM;
+  const aspectId = localAspectId;
+
+  const setSensorId = (val: string) => {
+    setLocalSensorId(val);
+    onChange?.({ sensor_key: val });
+  };
+  const setFocalMm = (val: number) => {
+    setLocalFocalMm(val);
+    onChange?.({ focal_length_mm: val });
+  };
+  const setAperture = (val: number) => {
+    setLocalAperture(val);
+    onChange?.({ aperture_f: val });
+  };
+  const setSubjectDistM = (val: number) => {
+    setLocalSubjectDistM(val);
+    onChange?.({ subject_distance_m: val });
+  };
+  const setAspectId = (id: string) => {
+    setLocalAspectId(id);
+    const match = ASPECT_RATIOS.find((a) => a.id === id);
+    if (match?.cameraAspect) onChange?.({ aspect: match.cameraAspect });
+  };
+
   const benchRef = useRef<SVGSVGElement | null>(null);
   const [draggingSubject, setDraggingSubject] = useState(false);
 
-  const sensor = SENSORS.find((s) => s.id === sensorId) ?? SENSORS[1];
+  const sensor = SENSORS.find((s) => s.id === sensorId) ?? SENSORS[1] ?? SENSORS[0];
   const aspect = ASPECT_RATIOS.find((a) => a.id === aspectId) ?? ASPECT_RATIOS[0];
 
   // Exact Optical Math (jherr DoF engine)
@@ -123,14 +166,33 @@ export const OpticLabVisualizer: React.FC<OpticLabVisualizerProps> = ({ onSaveTo
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#FDB833] px-3.5 py-1.5 text-xs font-semibold text-[#0A0A0A] transition hover:brightness-110"
-        >
-          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-          {copied ? 'Saved / Copied' : 'Save Lens to Shot Card'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {metrics && (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-hud text-[10px] tabular-nums ${
+                metrics.diffraction_warning
+                  ? 'border-[#FDB833]/50 bg-[#FDB833]/10 text-[#FDB833]'
+                  : 'border-[#2C2C2E] bg-[#161618] text-[#D4D4D8]'
+              }`}
+            >
+              {metrics.diffraction_warning ? (
+                <AlertTriangle className="h-3.5 w-3.5 text-[#FDB833]" />
+              ) : (
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#D4D4D8]" />
+              )}
+              {metrics.diffraction_warning ? 'Diffraction Softening' : 'Sharp'} · {metrics.airy_disk_um}µm
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#FDB833] px-3.5 py-1.5 text-xs font-semibold text-[#0A0A0A] transition hover:brightness-110 disabled:opacity-45"
+          >
+            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? 'Saved / Copied' : 'Save Lens to Shot Card'}
+          </button>
+        </div>
       </header>
 
       {/* Main Split: Left Side-Profile Optical Bench | Right Live Framing & Bokeh Preview */}

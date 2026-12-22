@@ -75,7 +75,7 @@ export function OpticsAnd3DStudio({
   isCurrentVersion,
 }: Props) {
   const activeScene = scenes.find((s) => s.id === selectedSceneId) ?? scenes[0] ?? null;
-  const [stageView, setStageView] = useState<"opticlab" | "bench" | "previs" | "markstage">("opticlab");
+  const [stageView, setStageView] = useState<"bench" | "previs" | "markstage">("bench");
   const [objects, setObjects] = useState<StageObject[]>(DEFAULT_OBJECTS);
   const [lights, setLights] = useState<LightingConfig>(() =>
     aiDpPreset
@@ -220,8 +220,7 @@ export function OpticsAnd3DStudio({
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              ["opticlab", "OpticLab & Frame Studio"],
-              ["bench", "Full Optical Bench"],
+              ["bench", "OpticStage & Lab"],
               ["previs", "Pre-Vis Camera Stage (3D)"],
               ["markstage", "MarkStage & LensLab"],
             ] as const
@@ -291,11 +290,7 @@ export function OpticsAnd3DStudio({
         {statusMsg && <span className="text-[var(--text-xs)] font-medium text-emerald-300">{statusMsg}</span>}
       </div>
 
-      {stageView === "opticlab" ? (
-        <OpticLabVisualizer
-          onSaveToShotCard={(summary) => setStatusMsg(`Copied to clipboard: ${summary}`)}
-        />
-      ) : stageView === "markstage" ? (
+      {stageView === "markstage" ? (
         <Suspense
           fallback={
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center text-[var(--text-sm)] text-[var(--text-muted)]">
@@ -320,11 +315,29 @@ export function OpticsAnd3DStudio({
         </Suspense>
       ) : (
         <>
-          <DofOpticalBench
+          <OpticLabVisualizer
             camera={camera}
             metrics={metrics}
+            disabled={disabled}
             onChange={(patch) => setCamera((prev) => ({ ...prev, ...patch }))}
+            onSaveToShotCard={(summary) => {
+              setStatusMsg(`Copied & synced: ${summary}`);
+              void handleSaveAsShot();
+            }}
           />
+
+          <details className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+              Show Classic Optical Bench &amp; Quick Presets
+            </summary>
+            <div className="border-t border-[var(--border-subtle)] p-2">
+              <DofOpticalBench
+                camera={camera}
+                metrics={metrics}
+                onChange={(patch) => setCamera((prev) => ({ ...prev, ...patch }))}
+              />
+            </div>
+          </details>
 
           <Suspense
             fallback={
