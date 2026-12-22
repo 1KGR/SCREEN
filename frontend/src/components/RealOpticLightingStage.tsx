@@ -117,52 +117,110 @@ const ND_FILTERS = [
 ];
 
 /**
- * Builds a sculpted 3D human head & shoulders bust with real facial planes
- * (brow ridge, eye sockets, nose bridge, cheekbones, jaw, neck, shoulders)
- * so 3D SpotLights cast realistic Rembrandt & Chiaroscuro shadows.
+ * Builds a stylized 3D Mass Hero Silhouette (swept-back voluminous hair,
+ * sculpted beard/jawline, reflective dark sunglasses, popped-collar jacket,
+ * and heroic head tilt) designed to catch Rim & Chiaroscuro Key lights.
  */
-function buildSculptedBust(): THREE.Group {
-  const group = new THREE.Group();
+function buildThalapathySilhouette(): THREE.Group {
+  const hero = new THREE.Group();
+
+  // Materials tuned for warm, dramatic cinema lighting
   const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xb8a89a,
-    roughness: 0.52,
-    metalness: 0.04,
-  });
-  const wardrobeMat = new THREE.MeshStandardMaterial({
-    color: 0x161618,
-    roughness: 0.85,
+    color: 0x9e7b64,
+    roughness: 0.48,
     metalness: 0.05,
   });
+  const hairBeardMat = new THREE.MeshStandardMaterial({
+    color: 0x0b0c10,
+    roughness: 0.78,
+    metalness: 0.08,
+  });
+  const glassLensMat = new THREE.MeshStandardMaterial({
+    color: 0x050608,
+    roughness: 0.08,
+    metalness: 0.92,
+  });
+  const frameMetalMat = new THREE.MeshStandardMaterial({
+    color: 0xfdb833,
+    roughness: 0.25,
+    metalness: 0.85,
+  });
+  const jacketMat = new THREE.MeshStandardMaterial({
+    color: 0x12151c,
+    roughness: 0.82,
+    metalness: 0.1,
+  });
+  const innerShirtMat = new THREE.MeshStandardMaterial({
+    color: 0x1e232e,
+    roughness: 0.88,
+  });
 
-  const addPart = (
+  const add = (
+    parent: THREE.Object3D,
     geo: THREE.BufferGeometry,
     mat: THREE.Material,
     pos: [number, number, number],
     scale: [number, number, number] = [1, 1, 1],
     rot: [number, number, number] = [0, 0, 0]
   ) => {
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(...pos);
-    mesh.scale.set(...scale);
-    mesh.rotation.set(...rot);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...pos);
+    m.scale.set(...scale);
+    m.rotation.set(...rot);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
   };
 
-  addPart(new THREE.SphereGeometry(0.115, 36, 36), skinMat, [0, 1.56, 0], [0.92, 1.12, 1.0]);
-  addPart(new THREE.ConeGeometry(0.085, 0.14, 24), skinMat, [0, 1.44, 0.025], [0.95, 1.0, 0.82], [Math.PI, 0, 0]);
-  addPart(new THREE.BoxGeometry(0.14, 0.026, 0.045), skinMat, [0, 1.575, 0.092], [1, 1, 1], [0.15, 0, 0]);
-  addPart(new THREE.ConeGeometry(0.022, 0.072, 16), skinMat, [0, 1.525, 0.118], [0.8, 1.0, 1.2], [0.32, 0, 0]);
-  addPart(new THREE.SphereGeometry(0.036, 20, 20), skinMat, [-0.058, 1.515, 0.075], [1.1, 0.85, 0.8]);
-  addPart(new THREE.SphereGeometry(0.036, 20, 20), skinMat, [0.058, 1.515, 0.075], [1.1, 0.85, 0.8]);
-  addPart(new THREE.SphereGeometry(0.022, 16, 16), skinMat, [-0.105, 1.535, -0.01], [0.45, 1.3, 0.7]);
-  addPart(new THREE.SphereGeometry(0.022, 16, 16), skinMat, [0.105, 1.535, -0.01], [0.45, 1.3, 0.7]);
-  addPart(new THREE.CylinderGeometry(0.052, 0.064, 0.16, 24), skinMat, [0, 1.35, -0.01]);
-  addPart(new THREE.CapsuleGeometry(0.16, 0.24, 16, 24), wardrobeMat, [0, 1.15, -0.02], [1.38, 0.72, 0.65], [0, 0, Math.PI / 2]);
-  addPart(new THREE.CylinderGeometry(0.17, 0.15, 0.55, 24), wardrobeMat, [0, 0.88, -0.02], [1.15, 1, 0.68]);
+  // --- HEAD GROUP (Slight confident tilt & chin up) ---
+  const head = new THREE.Group();
+  head.position.set(0, 1.54, 0.01);
+  head.rotation.set(-0.06, -0.14, 0.03);
+  hero.add(head);
 
-  return group;
+  // Cranium & Face
+  add(head, new THREE.SphereGeometry(0.112, 32, 32), skinMat, [0, 0.02, 0], [0.9, 1.12, 0.98]);
+  // Smooth Rounded Jaw + Beard Silhouette
+  add(head, new THREE.SphereGeometry(0.086, 28, 24), hairBeardMat, [0, -0.068, 0.022], [1.02, 0.86, 0.88]);
+  // Beard side-fade connecting jaw to ears
+  add(head, new THREE.BoxGeometry(0.172, 0.055, 0.088), hairBeardMat, [0, -0.045, 0.018]);
+  // Mustache ridge
+  add(head, new THREE.CapsuleGeometry(0.008, 0.05, 8, 12), hairBeardMat, [0, -0.048, 0.098], [1, 1, 1], [0, 0, Math.PI / 2]);
+  // Nose bridge
+  add(head, new THREE.ConeGeometry(0.02, 0.064, 16), skinMat, [0, -0.01, 0.112], [0.78, 1.0, 1.15], [0.28, 0, 0]);
+  // Ears
+  add(head, new THREE.SphereGeometry(0.022, 14, 14), skinMat, [-0.102, 0.0, -0.01], [0.45, 1.25, 0.7]);
+  add(head, new THREE.SphereGeometry(0.022, 14, 14), skinMat, [0.102, 0.0, -0.01], [0.45, 1.25, 0.7]);
+
+  // --- SIGNATURE VOLUMINOUS SWEPT-BACK HAIR ---
+  add(head, new THREE.SphereGeometry(0.125, 28, 24), hairBeardMat, [0, 0.075, -0.018], [1.05, 0.82, 1.14], [-0.18, 0, 0]);
+  add(head, new THREE.SphereGeometry(0.088, 24, 20), hairBeardMat, [0.015, 0.125, 0.052], [1.26, 0.56, 0.94], [-0.32, 0.12, -0.08]);
+  add(head, new THREE.CapsuleGeometry(0.044, 0.095, 12, 16), hairBeardMat, [-0.086, 0.072, 0.012], [0.9, 1.05, 1.22], [0.45, -0.25, 0.25]);
+  add(head, new THREE.CapsuleGeometry(0.044, 0.095, 12, 16), hairBeardMat, [0.086, 0.072, 0.012], [0.9, 1.05, 1.22], [0.45, 0.25, -0.25]);
+  add(head, new THREE.SphereGeometry(0.114, 20, 20), hairBeardMat, [0, 0.01, -0.058], [1.02, 1.08, 0.88]);
+
+  // --- ICONIC DARK AVIATOR / WAYFARER SUNGLASSES ---
+  add(head, new THREE.BoxGeometry(0.062, 0.036, 0.012), glassLensMat, [-0.044, 0.022, 0.108], [1, 1, 1], [0, 0.12, 0]);
+  add(head, new THREE.BoxGeometry(0.062, 0.036, 0.012), glassLensMat, [0.044, 0.022, 0.108], [1, 1, 1], [0, -0.12, 0]);
+  add(head, new THREE.BoxGeometry(0.165, 0.006, 0.014), frameMetalMat, [0, 0.04, 0.11]);
+  add(head, new THREE.BoxGeometry(0.03, 0.006, 0.014), frameMetalMat, [0, 0.024, 0.112]);
+
+  // --- NECK & POPPED-COLLAR JACKET ---
+  add(hero, new THREE.CylinderGeometry(0.054, 0.068, 0.16, 24), skinMat, [0, 1.35, -0.005]);
+  add(hero, new THREE.CylinderGeometry(0.165, 0.145, 0.56, 24), innerShirtMat, [0, 0.88, -0.02], [1.18, 1, 0.66]);
+  add(hero, new THREE.CapsuleGeometry(0.165, 0.28, 16, 24), jacketMat, [0, 1.15, -0.02], [1.45, 0.72, 0.68], [0, 0, Math.PI / 2]);
+
+  // Popped Collar Left & Right Flaps
+  add(hero, new THREE.BoxGeometry(0.032, 0.11, 0.14), jacketMat, [-0.095, 1.33, -0.01], [1, 1, 1], [-0.15, 0.28, 0.22]);
+  add(hero, new THREE.BoxGeometry(0.032, 0.11, 0.14), jacketMat, [0.095, 1.33, -0.01], [1, 1, 1], [-0.15, -0.28, -0.22]);
+  add(hero, new THREE.CylinderGeometry(0.098, 0.105, 0.1, 20, 1, true, Math.PI * 0.65, Math.PI * 0.7), jacketMat, [0, 1.34, -0.015]);
+
+  // Jacket Lapels (Open V-front)
+  add(hero, new THREE.BoxGeometry(0.09, 0.42, 0.045), jacketMat, [-0.11, 1.02, 0.095], [1, 1, 1], [0.05, 0.18, -0.08]);
+  add(hero, new THREE.BoxGeometry(0.09, 0.42, 0.045), jacketMat, [0.11, 1.02, 0.095], [1, 1, 1], [0.05, -0.18, 0.08]);
+
+  return hero;
 }
 
 interface Props {
@@ -316,7 +374,7 @@ export const RealOpticLightingStage: React.FC<Props> = ({
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    const bust = buildSculptedBust();
+    const bust = buildThalapathySilhouette();
     scene.add(bust);
 
     const floor = new THREE.Mesh(
