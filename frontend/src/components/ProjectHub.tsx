@@ -10,6 +10,7 @@ import { DirectorFrameHero } from "./DirectorFrameHero";
 import { HeroLanding } from "./HeroLanding";
 import { blocksToFountain } from "../cinema/cinemaStudioEngine";
 import { StudioCustomizerAndGamification } from "./StudioCustomizerAndGamification";
+import { STUDIO_TOUR_KEY, StudioTour } from "./StudioTour";
 
 interface Props {
   projects: ProjectSummary[];
@@ -78,6 +79,13 @@ export function ProjectHub({
   const [engineSample, setEngineSample] = useState<string>("");
   const [testingEngine, setTestingEngine] = useState(false);
   const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(() => !enteredStudioInTab);
+  const [tourOpen, setTourOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(STUDIO_TOUR_KEY) !== "1";
+    } catch {
+      return false;
+    }
+  });
   const [slateView, setSlateView] = useState<"grid" | "list" | "folders">("grid");
   const [showHeroLanding, setShowHeroLanding] = useState<boolean>(false);
   const [hubSearch, setHubSearch] = useState("");
@@ -335,12 +343,21 @@ export function ProjectHub({
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
+      <StudioTour open={tourOpen} onClose={() => setTourOpen(false)} />
+
       {/* Top Bar Links */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[var(--text-secondary)]">
         <span className="font-mono uppercase tracking-[0.2em] text-[var(--accent-gold)]">
           Dr.Screenplay · Production Vault
         </span>
         <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setTourOpen(true)}
+            className="underline-offset-4 hover:text-[var(--accent-teal)] hover:underline"
+          >
+            Guide Tour
+          </button>
           <button
             type="button"
             onClick={() => setShowHeroLanding(true)}

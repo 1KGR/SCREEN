@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Award, Flame, Pause, Play, Sparkles, Timer, Zap } from "lucide-react";
+import { Award, Flame, Pause, Play, RotateCcw, Sparkles, Timer, Zap } from "lucide-react";
 import { usePetReaction } from "./DrScreenplayPetDock";
 import { playReelChime } from "../lib/cinemaSfx";
 import {
@@ -24,18 +24,10 @@ export function WritingGamificationHud({
   streakDays = 0,
 }: Props) {
   const { triggerReaction } = usePetReaction();
-  const [running, setRunning] = useState(true);
+  // Never auto-start stopwatch on page load — user explicitly starts/resumes a real writing session
+  const [running, setRunning] = useState(false);
   const [prefs, setPrefs] = useState(() => loadStudioPrefs());
-  const [seconds, setSeconds] = useState<number>(() => {
-    const savedPrefs = loadStudioPrefs();
-    if (savedPrefs.sessionSeconds > 0) return savedPrefs.sessionSeconds;
-    try {
-      const saved = window.localStorage.getItem("dr_writing_session_sec_v1");
-      return saved ? Math.max(0, Number(saved) || 0) : 0;
-    } catch {
-      return 0;
-    }
-  });
+  const [seconds, setSeconds] = useState<number>(0);
   const [sparkText, setSparkText] = useState<string | null>(null);
   const [sparkSeed, setSparkSeed] = useState(0);
   const [milestoneBanner, setMilestoneBanner] = useState<string | null>(null);
@@ -76,9 +68,10 @@ export function WritingGamificationHud({
   }, [running]);
 
   useEffect(() => {
+    if (!running || seconds <= 0) return;
     try {
       window.localStorage.setItem("dr_writing_session_sec_v1", String(seconds));
-      if (seconds > 0 && seconds % 10 === 0) {
+      if (seconds % 10 === 0) {
         saveStudioPrefs({ sessionSeconds: seconds });
       }
     } catch {
@@ -89,7 +82,7 @@ export function WritingGamificationHud({
       playReelChime();
       triggerReaction("celebrate", "30-Minute Fire Mode unlocked! +150 XP!", 3500);
     }
-  }, [seconds, triggerReaction]);
+  }, [running, seconds, triggerReaction]);
 
   const isFireMode = seconds >= 1800;
   const mins = Math.floor(seconds / 60);
@@ -137,11 +130,27 @@ export function WritingGamificationHud({
           <button
             type="button"
             onClick={() => setRunning((v) => !v)}
-            aria-label={running ? "Pause Writing Timer" : "Resume Writing Timer"}
+            aria-label={running ? "Pause Writing Timer" : "Start Writing Timer"}
+            title={running ? "Pause session timer" : "Start session timer"}
             className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
           </button>
+          {seconds > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setRunning(false);
+                setSeconds(0);
+                fired30Ref.current = false;
+              }}
+              aria-label="Reset Writing Timer"
+              title="Reset session timer"
+              className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              <RotateCcw className="h-3 w-3" />
+            </button>
+          )}
         </div>
 
         {/* Unified Writer Rank & XP Progress + Live Scene Rhythm Ring */}

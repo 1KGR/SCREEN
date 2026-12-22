@@ -1346,32 +1346,54 @@ export function WriterAndBeatStudio({
                   )}
                 </div>
 
-                {/* Auto-Populated Characters */}
-                <div className="space-y-2 border-t border-[var(--border-hairline)] pt-3">
-                  <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    CHARACTERS ({characters.length})
-                  </span>
-                  {characters.length === 0 ? (
-                    <p className="text-[11px] italic leading-relaxed text-[var(--text-muted)]">
-                      Characters auto-populate as you write dialogue.
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {characters.slice(0, 24).map((c) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          disabled={onSetLock}
-                          onClick={() => insertAtCursor(`\n${c.name.toUpperCase()}\n`)}
-                          title="Click to insert character cue"
-                          className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-teal)] hover:text-[var(--accent-teal)] disabled:opacity-40"
-                        >
-                          {c.name}
-                        </button>
-                      ))}
+                {/* Auto-Populated Characters (filtered & OCR-deduplicated) */}
+                {(() => {
+                  const seenChars = new Set<string>();
+                  const cleanChars = characters
+                    .map((c) => {
+                      let name = (c.name || "").trim().toUpperCase();
+                      if (/^(?:[A-Z0-9]\s+){2,}[A-Z0-9]$/.test(name)) {
+                        name = name.replace(/\s+/g, "");
+                      }
+                      name = name.replace(/\bA1\s*YAA\b/g, "AIYAA").replace(/\bAI\s+YAA\b/g, "AIYAA");
+                      return { id: c.id, name };
+                    })
+                    .filter((c) => {
+                      if (!c.name || c.name.length < 2 || c.name.length > 24) return false;
+                      if (projectTitle && c.name === projectTitle.trim().toUpperCase()) return false;
+                      if (/[.]|\b(DAY|NIGHT|CORRIDOR|LODGE|INT|EXT|WATER TANK|ROOM|CHASE)\b/i.test(c.name)) return false;
+                      if (seenChars.has(c.name)) return false;
+                      seenChars.add(c.name);
+                      return true;
+                    });
+                  return (
+                    <div className="space-y-2 border-t border-[var(--border-hairline)] pt-3">
+                      <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                        CHARACTERS ({cleanChars.length})
+                      </span>
+                      {cleanChars.length === 0 ? (
+                        <p className="text-[11px] italic leading-relaxed text-[var(--text-muted)]">
+                          Characters auto-populate as you write dialogue.
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {cleanChars.slice(0, 24).map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              disabled={onSetLock}
+                              onClick={() => insertAtCursor(`\n${c.name}\n`)}
+                              title="Click to insert character cue"
+                              className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-teal)] hover:text-[var(--accent-teal)] disabled:opacity-40"
+                            >
+                              {c.name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  );
+                })()}
               </div>
             </aside>
           )}
@@ -1618,7 +1640,9 @@ export function WriterAndBeatStudio({
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-panel)]/60 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
             >
               <Plus className="h-3.5 w-3.5" />
-              {tpTitle ? `Title Page: ${tpTitle} · ${tpAuthor || "Director"}` : "Add Title Page"}
+              {projectTitle || (tpTitle && tpTitle !== "UNTITLED SCREENPLAY")
+                ? `Title Page: ${projectTitle || tpTitle} · ${tpAuthor || "Director"}`
+                : "Add Title Page"}
             </button>
 
             {/* Tactile 3D Stacked Paper Screenplay Sheet + Climatic Atmosphere + Viewfinder Brackets */}
