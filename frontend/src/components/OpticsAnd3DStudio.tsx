@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { computeDofClient, SENSOR_PRESETS } from "../lib/optics";
 import type { CameraConfig, LightingConfig, SceneItem, ShotCard, StageObject } from "../lib/types";
 import { DofOpticalBench } from "./DofOpticalBench";
+import { OpticLabVisualizer } from "./OpticLabVisualizer";
 
 const Playground3D = lazy(() => import("./Playground3D"));
 const OpticStage3D = lazy(() => import("./OpticStage3D"));
@@ -74,7 +75,7 @@ export function OpticsAnd3DStudio({
   isCurrentVersion,
 }: Props) {
   const activeScene = scenes.find((s) => s.id === selectedSceneId) ?? scenes[0] ?? null;
-  const [stageView, setStageView] = useState<"bench" | "previs" | "markstage">("bench");
+  const [stageView, setStageView] = useState<"opticlab" | "bench" | "previs" | "markstage">("opticlab");
   const [objects, setObjects] = useState<StageObject[]>(DEFAULT_OBJECTS);
   const [lights, setLights] = useState<LightingConfig>(() =>
     aiDpPreset
@@ -219,6 +220,7 @@ export function OpticsAnd3DStudio({
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
+              ["opticlab", "OpticLab & Frame Studio"],
               ["bench", "Full Optical Bench"],
               ["previs", "Pre-Vis Camera Stage (3D)"],
               ["markstage", "MarkStage & LensLab"],
@@ -289,7 +291,11 @@ export function OpticsAnd3DStudio({
         {statusMsg && <span className="text-[var(--text-xs)] font-medium text-emerald-300">{statusMsg}</span>}
       </div>
 
-      {stageView === "markstage" ? (
+      {stageView === "opticlab" ? (
+        <OpticLabVisualizer
+          onSaveToShotCard={(summary) => setStatusMsg(`Copied to clipboard: ${summary}`)}
+        />
+      ) : stageView === "markstage" ? (
         <Suspense
           fallback={
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center text-[var(--text-sm)] text-[var(--text-muted)]">
