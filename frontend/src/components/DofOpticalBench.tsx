@@ -220,6 +220,65 @@ export function DofOpticalBench({ camera, metrics, onChange }: Props) {
               Far {formatDistance(metrics.far_limit_m, unit)}
             </text>
           </svg>
+
+          {/* Live Viewfinder Bokeh Preview (inspired by jherr/depth-of-field) */}
+          <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-[var(--border-subtle)] pt-3">
+            <div className="relative h-28 w-56 shrink-0 overflow-hidden rounded-md border border-[#2C2C2E] bg-[#0A0A0A]">
+              {/* Background city/practical bokeh lights whose blur scales live with optics */}
+              <div
+                className="pointer-events-none absolute inset-0 transition-all duration-150"
+                style={{
+                  filter: `blur(${Math.max(0.4, bgBlurStdDev * 1.45).toFixed(1)}px)`,
+                  opacity: 0.9,
+                }}
+              >
+                <div className="absolute bottom-0 left-3 h-16 w-8 bg-[#1E222A]" />
+                <div className="absolute bottom-0 left-14 h-24 w-10 bg-[#272B35]" />
+                <div className="absolute bottom-0 right-10 h-20 w-9 bg-[#1E222A]" />
+                <div className="absolute bottom-0 right-2 h-14 w-7 bg-[#272B35]" />
+                <span className="absolute left-8 top-6 h-5 w-5 rounded-full bg-[#FDB833]/80" />
+                <span className="absolute left-20 top-4 h-7 w-7 rounded-full bg-[#F5F5F7]/50" />
+                <span className="absolute right-12 top-7 h-6 w-6 rounded-full bg-[#FDB833]/70" />
+                <span className="absolute right-5 top-11 h-4 w-4 rounded-full bg-[#FF453A]/65" />
+                <span className="absolute left-12 top-14 h-3.5 w-3.5 rounded-full bg-[#F5F5F7]/45" />
+              </div>
+
+              {/* Crisp in-focus Subject silhouette */}
+              <div className="relative z-10 flex h-full items-end justify-center pb-0">
+                <svg viewBox="0 0 60 80" className="h-24 w-16 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+                  <circle cx="30" cy="22" r="11" fill="#0F1012" stroke="#FDB833" strokeWidth="1.2" />
+                  <path
+                    d="M12 80 C12 52 18 39 30 39 C42 39 48 52 48 80 Z"
+                    fill="#0F1012"
+                    stroke="#FDB833"
+                    strokeWidth="1.2"
+                  />
+                </svg>
+              </div>
+
+              {/* Frame HUD overlay */}
+              <div className="pointer-events-none absolute left-2 top-1.5 font-mono text-[8.5px] uppercase tracking-wider text-[#F5F5F7]/80">
+                VIEWFINDER · {camera.focal_length_mm}MM T{camera.aperture_f.toFixed(1)}
+              </div>
+              <div className="pointer-events-none absolute bottom-1.5 right-2 font-mono text-[8.5px] text-[#FDB833]">
+                {bgBlurStdDev < 0.8 ? "DEEP FOCUS" : bgBlurStdDev < 3.2 ? "MEDIUM BOKEH" : "CREAMY BOKEH"}
+              </div>
+            </div>
+
+            <div className="min-w-[180px] flex-1 space-y-1 text-[11px]">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[#FDB833]">
+                Live Monitor Bokeh Simulation
+              </p>
+              <p className="text-[var(--text-secondary)]">
+                Drag the subject or switch lens/T-stop above to preview background separation in real time.
+              </p>
+              <p className="font-mono text-[10px] text-[var(--text-muted)]">
+                Focus: <strong className="text-[#F5F5F7]">{formatDistance(camera.subject_distance_m, unit)}</strong> · Blur:{" "}
+                <strong className="text-[#FDB833]">{Math.max(0.4, bgBlurStdDev * 1.45).toFixed(1)}px</strong> ·{" "}
+                {metrics.far_limit_m === null ? "Hyperfocal ∞" : `DoF ${formatDistance(metrics.total_dof_m, unit)}`}
+              </p>
+            </div>
+          </div>
         </div>
 
         {/* Precision Optical Telemetry */}

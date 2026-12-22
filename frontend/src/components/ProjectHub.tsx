@@ -798,7 +798,7 @@ export function ProjectHub({
                     <div className="mt-4 space-y-2.5">
                       <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)]">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#38B2AC] to-[#E5A93B] transition-all duration-300"
+                          className="pc-gold-shimmer h-full rounded-full transition-all duration-300"
                           style={{ width: `${Math.max(8, sceneFillPct)}%` }}
                         />
                       </div>

@@ -282,3 +282,35 @@ kbd,
 .cinema-tactile-card:active {
   transform: scale(0.988);
 }
+
+/* Cinema Gold Animated Slate Progress Shimmer */
+@keyframes pcGoldShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.pc-gold-shimmer {
+  background: linear-gradient(90deg, #52525b 0%, #fdb833 48%, #f5f5f7 62%, #fdb833 76%, #52525b 100%);
+  background-size: 240% 100%;
+  animation: pcGoldShimmer 5.5s linear infinite;
+}
+
+/* StoryPulse Curve Draw-In */
+@keyframes pulseLineDraw {
+  from {
+    stroke-dashoffset: 1600;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pulse-line-draw {
+  stroke-dasharray: 1600;
+  stroke-dashoffset: 0;
+  animation: pulseLineDraw 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}

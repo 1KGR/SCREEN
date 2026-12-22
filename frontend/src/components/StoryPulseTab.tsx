@@ -147,11 +147,11 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
         </div>
         <div>
           <span className="block font-mono text-[10px] uppercase tracking-wider text-[#8E98A8]">Avg Tension</span>
-          <span className="font-mono text-lg font-semibold text-[#E5A93B]">{avgTension}/100</span>
+          <span className="font-mono text-lg font-semibold text-[#FDB833]">{avgTension}/100</span>
         </div>
         <div>
           <span className="block font-mono text-[10px] uppercase tracking-wider text-[#8E98A8]">Peak Beats</span>
-          <span className="font-mono text-lg font-semibold text-[#D97757]">{peakCount}</span>
+          <span className="font-mono text-lg font-semibold text-[#FF453A]">{peakCount}</span>
         </div>
         <div>
           <span className="block font-mono text-[10px] uppercase tracking-wider text-[#8E98A8]">Flat Spots</span>
@@ -203,18 +203,79 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
         <svg viewBox="0 0 720 210" className="w-full">
           <defs>
             <linearGradient id="pulseAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#E5A93B" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#E5A93B" stopOpacity="0" />
+              <stop offset="0%" stopColor="#FDB833" stopOpacity="0.28" />
+              <stop offset="65%" stopColor="#FDB833" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#FDB833" stopOpacity="0" />
             </linearGradient>
           </defs>
 
-          {[42, 108, 176].map((y) => (
-            <line key={y} x1="24" y1={y} x2="696" y2={y} stroke="#171C24" strokeWidth="1" />
+          {/* Horizontal Grid & Y-Axis Labels */}
+          {[
+            { val: 100, y: 32, dashed: false, label: "100" },
+            { val: 72, y: 176 - (72 / 100) * 144, dashed: true, label: "72 PEAK" },
+            { val: 50, y: 176 - (50 / 100) * 144, dashed: false, label: "50" },
+            { val: 0, y: 176, dashed: false, label: "0" },
+          ].map((g) => (
+            <g key={g.val}>
+              <line
+                x1="34"
+                y1={g.y}
+                x2="696"
+                y2={g.y}
+                stroke={g.dashed ? "rgba(255, 69, 58, 0.42)" : "#1F2024"}
+                strokeWidth="1"
+                strokeDasharray={g.dashed ? "4 4" : undefined}
+              />
+              <text
+                x="28"
+                y={g.y + 3}
+                textAnchor="end"
+                fill={g.dashed ? "#FF453A" : "#6E7889"}
+                fontSize="8.5"
+                fontFamily="monospace"
+              >
+                {g.dashed ? "72" : g.label}
+              </text>
+              {g.dashed && (
+                <text
+                  x="696"
+                  y={g.y - 4}
+                  textAnchor="end"
+                  fill="rgba(255, 69, 58, 0.78)"
+                  fontSize="8"
+                  fontFamily="monospace"
+                  letterSpacing="0.08em"
+                >
+                  PEAK
+                </text>
+              )}
+            </g>
           ))}
+
+          {/* Active Vertical Crosshair Guide */}
+          {svgCoords[selectedIdx] && (
+            <line
+              x1={svgCoords[selectedIdx].x}
+              y1="26"
+              x2={svgCoords[selectedIdx].x}
+              y2="176"
+              stroke="rgba(253, 184, 51, 0.45)"
+              strokeWidth="1"
+              strokeDasharray="3 3"
+            />
+          )}
 
           {areaPath && <path d={areaPath} fill="url(#pulseAreaGrad)" />}
           {linePath && (
-            <path d={linePath} fill="none" stroke="#E5A93B" strokeWidth="2" strokeLinecap="round" />
+            <path
+              key={`curve-${points.length}-${avgTension}`}
+              d={linePath}
+              fill="none"
+              stroke="#FDB833"
+              strokeWidth="2.25"
+              strokeLinecap="round"
+              className="pulse-line-draw"
+            />
           )}
 
           {svgCoords.map((c, idx) => {
@@ -233,18 +294,28 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
                 onMouseEnter={() => setSelectedIdx(idx)}
                 className="cursor-pointer"
               >
+                {isSelected && (
+                  <circle
+                    cx={c.x}
+                    cy={c.y}
+                    r="10"
+                    fill="rgba(253, 184, 51, 0.14)"
+                    stroke="rgba(253, 184, 51, 0.45)"
+                    strokeWidth="1"
+                  />
+                )}
                 <circle
                   cx={c.x}
                   cy={c.y}
-                  r={isSelected ? "5.5" : "3"}
+                  r={isSelected ? "5" : "3"}
                   fill={
                     isSelected
-                      ? "#E5A93B"
+                      ? "#FDB833"
                       : c.point.pacingFlag === "Peak"
-                      ? "#D97757"
-                      : "#45A29E"
+                      ? "#FF453A"
+                      : "#D4D4D8"
                   }
-                  stroke="#0B0E13"
+                  stroke="#0A0A0A"
                   strokeWidth="1.5"
                 />
                 {showLabel && (
@@ -252,7 +323,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
                     x={c.x}
                     y="198"
                     textAnchor="middle"
-                    fill="#6E7889"
+                    fill={isSelected ? "#FDB833" : "#6E7889"}
                     fontSize="9.5"
                     fontFamily="monospace"
                   >
@@ -267,17 +338,19 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
         {activePoint && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-xs">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="font-mono font-semibold text-[#E5A93B]">
+              <span className="font-mono font-semibold text-[#FDB833]">
                 SC {activePoint.sceneNumber}
               </span>
               <span className="truncate font-script text-[#F2EFE9]">{activePoint.slugline}</span>
             </div>
             <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-[#8E98A8]">
-              <span>Tension <strong className="text-[#E5A93B]">{activePoint.tension}</strong></span>
+              <span>Tension <strong className="text-[#FDB833]">{activePoint.tension}</strong></span>
               <span>{activePoint.wordCount}w</span>
               <span>~{activePoint.estMinutes}m</span>
               <span>Action {activePoint.actionRatio}%</span>
-              <span className="text-[#45A29E]">{activePoint.pacingFlag}</span>
+              <span className={activePoint.pacingFlag === "Peak" ? "text-[#FF453A]" : "text-[#D4D4D8]"}>
+                {activePoint.pacingFlag}
+              </span>
             </div>
           </div>
         )}
