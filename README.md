@@ -3,16 +3,17 @@
 An OLED-dark, offline-first screenwriting and directing workspace built for both first-time storytellers and working directors — supporting English, Tamil, and Tanglish workflows.
 
 ### Core Modules
-- **DraftRoom & StoryCanvas:** Guided screenplay editor with Undo/Redo, unfilmable-action detection, visual beat corkboard, and 24 FPS SMPTE timecode HUD.
-- **StructureLab & StoryPulse:** Live Linear vs. Non-Linear narrative simulator, PulseArc tension curve, and multi-voice browser Table-Read.
-- **SlateMarks & WorldBook:** On-set crew color tagging, facing-page sketches, zero-leak Character Bible, and Script Supervisor Continuity Matrix.
-- **OpticStage 3D & MarkStage:** Top-down floorplan with 180°/30° continuity rules, real-time DoF/Bokeh viewfinder, and 3D camera blocking.
-- **VaultBind & DraftLedger:** 6-Part Bound Script PDF compiler (including Nolan Red anti-leak stock), `.fountain`/`.fdx` codecs, and SHA-256 Authorship Seals.
+- **Netflix-Style Auto-Dismiss Splash & Spotlight Tour:** Instant precision aperture logo intro dissolving straight into the Production Hub, paired with an interactive gliding Spotlight Tour across both the Hub and open Studio rail (`Back` / `Next` / `Skip`).
+- **Production Hub & 3-Card Creation Dock:** Clearly surfaced **Start Fresh (Guided)**, **Upload Script / Story** (`.pdf`, `.docx`, `.fdx`, `.fountain`, `.txt`), and **AI Story Forge**, with **Grid / Slate List / Desk Folders** views, Apple specular rim lighting, pointer-tracking tactile cards, unified XP/Level/Streak Shield, and **Weekly Reel Sprint**.
+- **Folio · Director's Archive Desk:** Stacked archival folder tabs (`Title & Credits`, `Logline & Treatment`, `Director's Desk Pinboard`) with draggable, 3D-tilting index cards and persistent `localStorage` desk layouts.
+- **DraftRoom & StoryCanvas:** Guided screenplay editor with Left Scene/Cast Navigator, Beat Sheet Templates (`Three-Act`, `Save the Cat`, `Seven-Point`), 1-click Zero-to-Scene Starters, manual session stopwatch, Live Scene Rhythm Ring, progressive block windowing for 100+ page features, word-boundary crew tagging, and pinned bottom status bar.
+- **StoryPulse & WorldBook:** Natural story-dependent runtime and English/Tamil/Tanglish tension curve with interactive Bezier beat inspector, browser Table-Read, OCR-normalized Character Bible, and top-cast Relationship Graph.
+- **SlateMarks, OpticStage 3D & VaultBind:** Active-project-synced SlateMarks markup, 3D optical blocking with 1-click lens presets (`24mm`/`35mm`/`50mm`/`85mm`), single-source Shoot Budget & Stripboard, `.fountain`/`.fdx` codecs, SHA-256 DraftLedger seals, and 6-Part Bound Script PDF export (including Nolan Red stock).
 
 ## Stack
 - **Backend:** FastAPI + SQLite (`backend/`)
 - **Frontend:** React + TypeScript + Vite + Tailwind CSS + React Three Fiber + i18next (`frontend/`)
-- **Bilingual:** Full English (`en.json`) & Tamil (`ta.json`) parity across UI & `aria-label`s
+- **Bilingual:** Full English (`en.json`) & Tamil (`ta.json`) parity (`225` keys)
 
 ## Running Locally
 
@@ -32,7 +33,7 @@ npm.cmd run dev
 ```powershell
 # Backend tests
 cd backend
-.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m pytest -q
 
 # Frontend i18n parity, unit tests, and production build
 cd frontend

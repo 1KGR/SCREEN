@@ -45,6 +45,7 @@ import { DrScreenplayPetDock, usePetReaction } from "./components/DrScreenplayPe
 import { PhoneMonitorView } from "./components/PhoneMonitorView";
 import { StudioCommandPalette } from "./components/StudioCommandPalette";
 import { VaultBindExportModal } from "./components/VaultBindExportModal";
+import { StudioTour } from "./components/StudioTour";
 import { StudioErrorBoundary } from "./components/StudioErrorBoundary";
 import { WriterAndBeatStudio } from "./components/WriterAndBeatStudio";
 import { FolioTab } from "./components/FolioTab";
@@ -115,6 +116,7 @@ export function App() {
   const [reportView, setReportView] = useState<"coverage" | "critic">("coverage");
   const [bibleView, setBibleView] = useState<"worldbook" | "visual">("worldbook");
   const [ledgerView, setLedgerView] = useState<"ledger" | "server">("ledger");
+  const [studioTourOpen, setStudioTourOpen] = useState(false);
 
   useEffect(() => subscribeStudioPrefs(setStudioPrefs), []);
   const [onSetLock, setOnSetLock] = useState(false);
@@ -493,6 +495,7 @@ export function App() {
                       <button
                         key={id}
                         type="button"
+                        data-tour={`rail-${id}`}
                         title={label}
                         onClick={() => {
                           setActiveTab(id);
@@ -550,13 +553,21 @@ export function App() {
                 </div>
               ))}
               {railExpanded && (
-                <div className="pt-2">
+                <div className="space-y-1.5 pt-2">
                   <button
                     type="button"
+                    data-tour="rail-unlock"
                     onClick={() => saveStudioPrefs({ guidedMode: !studioPrefs.guidedMode })}
                     className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-left text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
                   >
                     {studioPrefs.guidedMode ? "Unlock Director Tools →" : "Switch to Guided Mode"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStudioTourOpen(true)}
+                    className="w-full rounded-md border border-transparent px-2.5 py-1 text-left text-[10.5px] text-[var(--text-muted)] transition hover:border-[var(--border-hairline)] hover:text-[var(--accent-teal)]"
+                  >
+                    Replay Studio Tour
                   </button>
                 </div>
               )}
@@ -1598,6 +1609,7 @@ export function App() {
         }}
       />
 
+      <StudioTour mode="studio" open={studioTourOpen} onClose={() => setStudioTourOpen(false)} />
       {slateMarksOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-[#06080B]/95 backdrop-blur-sm">
           <div className="flex justify-end px-5 pt-4">

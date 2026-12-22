@@ -53,12 +53,58 @@ const TOUR_STEPS: TourStep[] = [
   },
 ];
 
+const STUDIO_STEPS: TourStep[] = [
+  {
+    code: "01",
+    title: "Inside Your Production Studio",
+    body: "Everything for your active film lives right here—from archival dossiers and guided drafting to pacing analytics and 3D camera blocking.",
+    tip: "Follow the spotlight down the left rail to learn each studio tool.",
+  },
+  {
+    code: "02",
+    target: "rail-scriptation",
+    title: "Folio · Director's Archive Desk",
+    body: "Edit your Title Page, Logline & Treatment inside stacked archival folders, arrange cards on the Draggable Pinboard, or switch to SlateMarks & Annotations.",
+    tip: "Try dragging & overlapping cards inside 03 Director's Desk Pinboard.",
+  },
+  {
+    code: "03",
+    target: "rail-writer",
+    title: "DraftRoom · Guided Writing",
+    body: "Write clean WGA-formatted scripts with the Left Scene/Cast Navigator, Beat Sheet Templates, 1-click Zero-to-Scene Starters, and manual session timer.",
+    tip: "Highlight any word in Visual Blocks to send props or costumes straight to Breakdown.",
+  },
+  {
+    code: "04",
+    target: "rail-proofscript",
+    title: "StoryPulse · Natural Pacing",
+    body: "Inspect your story-dependent tension arc, real runtime estimate, flat spots, and run a multi-voice browser Table-Read.",
+    tip: "Click any beat dot on the curve to inspect that scene's exact stats.",
+  },
+  {
+    code: "05",
+    target: "rail-bible",
+    title: "WorldBook · Cast & Continuity",
+    body: "Track OCR-normalized speaking characters, objectives, top-cast relationship graphs, and continuity props across every scene.",
+    tip: "Camera cues like WIDE or POV are automatically filtered out.",
+  },
+  {
+    code: "06",
+    target: "rail-unlock",
+    title: "Unlock Director Tools",
+    body: "Ready for production? Toggle Director Mode to reveal DraftLedger (SHA-256 Seal), Report File, OpticStage 3D, ShotDeck & Kit, SlateMarks, and VaultBind PDF.",
+    tip: "Switch back to Guided Mode anytime for a calmer writing workspace.",
+  },
+];
+
 interface StudioTourProps {
   open: boolean;
   onClose: () => void;
+  mode?: "hub" | "studio";
 }
 
 export const STUDIO_TOUR_KEY = "dr_screenplay_tour_done_v2";
+export const IN_STUDIO_TOUR_KEY = "dr_screenplay_in_studio_tour_v1";
 
 interface TargetRect {
   top: number;
@@ -67,12 +113,14 @@ interface TargetRect {
   height: number;
 }
 
-export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose }) => {
+export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose, mode = "hub" }) => {
   const [stepIdx, setStepIdx] = useState(0);
   const [rect, setRect] = useState<TargetRect | null>(null);
 
-  const step = TOUR_STEPS[stepIdx];
-  const isLast = stepIdx === TOUR_STEPS.length - 1;
+  const steps = mode === "studio" ? STUDIO_STEPS : TOUR_STEPS;
+  const storageKey = mode === "studio" ? IN_STUDIO_TOUR_KEY : STUDIO_TOUR_KEY;
+  const step = steps[stepIdx] ?? steps[0];
+  const isLast = stepIdx === steps.length - 1;
 
   useEffect(() => {
     if (!open) return;
@@ -111,7 +159,7 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose }) => {
 
   const complete = () => {
     try {
-      window.localStorage.setItem(STUDIO_TOUR_KEY, "1");
+      window.localStorage.setItem(storageKey, "1");
     } catch {
       // ignore
     }
@@ -171,7 +219,7 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose }) => {
       >
         <div className="flex items-center justify-between border-b border-[#1C222B] pb-2.5">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#E5A93B]">
-            Guided Tour · {step.code} / 0{TOUR_STEPS.length}
+            Guided Tour · {step.code} / 0{steps.length}
           </span>
           <button
             type="button"
@@ -202,7 +250,7 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose }) => {
             Skip
           </button>
           <div className="flex items-center gap-1.5">
-            {TOUR_STEPS.map((s, idx) => (
+            {steps.map((s, idx) => (
               <span
                 key={s.code}
                 className={`h-1.5 rounded-full transition-all duration-200 ${

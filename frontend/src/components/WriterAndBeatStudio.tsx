@@ -705,7 +705,7 @@ export function WriterAndBeatStudio({
                   }).catch(() => {});
                 }
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
                 subTab === id ? "pc-btn-primary" : "border border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
               }`}
             >
@@ -715,7 +715,7 @@ export function WriterAndBeatStudio({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
           <button
             type="button"
             onClick={() => {
