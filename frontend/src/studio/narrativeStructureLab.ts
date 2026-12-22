@@ -41,7 +41,7 @@ export interface StructureEvaluation {
 }
 
 const TENSION_RX =
-  /\b(blood|knife|gun|secret|truth|fight|kill|run|police|scream|crash|rain|thunder|twist|betray|sandai|kovam|kolai|unmai)\b/i;
+  /\b(blood|knife|gun|secret|truth|fight|kill|run|police|scream|crash|rain|thunder|twist|betray|cry|tears|trap|missing|dead|threat|chase|escape|confess|shock|silent|freeze|stop|grab|hide|lie|fear|panic|sandai|kovam|kolai|unmai|bayam|azhugai|thappikka|maatikitta|seri illa|enna aachu|oduraan|kathi|thuppakki)\b/i;
 const TIME_JUMP_RX =
   /\b(flashback|years ago|earlier|later|memory|dream|past|munnadi|palaya)\b/i;
 
@@ -62,7 +62,14 @@ export function extractSceneUnits(blocks: DraftBlock[]): ParsedSceneUnit[] {
       new Set(current.filter((b) => b.kind === "character").map((b) => b.text.toUpperCase()))
     );
     const tensionMatches = (bodyText.match(new RegExp(TENSION_RX, "gi")) || []).length;
-    const tensionScore = Math.min(100, 35 + tensionMatches * 14 + characters.length * 6);
+    const punctuationUrgency = Math.min(18, (bodyText.match(/[?!]/g) || []).length * 3);
+    const dialTurns = current.filter((b) => b.kind === "dialogue").length;
+    const pressureSlug = /\b(NIGHT|RAIN|CONTINUOUS|CORRIDOR|STATION|CELL|LOCKUP|ALLEY)\b/i.test(slug) ? 8 : 0;
+    const wordDensity = Math.min(12, Math.round(bodyText.split(/\s+/).filter(Boolean).length / 18));
+    const tensionScore = Math.min(
+      100,
+      28 + tensionMatches * 11 + characters.length * 5 + Math.min(14, dialTurns * 3) + punctuationUrgency + pressureSlug + wordDensity
+    );
 
     units.push({
       sceneNumber: currentNo,

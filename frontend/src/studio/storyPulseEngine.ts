@@ -31,6 +31,8 @@ export function buildStoryPulseMetrics(blocks: DraftBlock[]): {
   flatScenes: string[];
 } {
   const units = extractSceneUnits(blocks);
+  let rawTotalMinutes = 0;
+
   const points: PulsePoint[] = units.map((u) => {
     const actionWords = u.blocks
       .filter((b) => b.kind === 'action')
@@ -40,12 +42,15 @@ export function buildStoryPulseMetrics(blocks: DraftBlock[]): {
       .reduce((s, b) => s + b.text.split(/\s+/).filter(Boolean).length, 0);
     const wordCount = Math.max(1, actionWords + dialWords);
     const actionRatio = Math.round((actionWords / wordCount) * 100);
-    const estMinutes = Number(Math.max(0.4, wordCount / 135).toFixed(1));
+    // Natural screenplay pacing: ~210 action wpm, ~145 dialogue wpm (no artificial 0.4m/scene floor)
+    const rawMins = Math.max(0.1, actionWords / 210 + dialWords / 145);
+    rawTotalMinutes += rawMins;
+    const estMinutes = Number(rawMins.toFixed(1));
 
     let pacingFlag: PulsePoint['pacingFlag'] = 'Sharp';
-    if (u.tensionScore >= 75) pacingFlag = 'Peak';
-    else if (u.tensionScore < 42 && wordCount > 60) pacingFlag = 'Flat Spot';
-    else if (u.tensionScore < 50) pacingFlag = 'Slow Burn';
+    if (u.tensionScore >= 72) pacingFlag = 'Peak';
+    else if (u.tensionScore < 42 && wordCount > 55) pacingFlag = 'Flat Spot';
+    else if (u.tensionScore < 48) pacingFlag = 'Slow Burn';
 
     return {
       sceneNumber: u.sceneNumber,
@@ -58,9 +63,7 @@ export function buildStoryPulseMetrics(blocks: DraftBlock[]): {
     };
   });
 
-  const totalMinutes = Number(
-    points.reduce((sum, p) => sum + p.estMinutes, 0).toFixed(1)
-  );
+  const totalMinutes = Number(rawTotalMinutes.toFixed(1));
   const avgTension = Math.round(
     points.reduce((sum, p) => sum + p.tension, 0) / Math.max(1, points.length)
   );

@@ -19,6 +19,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeCueIdx, setActiveCueIdx] = useState<number>(-1);
+  const [selectedIdx, setSelectedIdx] = useState<number>(0);
   const stopFlagRef = useRef(false);
 
   const stopRead = () => {
@@ -156,12 +157,18 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
               svgCoords.length - 1 - idx < Math.max(2, Math.floor(labelStep * 0.7));
             const showLabel =
               idx === 0 || idx === svgCoords.length - 1 || (idx % labelStep === 0 && !tooCloseToEnd);
+            const isSelected = selectedIdx === idx;
             return (
-              <g key={`${c.point.sceneNumber}-${idx}`}>
+              <g
+                key={`${c.point.sceneNumber}-${idx}`}
+                onClick={() => setSelectedIdx(idx)}
+                onMouseEnter={() => setSelectedIdx(idx)}
+                className="cursor-pointer"
+              >
                 <circle
                   cx={c.x}
                   cy={c.y}
-                  r="5"
+                  r={isSelected ? "7" : "5"}
                   fill={
                     c.point.pacingFlag === 'Peak'
                       ? '#E05A4F'
@@ -169,7 +176,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
                       ? '#64748B'
                       : '#38B2AC'
                   }
-                  stroke="#06080B"
+                  stroke={isSelected ? "#E5A93B" : "#06080B"}
                   strokeWidth="2"
                 />
                 {showLabel && (
@@ -188,6 +195,24 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
             );
           })}
         </svg>
+
+        {points[selectedIdx] && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1C222B] bg-[#070A0E] px-3.5 py-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-mono font-bold text-[#E5A93B]">SC {points[selectedIdx].sceneNumber}</span>
+              <span className="truncate font-medium text-[#F2EFE9]">{points[selectedIdx].slugline}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#8E98A8]">
+              <span>Tension: <strong className="text-[#E5A93B]">{points[selectedIdx].tension}/100</strong></span>
+              <span>{points[selectedIdx].wordCount} words</span>
+              <span>~{points[selectedIdx].estMinutes} min</span>
+              <span>Action {points[selectedIdx].actionRatio}%</span>
+              <span className="rounded border border-[#1C222B] bg-[#0C0F14] px-2 py-0.5 text-[#38B2AC]">
+                {points[selectedIdx].pacingFlag}
+              </span>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Active Table-Read Teleprompter Bar */}
