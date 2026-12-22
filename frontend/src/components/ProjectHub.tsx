@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clapperboard, Cpu, FileUp, Film, Flame, FolderOpen, LayoutGrid, List, Lock, Plus, Trash2, Wand2 } from "lucide-react";
+import { Clapperboard, Cpu, FileUp, Film, Flame, FolderOpen, LayoutGrid, List, Lock, Plus, Trash2, User, Wand2 } from "lucide-react";
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { ProjectSummary } from "../lib/types";
@@ -11,6 +11,13 @@ import { HeroLanding } from "./HeroLanding";
 import { blocksToFountain } from "../cinema/cinemaStudioEngine";
 import { StudioCustomizerAndGamification } from "./StudioCustomizerAndGamification";
 import { STUDIO_TOUR_KEY, StudioTour } from "./StudioTour";
+import { WriterProfileModal } from "./WriterProfileModal";
+import {
+  getDailyWriterGreeting,
+  loadWriterProfile,
+  saveWriterProfile,
+  type WriterProfile,
+} from "../studio/writerProfileStore";
 
 interface Props {
   projects: ProjectSummary[];
@@ -89,7 +96,10 @@ export function ProjectHub({
   const [slateView, setSlateView] = useState<"grid" | "list" | "folders">("grid");
   const [showHeroLanding, setShowHeroLanding] = useState<boolean>(false);
   const [hubSearch, setHubSearch] = useState("");
-  const [customDailyGoal, setCustomDailyGoal] = useState(500);
+  const [customDailyGoal, setCustomDailyGoal] = useState(() => loadWriterProfile().dailyWordGoal || 500);
+  const [writerProfile, setWriterProfile] = useState<WriterProfile>(() => loadWriterProfile());
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const dailyGreeting = getDailyWriterGreeting(writerProfile.displayName);
   const [slateCols, setSlateCols] = useState<2 | 3>(3);
 
   useEffect(() => {
@@ -344,6 +354,16 @@ export function ProjectHub({
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
       <StudioTour open={tourOpen} onClose={() => setTourOpen(false)} />
+      <WriterProfileModal
+        open={profileModalOpen}
+        profile={writerProfile}
+        onClose={() => setProfileModalOpen(false)}
+        onSave={(patch) => {
+          const updated = saveWriterProfile(patch);
+          setWriterProfile(updated);
+          setCustomDailyGoal(updated.dailyWordGoal);
+        }}
+      />
 
       {/* Top Bar Links */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[var(--text-secondary)]">
@@ -351,6 +371,14 @@ export function ProjectHub({
           Dr.Screenplay · Production Vault
         </span>
         <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setProfileModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-0.5 text-[11px] font-medium text-[#F5F5F7] transition hover:border-[#FDB833]"
+          >
+            <User className="h-3 w-3 text-[#FDB833]" />
+            {writerProfile.displayName ? writerProfile.displayName : "Profile / Sign In"}
+          </button>
           <button
             type="button"
             onClick={() => setTourOpen(true)}
@@ -381,6 +409,32 @@ export function ProjectHub({
             Showcase ↗
           </a>
         </div>
+      </div>
+
+      {/* Personalized Time-of-Day Writer Welcome & Daily Craft Quote */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2C2C2E] bg-[#161618] px-5 py-3.5">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-semibold tracking-tight text-[#F5F5F7]">
+              {dailyGreeting.headline}
+            </h2>
+            <span className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-0.5 font-mono text-[10px] uppercase text-[#FDB833]">
+              {writerProfile.role}
+            </span>
+          </div>
+          <p className="font-script text-xs text-[#D4D4D8]">“{dailyGreeting.quote}”</p>
+          <p className="font-mono text-[9.5px] uppercase tracking-wider text-[#A1A1AA]">
+            {dailyGreeting.craftNote}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setProfileModalOpen(true)}
+          className="rounded-md border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[#F5F5F7] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+        >
+          {writerProfile.displayName ? "Edit Profile" : "Set Your Name"}
+        </button>
       </div>
 
       {/* Zero-Hidden-Options 3-Card Creation Dock */}

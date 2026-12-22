@@ -5,6 +5,7 @@ import { analyzeStoryStructuresAndCritic } from '../studio/scriptCraftEngine';
 import { buildStoryPulseMetrics } from '../studio/storyPulseEngine';
 import { buildWorldBookCharacters } from '../studio/worldBookEngine';
 import { evaluateScriptAcrossStructures } from '../studio/narrativeStructureLab';
+import { CodeFirstDoctorPanel } from './CodeFirstDoctorPanel';
 
 interface ReportFileTabProps {
   title: string;
@@ -187,6 +188,9 @@ export const ReportFileTab: React.FC<ReportFileTabProps> = ({
           </ul>
         </section>
       </div>
+
+      {/* Deterministic Code-First Script Doctor (Zero AI Needed) */}
+      <CodeFirstDoctorPanel blocks={blocks} />
     </div>
   );
 };
