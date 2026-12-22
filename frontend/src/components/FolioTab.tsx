@@ -1,5 +1,5 @@
-import React from 'react';
-import { BookMarked, Check, Film } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BookMarked, Check, Film, FolderOpen, Plus, RotateCcw, StickyNote, Trash2 } from 'lucide-react';
 import type { DraftBlock } from '../studio/scriptCraftEngine';
 
 export interface FolioProjectMeta {
@@ -24,6 +24,19 @@ interface FolioTabProps {
   onOpenVaultBind?: () => void;
 }
 
+type FolderId = 'credits' | 'treatment' | 'pinboard';
+
+interface DeskCard {
+  id: string;
+  stamp: 'SCENE' | 'CAST' | 'NOTE' | 'TONE';
+  title: string;
+  body: string;
+  x: number;
+  y: number;
+  rot: number;
+  accent: string;
+}
+
 const GENRES = [
   'Thriller',
   'Psychological Horror',
@@ -36,34 +49,187 @@ const GENRES = [
 
 const LANGUAGES: Array<FolioProjectMeta['language']> = ['English', 'Tamil', 'Tanglish'];
 
+function buildSeedCards(project: FolioProjectMeta): DeskCard[] {
+  const scenes = project.history.present.filter((b) => b.kind === 'slugline').slice(0, 3);
+  const chars = Array.from(
+    new Set(
+      project.history.present
+        .filter((b) => b.kind === 'character')
+        .map((b) => b.text.replace(/\s*\([^)]+\)/g, '').trim().toUpperCase())
+        .filter((c) => c.length >= 2 && c.length <= 24)
+    )
+  ).slice(0, 2);
+
+  const cards: DeskCard[] = [
+    {
+      id: 'seed-tone',
+      stamp: 'TONE',
+      title: `${project.title || 'UNTITLED'} · DIRECTION`,
+      body: project.logline || 'Keep the camera close to physical behavior. Let props and silence carry subtext.',
+      x: 24,
+      y: 26,
+      rot: -1.6,
+      accent: '#E5A93B',
+    },
+  ];
+
+  scenes.forEach((sc, idx) => {
+    cards.push({
+      id: `seed-sc-${idx}`,
+      stamp: 'SCENE',
+      title: `SC ${sc.sceneNumber || idx + 1}`,
+      body: sc.text,
+      x: 270 + idx * 210,
+      y: 34 + (idx % 2) * 38,
+      rot: idx % 2 === 0 ? 1.4 : -1.2,
+      accent: '#38B2AC',
+    });
+  });
+
+  chars.forEach((ch, idx) => {
+    cards.push({
+      id: `seed-ch-${idx}`,
+      stamp: 'CAST',
+      title: ch,
+      body: 'What secret is this character hiding in Act I?',
+      x: 40 + idx * 240,
+      y: 215,
+      rot: idx % 2 === 0 ? 1.2 : -1.8,
+      accent: '#E05A4F',
+    });
+  });
+
+  return cards;
+}
+
 export const FolioTab: React.FC<FolioTabProps> = ({
   project,
   onUpdateMeta,
   onOpenDraftRoom,
   onOpenVaultBind,
 }) => {
-  const sceneCount = project.history.present.filter((b) => b.kind === 'slugline').length;
-  const wordCount = project.history.present.reduce(
-    (sum, b) => sum + b.text.split(/\s+/).filter(Boolean).length,
-    0
+  const [activeFolder, setActiveFolder] = useState<FolderId>('credits');
+  const storageKey = `dr_screenplay_desk_${(project.title || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+
+  const [deskCards, setDeskCards] = useState<DeskCard[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as DeskCard[];
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch {
+        // fallback to seed
+      }
+    }
+    return buildSeedCards(project);
+  });
+
+  const [newNoteTitle, setNewNoteTitle] = useState('');
+  const [newNoteBody, setNewNoteBody] = useState('');
+
+  const dragRef = useRef<{
+    id: string;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+  const deskRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(deskCards));
+    } catch {
+      // ignore storage errors
+    }
+  }, [deskCards, storageKey]);
+
+  const sceneCount = useMemo(
+    () => project.history.present.filter((b) => b.kind === 'slugline').length,
+    [project.history.present]
+  );
+  const wordCount = useMemo(
+    () =>
+      project.history.present.reduce(
+        (sum, b) => sum + b.text.split(/\s+/).filter(Boolean).length,
+        0
+      ),
+    [project.history.present]
   );
 
+  const handlePointerDownCard = (e: React.PointerEvent<HTMLDivElement>, card: DeskCard) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      id: card.id,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: card.x,
+      origY: card.y,
+    };
+    // Bring dragged card to top of stack
+    setDeskCards((prev) => [...prev.filter((c) => c.id !== card.id), card]);
+  };
+
+  const handlePointerMoveCard = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    const maxW = deskRef.current ? Math.max(260, deskRef.current.clientWidth - 230) : 700;
+    const nextX = Math.max(8, Math.min(maxW, drag.origX + dx));
+    const nextY = Math.max(8, Math.min(340, drag.origY + dy));
+    setDeskCards((prev) =>
+      prev.map((c) => (c.id === drag.id ? { ...c, x: nextX, y: nextY } : c))
+    );
+  };
+
+  const handlePointerUpCard = () => {
+    dragRef.current = null;
+  };
+
+  const addDeskNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newNoteTitle.trim() && !newNoteBody.trim()) return;
+    const card: DeskCard = {
+      id: `note-${Date.now()}`,
+      stamp: 'NOTE',
+      title: (newNoteTitle.trim() || 'DIRECTOR MARGIN NOTE').toUpperCase(),
+      body: newNoteBody.trim() || 'Key visual or subtext reminder.',
+      x: 40 + (deskCards.length % 4) * 55,
+      y: 45 + (deskCards.length % 3) * 45,
+      rot: (deskCards.length % 2 === 0 ? -1 : 1) * 1.4,
+      accent: '#E5A93B',
+    };
+    setDeskCards((prev) => [...prev, card]);
+    setNewNoteTitle('');
+    setNewNoteBody('');
+  };
+
+  const folders: Array<{ id: FolderId; code: string; label: string; color: string }> = [
+    { id: 'credits', code: '01', label: 'Title & Credits', color: '#E5A93B' },
+    { id: 'treatment', code: '02', label: 'Logline & Treatment', color: '#38B2AC' },
+    { id: 'pinboard', code: '03', label: "Director's Desk Pinboard", color: '#E05A4F' },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#06080B] p-6 text-[#F2EFE9] space-y-6">
+    <div className="min-h-screen bg-[#06080B] p-6 text-[#F2EFE9] space-y-5">
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1C222B] pb-4">
         <div>
           <p className="font-hud text-[10px] uppercase tracking-[0.22em] text-[#E5A93B]">
-            Folio · Film Dossier &amp; Title Page
+            Folio · Director&apos;s Archive Desk
           </p>
           <h2 className="mt-1 font-cinema-serif text-xl font-semibold text-[#F2EFE9]">
             {project.title || 'UNTITLED FILM'}
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded border border-[#1C222B] bg-[#0C0F14] px-2.5 py-1 font-hud text-[10px] text-[#38B2AC]">
-            <Check className="h-3 w-3" /> Auto-Synced to VaultBind &amp; PitchDeck
+            <Check className="h-3 w-3" /> Auto-Synced to VaultBind
           </span>
           {onOpenDraftRoom && (
             <button
@@ -86,147 +252,274 @@ export const FolioTab: React.FC<FolioTabProps> = ({
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Live Title Page Preview Card */}
-        <aside className="lg:col-span-5">
-          <div className="viewfinder-frame flex min-h-[420px] flex-col justify-between rounded-xl border border-[#1C222B] bg-[#0C0F14] p-8 text-center">
-            <div className="font-hud text-[10px] uppercase tracking-[0.24em] text-[#8E98A8]">
-              {(project.productionBanner || 'KATHAI KURAL PRODUCTIONS').toUpperCase()}
-            </div>
-
-            <div className="space-y-3 py-8">
-              <h1 className="font-cinema-serif text-3xl font-semibold tracking-wider text-[#E5A93B]">
-                {(project.title || 'UNTITLED FILM').toUpperCase()}
-              </h1>
-              <p className="font-script text-xs text-[#CBD5E1]">
-                Written by {project.writer || '—'}
-              </p>
-              <p className="font-script text-xs text-[#8E98A8]">
-                Directed by {project.director || '—'}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-[#1C222B] pt-4 font-hud text-[10px] text-[#8E98A8]">
-              <span>{project.genre.toUpperCase()} · {project.language.toUpperCase()}</span>
-              <span>{sceneCount} SCENES · {wordCount} WORDS</span>
-            </div>
-          </div>
-        </aside>
-
-        {/* Right: Editable Dossier Fields */}
-        <section className="lg:col-span-7 space-y-4">
-          <div className="rounded-xl border border-[#1C222B] bg-[#0C0F14] p-5 space-y-4">
-            <div className="flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-wider text-[#38B2AC]">
-              <Film className="h-3.5 w-3.5" /> Credits &amp; Classification
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-              <label className="space-y-1">
-                <span className="text-[#8E98A8]">Film Title</span>
-                <input
-                  value={project.title}
-                  onChange={(e) => onUpdateMeta({ title: e.target.value })}
-                  className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 font-cinema-serif text-sm text-[#E5A93B] outline-none focus:border-[#E5A93B]"
+      {/* Mosby-Style Stacked Archive Folder Tabs */}
+      <div>
+        <div className="flex flex-wrap items-end gap-1.5 pl-2">
+          {folders.map((f) => {
+            const active = activeFolder === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setActiveFolder(f.id)}
+                className={`relative flex items-center gap-2 rounded-t-lg border-x border-t px-4 py-2 text-xs font-semibold transition-all duration-200 ${
+                  active
+                    ? '-mb-px z-10 translate-y-0 border-[#2C3545] bg-[#0C0F14] text-[#F2EFE9]'
+                    : 'translate-y-0.5 border-[#171C24] bg-[#090B0F] text-[#8E98A8] hover:translate-y-0 hover:text-[#F2EFE9]'
+                }`}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: f.color }}
                 />
-              </label>
+                <span className="font-mono text-[10px] opacity-70">{f.code}</span>
+                <span>{f.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-              <label className="space-y-1">
-                <span className="text-[#8E98A8]">Production Banner</span>
+        {/* Unfolded Archive Folder Body */}
+        <div className="relative rounded-b-xl rounded-tr-xl border border-[#2C3545] bg-[#0C0F14] p-5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
+          {/* Folder 01: Title & Credits */}
+          {activeFolder === 'credits' && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <aside className="lg:col-span-5">
+                <div className="viewfinder-frame flex min-h-[380px] flex-col justify-between rounded-xl border border-[#1C222B] bg-[#080A0E] p-8 text-center">
+                  <div className="font-hud text-[10px] uppercase tracking-[0.24em] text-[#8E98A8]">
+                    {(project.productionBanner || 'KATHAI KURAL PRODUCTIONS').toUpperCase()}
+                  </div>
+
+                  <div className="space-y-3 py-8">
+                    <h1 className="font-cinema-serif text-3xl font-semibold tracking-wider text-[#E5A93B]">
+                      {(project.title || 'UNTITLED FILM').toUpperCase()}
+                    </h1>
+                    <p className="font-script text-xs text-[#CBD5E1]">
+                      Written by {project.writer || '—'}
+                    </p>
+                    <p className="font-script text-xs text-[#8E98A8]">
+                      Directed by {project.director || '—'}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-[#1C222B] pt-4 font-hud text-[10px] text-[#8E98A8]">
+                    <span>{project.genre.toUpperCase()} · {project.language.toUpperCase()}</span>
+                    <span>{sceneCount} SCENES · {wordCount} WORDS</span>
+                  </div>
+                </div>
+              </aside>
+
+              <section className="lg:col-span-7 space-y-4">
+                <div className="flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-wider text-[#38B2AC]">
+                  <Film className="h-3.5 w-3.5" /> Credits &amp; Classification
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+                  <label className="space-y-1">
+                    <span className="text-[#8E98A8]">Film Title</span>
+                    <input
+                      value={project.title}
+                      onChange={(e) => onUpdateMeta({ title: e.target.value })}
+                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 font-cinema-serif text-sm text-[#E5A93B] outline-none focus:border-[#E5A93B]"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[#8E98A8]">Production Banner</span>
+                    <input
+                      value={project.productionBanner ?? 'KATHAI KURAL PRODUCTIONS'}
+                      onChange={(e) => onUpdateMeta({ productionBanner: e.target.value })}
+                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[#8E98A8]">Writer</span>
+                    <input
+                      value={project.writer}
+                      onChange={(e) => onUpdateMeta({ writer: e.target.value })}
+                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[#8E98A8]">Director</span>
+                    <input
+                      value={project.director}
+                      onChange={(e) => onUpdateMeta({ director: e.target.value })}
+                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[#8E98A8]">Genre</span>
+                    <select
+                      value={project.genre}
+                      onChange={(e) => onUpdateMeta({ genre: e.target.value })}
+                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                    >
+                      {GENRES.map((g) => (
+                        <option key={g} value={g}>{g}</option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[#8E98A8]">Primary Script Language</span>
+                    <select
+                      value={project.language}
+                      onChange={(e) =>
+                        onUpdateMeta({ language: e.target.value as FolioProjectMeta['language'] })
+                      }
+                      className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+                    >
+                      {LANGUAGES.map((l) => (
+                        <option key={l} value={l}>{l}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* Folder 02: Logline & Treatment */}
+          {activeFolder === 'treatment' && (
+            <div className="space-y-4 text-xs">
+              <div className="flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-wider text-[#38B2AC]">
+                <BookMarked className="h-3.5 w-3.5" /> Logline, Synopsis &amp; Treatment
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-[#8E98A8]">One-Sentence Logline</span>
                 <input
-                  value={project.productionBanner ?? 'KATHAI KURAL PRODUCTIONS'}
-                  onChange={(e) => onUpdateMeta({ productionBanner: e.target.value })}
+                  value={project.logline}
+                  onChange={(e) => onUpdateMeta({ logline: e.target.value })}
+                  placeholder="When [inciting incident], a [protagonist] must [goal] before [stakes]..."
                   className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
                 />
               </label>
 
-              <label className="space-y-1">
-                <span className="text-[#8E98A8]">Writer</span>
-                <input
-                  value={project.writer}
-                  onChange={(e) => onUpdateMeta({ writer: e.target.value })}
-                  className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+              <label className="block space-y-1">
+                <span className="text-[#8E98A8]">Synopsis (Part 02 of Bound Script)</span>
+                <textarea
+                  rows={4}
+                  value={project.synopsis ?? ''}
+                  onChange={(e) => onUpdateMeta({ synopsis: e.target.value })}
+                  placeholder="1-paragraph narrative overview for producers and actors..."
+                  className="w-full rounded-md border border-[#1C222B] bg-[#06080B] p-3 outline-none focus:border-[#E5A93B]"
                 />
               </label>
 
-              <label className="space-y-1">
-                <span className="text-[#8E98A8]">Director</span>
-                <input
-                  value={project.director}
-                  onChange={(e) => onUpdateMeta({ director: e.target.value })}
-                  className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+              <label className="block space-y-1">
+                <span className="text-[#8E98A8]">Treatment Summary (Part 05 of Bound Script)</span>
+                <textarea
+                  rows={5}
+                  value={project.treatmentSummary ?? ''}
+                  onChange={(e) => onUpdateMeta({ treatmentSummary: e.target.value })}
+                  placeholder="Act-by-act prose summary or directorial tone notes..."
+                  className="w-full rounded-md border border-[#1C222B] bg-[#06080B] p-3 outline-none focus:border-[#E5A93B]"
                 />
               </label>
+            </div>
+          )}
 
-              <label className="space-y-1">
-                <span className="text-[#8E98A8]">Genre</span>
-                <select
-                  value={project.genre}
-                  onChange={(e) => onUpdateMeta({ genre: e.target.value })}
-                  className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+          {/* Folder 03: Mosby-Style Draggable Director's Desk Pinboard */}
+          {activeFolder === 'pinboard' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-hud text-[11px] uppercase tracking-wider text-[#E05A4F]">
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  <span>Draggable Director&apos;s Desk — Drag &amp; Overlap Cards Freely</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDeskCards(buildSeedCards(project))}
+                  className="inline-flex items-center gap-1 rounded border border-[#1C222B] bg-[#06080B] px-2.5 py-1 text-[11px] text-[#8E98A8] hover:text-[#F2EFE9]"
                 >
-                  {GENRES.map((g) => (
-                    <option key={g} value={g}>{g}</option>
-                  ))}
-                </select>
-              </label>
+                  <RotateCcw className="h-3 w-3" /> Reset Desk
+                </button>
+              </div>
 
-              <label className="space-y-1">
-                <span className="text-[#8E98A8]">Primary Script Language</span>
-                <select
-                  value={project.language}
-                  onChange={(e) =>
-                    onUpdateMeta({ language: e.target.value as FolioProjectMeta['language'] })
-                  }
-                  className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
+              <form onSubmit={addDeskNote} className="flex flex-wrap items-center gap-2 text-xs">
+                <input
+                  value={newNoteTitle}
+                  onChange={(e) => setNewNoteTitle(e.target.value)}
+                  placeholder="Card title (e.g. CLIMAX PROP)"
+                  className="w-48 rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                />
+                <input
+                  value={newNoteBody}
+                  onChange={(e) => setNewNoteBody(e.target.value)}
+                  placeholder="Jot a margin note, visual reference, or twist..."
+                  className="min-w-[220px] flex-1 rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-1.5 outline-none focus:border-[#E5A93B]"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1 rounded-md bg-[#E5A93B] px-3 py-1.5 font-semibold text-[#06080B]"
                 >
-                  {LANGUAGES.map((l) => (
-                    <option key={l} value={l}>{l}</option>
-                  ))}
-                </select>
-              </label>
+                  <Plus className="h-3.5 w-3.5" /> Pin Note
+                </button>
+              </form>
+
+              {/* Tactile Dark Desk Surface */}
+              <div
+                ref={deskRef}
+                className="relative h-[440px] w-full overflow-hidden rounded-xl border border-[#1C222B] bg-[#07090D]"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)',
+                  backgroundSize: '20px 20px',
+                }}
+              >
+                {deskCards.map((card) => (
+                  <div
+                    key={card.id}
+                    onPointerDown={(e) => handlePointerDownCard(e, card)}
+                    onPointerMove={handlePointerMoveCard}
+                    onPointerUp={handlePointerUpCard}
+                    style={{
+                      left: card.x,
+                      top: card.y,
+                      transform: `rotate(${card.rot}deg)`,
+                      borderTopColor: card.accent,
+                    }}
+                    className="group absolute w-56 cursor-grab select-none rounded-lg border border-[#242C38] border-t-[3px] bg-[#0F131A] p-3.5 shadow-[0_12px_28px_rgba(0,0,0,0.55)] transition-shadow hover:z-30 hover:shadow-[0_16px_34px_rgba(0,0,0,0.75)] active:cursor-grabbing"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider"
+                        style={{ borderColor: `${card.accent}55`, color: card.accent }}
+                      >
+                        <StickyNote className="h-2.5 w-2.5" />
+                        {card.stamp}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Remove desk card"
+                        onClick={() =>
+                          setDeskCards((prev) => prev.filter((c) => c.id !== card.id))
+                        }
+                        className="text-[#5B6678] opacity-0 transition group-hover:opacity-100 hover:text-[#E05A4F]"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                    <h4 className="mt-2 font-mono text-[11px] font-bold text-[#F2EFE9] truncate">
+                      {card.title}
+                    </h4>
+                    <p className="font-script mt-1.5 line-clamp-4 text-[11px] leading-relaxed text-[#CBD5E1]">
+                      {card.body}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-
-          {/* Logline, Synopsis & Treatment */}
-          <div className="rounded-xl border border-[#1C222B] bg-[#0C0F14] p-5 space-y-4 text-xs">
-            <div className="flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-wider text-[#E5A93B]">
-              <BookMarked className="h-3.5 w-3.5" /> Logline, Synopsis &amp; Treatment
-            </div>
-
-            <label className="block space-y-1">
-              <span className="text-[#8E98A8]">One-Sentence Logline</span>
-              <input
-                value={project.logline}
-                onChange={(e) => onUpdateMeta({ logline: e.target.value })}
-                placeholder="When [inciting incident], a [protagonist] must [goal] before [stakes]..."
-                className="w-full rounded-md border border-[#1C222B] bg-[#06080B] px-3 py-2 outline-none focus:border-[#E5A93B]"
-              />
-            </label>
-
-            <label className="block space-y-1">
-              <span className="text-[#8E98A8]">Synopsis (Part 02 of Bound Script)</span>
-              <textarea
-                rows={3}
-                value={project.synopsis ?? ''}
-                onChange={(e) => onUpdateMeta({ synopsis: e.target.value })}
-                placeholder="1-paragraph narrative overview for producers and actors..."
-                className="w-full rounded-md border border-[#1C222B] bg-[#06080B] p-3 outline-none focus:border-[#E5A93B]"
-              />
-            </label>
-
-            <label className="block space-y-1">
-              <span className="text-[#8E98A8]">Treatment Summary (Part 05 of Bound Script)</span>
-              <textarea
-                rows={4}
-                value={project.treatmentSummary ?? ''}
-                onChange={(e) => onUpdateMeta({ treatmentSummary: e.target.value })}
-                placeholder="Act-by-act prose summary or directorial tone notes..."
-                className="w-full rounded-md border border-[#1C222B] bg-[#06080B] p-3 outline-none focus:border-[#E5A93B]"
-              />
-            </label>
-          </div>
-        </section>
+          )}
+        </div>
       </div>
     </div>
   );
 };
+
+export default FolioTab;

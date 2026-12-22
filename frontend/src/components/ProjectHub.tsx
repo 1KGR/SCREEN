@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clapperboard, Cpu, Film, Flame, LayoutGrid, List, Lock, Plus, Trash2, Wand2 } from "lucide-react";
+import { Clapperboard, Cpu, Film, Flame, FolderOpen, LayoutGrid, List, Lock, Plus, Trash2, Wand2 } from "lucide-react";
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { ProjectSummary } from "../lib/types";
@@ -78,7 +78,7 @@ export function ProjectHub({
   const [engineSample, setEngineSample] = useState<string>("");
   const [testingEngine, setTestingEngine] = useState(false);
   const [showCinemaIntro, setShowCinemaIntro] = useState<boolean>(() => !enteredStudioInTab);
-  const [slateView, setSlateView] = useState<"grid" | "list">("grid");
+  const [slateView, setSlateView] = useState<"grid" | "list" | "folders">("grid");
   const [showHeroLanding, setShowHeroLanding] = useState<boolean>(false);
   const [hubSearch, setHubSearch] = useState("");
   const [customDailyGoal, setCustomDailyGoal] = useState(500);
@@ -601,11 +601,31 @@ export function ProjectHub({
                   >
                     <List className="h-3 w-3" /> Slate List
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlateView("folders")}
+                    title="Stacked Desk Folders View"
+                    className={`inline-flex items-center gap-1 rounded px-2 py-1 ${
+                      slateView === "folders"
+                        ? "bg-[var(--accent-gold)] text-[#0A0D12] font-semibold"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <FolderOpen className="h-3 w-3" /> Desk Folders
+                  </button>
                 </div>
               </div>
             </div>
           )}
-          <div className={slateView === "list" ? "space-y-2" : `grid gap-3.5 sm:grid-cols-2 ${slateCols === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
+          <div
+            className={
+              slateView === "list"
+                ? "space-y-2"
+                : slateView === "folders"
+                ? `grid gap-6 pt-3 sm:grid-cols-2 ${slateCols === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"}`
+                : `grid gap-3.5 sm:grid-cols-2 ${slateCols === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"}`
+            }
+          >
             {projects
               .filter((p) => {
                 const q = hubSearch.trim().toLowerCase();
@@ -619,6 +639,69 @@ export function ProjectHub({
               .map((p, idx) => {
                 const revHex = REVISION_COLOR_HEX[p.current_color ?? "White"] ?? "#f8fafc";
                 const sceneFillPct = Math.min(100, Math.round(((p.scene_count ?? 0) / 50) * 100));
+                if (slateView === "folders") {
+                  return (
+                    <div key={p.id} className="group relative pt-5">
+                      {/* Protruding Mosby-Style Folder Tab */}
+                      <div
+                        className="absolute top-0 left-3 inline-flex items-center gap-2 rounded-t-lg border-x border-t border-[#2C3545] bg-[#10151E] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] transition-transform duration-200 group-hover:-translate-y-0.5"
+                        style={{ borderTopColor: revHex, borderTopWidth: 2 }}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: revHex }} />
+                        SLATE {String(idx + 1).padStart(2, "0")} · v{p.current_version ?? 1}
+                      </div>
+                      {/* Stacked Paper Sheet Peeking Behind */}
+                      <div
+                        aria-hidden="true"
+                        className="mx-2 h-2 rounded-t-md border-x border-t border-[#222936] bg-[#151B26] transition-transform duration-200 group-hover:-translate-y-0.5"
+                      />
+                      {/* Main Folder Body */}
+                      <div className="flex flex-col justify-between rounded-b-xl rounded-tr-xl border border-[#2C3545] bg-[var(--bg-surface)] p-5 shadow-[0_14px_30px_rgba(0,0,0,0.45)] transition duration-200 group-hover:-translate-y-1 group-hover:border-[#E5A93B]/60">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <h2 className="font-cinema text-[var(--text-base)] font-semibold leading-snug tracking-tight group-hover:text-[var(--accent-gold)]">
+                              {p.title}
+                            </h2>
+                            <span className="rounded border border-[#2C3545] bg-[#06080B] px-2 py-0.5 font-mono text-[10px] text-[#38B2AC]">
+                              {p.scene_count} SCENES
+                            </span>
+                          </div>
+                          {p.director && (
+                            <p className="mt-1 text-[var(--text-xs)] text-[var(--text-muted)]">{p.director}</p>
+                          )}
+                          {p.logline && (
+                            <p className="font-script mt-2 line-clamp-2 text-[var(--text-xs)] leading-relaxed text-[var(--text-secondary)]">
+                              {p.logline}
+                            </p>
+                          )}
+                        </div>
+                        <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+                          <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                            {p.current_color || "White"} Stock · {p.locked_count} Locked
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={onSetLock}
+                              aria-label={`${t("hub.delete")}: ${p.title}`}
+                              onClick={() => openDeleteModal(p)}
+                              className="rounded p-1.5 text-[var(--text-muted)] opacity-60 transition hover:text-red-400 group-hover:opacity-100 disabled:opacity-30"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onOpenProject(p.id)}
+                              className="pc-btn-primary font-script shrink-0 whitespace-nowrap rounded-md px-3 py-1 text-[var(--text-xs)]"
+                            >
+                              Open Dossier →
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
                 return (
                   <div
                     key={p.id}
