@@ -1611,6 +1611,16 @@ export function WriterAndBeatStudio({
               </div>
             )}
 
+            {/* ScriptPad-Style Title Page Strip Above Paper */}
+            <button
+              type="button"
+              onClick={() => setTitleModalOpen(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-panel)]/60 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {tpTitle ? `Title Page: ${tpTitle} · ${tpAuthor || "Director"}` : "Add Title Page"}
+            </button>
+
             {/* Tactile 3D Stacked Paper Screenplay Sheet + Climatic Atmosphere + Viewfinder Brackets */}
             <SceneAtmosphereStage mode={atmosphereMode} sceneText={scriptText}>
             <div className="relative pt-1 pr-3 pb-3">

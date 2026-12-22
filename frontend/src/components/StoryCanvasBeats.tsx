@@ -27,6 +27,57 @@ function defaultActForIndex(idx: number, total: number): BeatActTag {
   return 'CLIMAX';
 }
 
+const BEAT_TEMPLATES: Array<{
+  id: string;
+  name: string;
+  desc: string;
+  beats: Array<{ slug: string; beat: string }>;
+}> = [
+  {
+    id: 'three-act',
+    name: 'Three-Act Structure',
+    desc: 'Classic Aristotelian act breaks with turning points.',
+    beats: [
+      { slug: 'EXT. NORMAL WORLD - DAY', beat: 'Opening Hook: Show the hero’s everyday flaw and world.' },
+      { slug: 'INT. INCITING INCIDENT - DAY', beat: 'Inciting Incident: An unexpected event disrupts the hero’s status quo.' },
+      { slug: 'EXT. POINT OF NO RETURN - NIGHT', beat: 'Act I Break: Hero commits to the journey.' },
+      { slug: 'INT. MIDPOINT SHIFT - NIGHT', beat: 'Midpoint: Stakes double; false victory or devastating reveal.' },
+      { slug: 'EXT. ALL IS LOST - NIGHT', beat: 'Low Point: Hero loses their plan or closest ally.' },
+      { slug: 'INT. CLIMAX CONFRONTATION - NIGHT', beat: 'Climax: Final test where the hero must overcome their flaw.' },
+      { slug: 'EXT. RESOLUTION - DAWN', beat: 'Resolution: The new normal after the dust settles.' },
+    ],
+  },
+  {
+    id: 'save-the-cat',
+    name: 'Save the Cat (Core)',
+    desc: 'Blake Snyder’s industry-standard pacing beats.',
+    beats: [
+      { slug: 'EXT. OPENING IMAGE - DAY', beat: 'Opening Image: Visual snapshot of the hero before change.' },
+      { slug: 'INT. CATALYST - DAY', beat: 'Catalyst: Life-changing call, threat, or opportunity.' },
+      { slug: 'INT. DEBATE - NIGHT', beat: 'Debate: Should the hero take the leap?' },
+      { slug: 'EXT. BREAK INTO TWO - DAY', beat: 'Break Into Two: Stepping into the upside-down Act II world.' },
+      { slug: 'INT. B STORY / ALLY - DAY', beat: 'B Story: Relationship or mentor that carries the theme.' },
+      { slug: 'INT. MIDPOINT - NIGHT', beat: 'Midpoint: Ticking clock starts; stakes turn personal.' },
+      { slug: 'EXT. DARK NIGHT OF THE SOUL - NIGHT', beat: 'Dark Night: Hero confronts their deepest doubt.' },
+      { slug: 'EXT. FINALE - NIGHT', beat: 'Finale: Executing the new truth to win or lose.' },
+    ],
+  },
+  {
+    id: 'seven-point',
+    name: 'Seven-Point Structure',
+    desc: 'Dan Wells’ 7-point method — efficient plot scaffolding.',
+    beats: [
+      { slug: 'EXT. HOOK - NIGHT', beat: 'Hook: Opposite state of the ending.' },
+      { slug: 'INT. PLOT TURN 1 - DAY', beat: 'Plot Turn 1: Call to conflict enters the story.' },
+      { slug: 'EXT. PINCH 1 - NIGHT', beat: 'Pinch 1: Antagonist applies real pressure.' },
+      { slug: 'INT. MIDPOINT - NIGHT', beat: 'Midpoint: Hero stops reacting and starts acting.' },
+      { slug: 'EXT. PINCH 2 - NIGHT', beat: 'Pinch 2: Jaws of defeat close in.' },
+      { slug: 'INT. PLOT TURN 2 - NIGHT', beat: 'Plot Turn 2: Final clue or realization.' },
+      { slug: 'EXT. RESOLUTION - DAY', beat: 'Resolution: Final payoff of the arc.' },
+    ],
+  },
+];
+
 export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
   blocks,
   onReorderBlocks,
@@ -36,6 +87,24 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
   const [actOverrides, setActOverrides] = useState<Record<string, BeatActTag>>({});
   const [newSlug, setNewSlug] = useState('');
   const [newBeat, setNewBeat] = useState('');
+  const [templatesOpen, setTemplatesOpen] = useState(scenes.length <= 1);
+
+  const applyTemplate = (tplId: string) => {
+    const tpl = BEAT_TEMPLATES.find((t) => t.id === tplId);
+    if (!tpl) return;
+    const stamp = Date.now();
+    const startNo = scenes.length;
+    const generated: DraftBlock[] = [];
+    tpl.beats.forEach((item, idx) => {
+      const no = String(startNo + idx + 1);
+      generated.push(
+        { id: `tpl-${stamp}-${idx}-s`, kind: 'slugline', text: item.slug, sceneNumber: no },
+        { id: `tpl-${stamp}-${idx}-a`, kind: 'action', text: item.beat, sceneNumber: no }
+      );
+    });
+    onReorderBlocks([...blocks, ...generated]);
+    setTemplatesOpen(false);
+  };
 
   const commitSceneOrder = (ordered: ParsedSceneUnit[]) => {
     const flattened: DraftBlock[] = [];
@@ -85,10 +154,39 @@ export const StoryCanvasBeats: React.FC<StoryCanvasBeatsProps> = ({
             Visual Beat Corkboard ({scenes.length} Scenes)
           </h2>
         </div>
-        <span className="font-hud text-[11px] text-[#8E98A8]">
-          Reorder cards here → DraftRoom updates instantly (Ctrl+Z Undoable)
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTemplatesOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#38B2AC]/50 bg-[#38B2AC]/10 px-3 py-1.5 text-xs font-semibold text-[#38B2AC] hover:bg-[#38B2AC]/20"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {templatesOpen ? 'Hide Beat Templates' : 'Pick a Beat Sheet Template'}
+          </button>
+          <span className="font-hud text-[11px] text-[#8E98A8]">
+            Reorder here → DraftRoom updates instantly
+          </span>
+        </div>
       </header>
+
+      {templatesOpen && (
+        <div className="grid gap-3 rounded-xl border border-[#1C222B] bg-[#0C0F14] p-4 sm:grid-cols-3">
+          {BEAT_TEMPLATES.map((tpl) => (
+            <button
+              key={tpl.id}
+              type="button"
+              onClick={() => applyTemplate(tpl.id)}
+              className="rounded-lg border border-[#1C222B] bg-[#06080B] p-3 text-left transition hover:border-[#E5A93B]"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#F2EFE9]">{tpl.name}</span>
+                <span className="font-hud text-[10px] text-[#E5A93B]">{tpl.beats.length} BEATS</span>
+              </div>
+              <p className="mt-1 text-[11px] text-[#8E98A8]">{tpl.desc}</p>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Quick Add Beat Card */}
       <form
