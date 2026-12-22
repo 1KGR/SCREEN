@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { computeDofClient, SENSOR_PRESETS } from "../lib/optics";
 import type { CameraConfig, LightingConfig, SceneItem, ShotCard, StageObject } from "../lib/types";
 import { DofOpticalBench } from "./DofOpticalBench";
-import { OpticLabVisualizer } from "./OpticLabVisualizer";
+import { CinemaOpticLightingStudio } from "./CinemaOpticLightingStudio";
 
 const Playground3D = lazy(() => import("./Playground3D"));
 const OpticStage3D = lazy(() => import("./OpticStage3D"));
@@ -315,9 +315,8 @@ export function OpticsAnd3DStudio({
         </Suspense>
       ) : (
         <>
-          <OpticLabVisualizer
+          <CinemaOpticLightingStudio
             camera={camera}
-            metrics={metrics}
             disabled={disabled}
             onChange={(patch) => setCamera((prev) => ({ ...prev, ...patch }))}
             onSaveToShotCard={(summary) => {
