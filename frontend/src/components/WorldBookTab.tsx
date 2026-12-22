@@ -33,7 +33,7 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
       return {};
     }
   });
-  const [view, setView] = useState<"characters" | "continuity">("characters");
+  const [view, setView] = useState<"characters" | "timeline" | "continuity">("characters");
 
   const characters = useMemo(
     () => extracted.map((c) => ({ ...c, ...(overrides[c.id] ?? {}) })),
@@ -85,6 +85,17 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setView("timeline")}
+            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 ${
+              view === "timeline"
+                ? "bg-[#E5A93B] font-semibold text-[#06080B]"
+                : "text-[#8E98A8]"
+            }`}
+          >
+            Presence Timeline
+          </button>
+          <button
+            type="button"
             onClick={() => setView("continuity")}
             className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 ${
               view === "continuity"
@@ -97,7 +108,51 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
         </div>
       </header>
 
-      {view === "characters" ? (
+      {view === "timeline" ? (
+        <div className="space-y-3 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-4">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#38B2AC]">
+              Top Cast Scene Presence Timeline
+            </span>
+            <span className="font-mono text-[10px] text-[#8E98A8]">
+              {continuity.allScenes.length} Total Scenes
+            </span>
+          </div>
+          {characters.slice(0, 10).map((c) => {
+            const totalSc = Math.max(1, continuity.allScenes.length);
+            return (
+              <div key={c.id} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#F2EFE9]">{c.name}</span>
+                  <span className="font-mono text-[10px] text-[#8E98A8]">
+                    {c.scenesAppeared.length} sc · {c.dialogueCount} lines
+                  </span>
+                </div>
+                <div className="relative flex h-2 w-full overflow-hidden rounded-full bg-[#06080B]">
+                  {c.scenesAppeared.map((scNo) => {
+                    const idx = Math.max(0, continuity.allScenes.indexOf(scNo));
+                    const leftPct = (idx / totalSc) * 100;
+                    const widthPct = Math.max(2, (1 / totalSc) * 100);
+                    return (
+                      <span
+                        key={scNo}
+                        title={`SC ${scNo}`}
+                        style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                        className="absolute top-0 bottom-0 rounded-sm bg-[#E5A93B]"
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+          {characters.length === 0 && (
+            <p className="py-6 text-center text-xs text-[#667085]">
+              Add dialogue scenes in DraftRoom to map your character presence timeline.
+            </p>
+          )}
+        </div>
+      ) : view === "characters" ? (
         characters.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#1E2530] p-10 text-center text-xs text-[#667085]">
             No speaking characters detected yet. Add dialogue in DraftRoom (e.g., &quot;Dharun: Nee yen vandha?&quot;) to auto-build your Character Bible.

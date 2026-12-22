@@ -3,7 +3,16 @@
   "short_name": "Dr.Screenplay",
   "start_url": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#06080B",
   "theme_color": "#06080B",
-  "description": "Screenwriting, 3D camera blocking, stripboard, and 6-part bound script studio."
+  "description": "Screenwriting, Director's Archive Desk, 3D camera blocking, stripboard, and 6-part bound script studio.",
+  "icons": [
+    {
+      "src": "/logo-dark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
