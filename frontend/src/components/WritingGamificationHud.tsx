@@ -144,8 +144,34 @@ export function WritingGamificationHud({
           </button>
         </div>
 
-        {/* Unified Writer Rank & XP Progress */}
-        <div className="flex items-center gap-2">
+        {/* Unified Writer Rank & XP Progress + Live Scene Rhythm Ring */}
+        <div className="flex items-center gap-2.5">
+          {(() => {
+            const rhythmPct = Math.min(100, Math.round(((wordCount % 250) / 250) * 100)) || (wordCount > 0 ? 100 : 8);
+            const rhythmStage = rhythmPct >= 75 ? "Peak" : rhythmPct >= 35 ? "Turn" : "Setup";
+            const dash = `${Math.round((rhythmPct / 100) * 44)} 44`;
+            return (
+              <div
+                title={`Live Scene Rhythm: ${rhythmStage} (${rhythmPct}% of 250-word page beat)`}
+                className="hidden items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-0.5 sm:inline-flex"
+              >
+                <svg className="h-3.5 w-3.5 -rotate-90" viewBox="0 0 18 18">
+                  <circle cx="9" cy="9" r="7" fill="none" stroke="#1E2530" strokeWidth="2.2" />
+                  <circle
+                    cx="9"
+                    cy="9"
+                    r="7"
+                    fill="none"
+                    stroke={rhythmStage === "Peak" ? "#E5A93B" : "#38B2AC"}
+                    strokeWidth="2.2"
+                    strokeDasharray={dash}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span className="font-mono text-[9.5px] text-[var(--text-secondary)]">{rhythmStage}</span>
+              </div>
+            );
+          })()}
           <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-gold)]">
             <Award className="h-3.5 w-3.5" />
             LVL {summary.level} · {summary.rankTitle} · {summary.xp} XP

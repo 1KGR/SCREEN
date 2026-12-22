@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clapperboard, Cpu, Film, Flame, FolderOpen, LayoutGrid, List, Lock, Plus, Trash2, Wand2 } from "lucide-react";
+import { Clapperboard, Cpu, FileUp, Film, Flame, FolderOpen, LayoutGrid, List, Lock, Plus, Trash2, Wand2 } from "lucide-react";
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { ProjectSummary } from "../lib/types";
@@ -327,45 +327,20 @@ export function ProjectHub({
     );
   }
 
+  function handleCardSpotlight(e: React.PointerEvent<HTMLElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
-      {/* Compact Studio Quick-Launch Bar (Single Landing lives in HeroLanding) */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={busy || onSetLock}
-            onClick={() => {
-              setCreateSourceMode("blank");
-              setFreshGuideMode("guided");
-              setShowCreate(true);
-            }}
-            className="rounded-md border border-[var(--accent-gold)]/50 bg-[var(--accent-gold)]/10 px-3 py-1.5 font-semibold text-[var(--accent-gold)] transition hover:bg-[var(--accent-gold)]/20"
-          >
-            + Fresh Guided Script
-          </button>
-          <button
-            type="button"
-            disabled={busy || onSetLock}
-            onClick={() => {
-              setCreateSourceMode("upload");
-              setShowCreate(true);
-            }}
-            className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-teal)]"
-          >
-            Upload Script / Story
-          </button>
-          <button
-            type="button"
-            disabled={busy || onSetLock}
-            onClick={() => setShowAiStoryModal(true)}
-            className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
-          >
-            AI Story Forge
-          </button>
-        </div>
-
-        <div className="flex items-center gap-4 text-[11px] text-[var(--text-secondary)]">
+      {/* Top Bar Links */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[var(--text-secondary)]">
+        <span className="font-mono uppercase tracking-[0.2em] text-[var(--accent-gold)]">
+          Dr.Screenplay · Production Vault
+        </span>
+        <div className="flex items-center gap-4">
           <button
             type="button"
             onClick={() => setShowHeroLanding(true)}
@@ -389,6 +364,67 @@ export function ProjectHub({
             Showcase ↗
           </a>
         </div>
+      </div>
+
+      {/* Zero-Hidden-Options 3-Card Creation Dock */}
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <button
+          type="button"
+          disabled={busy || onSetLock}
+          onPointerMove={handleCardSpotlight}
+          onClick={() => {
+            setCreateSourceMode("blank");
+            setFreshGuideMode("guided");
+            setShowCreate(true);
+          }}
+          className="apple-rim cinema-tactile-card rounded-xl border border-[var(--accent-gold)]/40 bg-[var(--bg-surface)] p-4 text-left hover:border-[var(--accent-gold)] disabled:opacity-50"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent-gold)]">01 · Guided</span>
+            <Plus className="h-4 w-4 text-[var(--accent-gold)]" />
+          </div>
+          <p className="mt-1.5 text-sm font-semibold text-[var(--text-primary)]">Start Fresh Script</p>
+          <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+            Learn WGA format step-by-step with 1-click scene starters.
+          </p>
+        </button>
+
+        <button
+          type="button"
+          disabled={busy || onSetLock}
+          onPointerMove={handleCardSpotlight}
+          onClick={() => {
+            setCreateSourceMode("upload");
+            setShowCreate(true);
+          }}
+          className="apple-rim cinema-tactile-card rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left hover:border-[var(--accent-teal)] disabled:opacity-50"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent-teal)]">02 · Import</span>
+            <FileUp className="h-4 w-4 text-[var(--accent-teal)]" />
+          </div>
+          <p className="mt-1.5 text-sm font-semibold text-[var(--text-primary)]">Upload Script / Story</p>
+          <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+            Drop .pdf, .docx, .fdx, .fountain, or .txt to auto-structure scenes.
+          </p>
+        </button>
+
+        <button
+          type="button"
+          disabled={busy || onSetLock}
+          onPointerMove={handleCardSpotlight}
+          onClick={() => setShowAiStoryModal(true)}
+          className="apple-rim cinema-tactile-card rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left hover:border-[#D97757] disabled:opacity-50"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#D97757]">03 · Generate</span>
+            <Wand2 className="h-4 w-4 text-[#D97757]" />
+          </div>
+          <p className="mt-1.5 text-sm font-semibold text-[var(--text-primary)]">AI Story Forge</p>
+          <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+            Expand a 1-paragraph idea into scenes, cast &amp; beats.
+          </p>
+        </button>
       </div>
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
@@ -705,7 +741,8 @@ export function ProjectHub({
                 return (
                   <div
                     key={p.id}
-                    className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#E5A93B]/60 hover:shadow-[0_12px_30px_rgba(0,0,0,0.45)]"
+                    onPointerMove={handleCardSpotlight}
+                    className="apple-rim cinema-tactile-card group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 hover:border-[#E5A93B]/60"
                     style={{ borderLeftWidth: 3, borderLeftColor: revHex }}
                   >
                     <div>
