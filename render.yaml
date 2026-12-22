@@ -1,10 +1,10 @@
 services:
   - type: web
-    name: dr-screenplay
+    name: dr-screenplay-api
     runtime: docker
-    dockerfilePath: ./Dockerfile
+    rootDir: backend
+    dockerfilePath: Dockerfile
     plan: free
-    healthCheckPath: /api/projects
     envVars:
-      - key: ALLOWED_ORIGINS
-        value: "*"
+      - key: PYTHON_VERSION
+        value: "3.11"

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, Cpu, Printer, ShieldCheck } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Copy, Cpu, Printer, ShieldCheck } from "lucide-react";
 import type { DraftBlock } from "../studio/scriptCraftEngine";
 import {
   runCodeFirstScriptDoctor,
@@ -17,6 +17,14 @@ export const CodeFirstDoctorPanel: React.FC<CodeFirstDoctorPanelProps> = ({
 }) => {
   const report = useMemo(() => runCodeFirstScriptDoctor(blocks), [blocks]);
   const [filter, setFilter] = useState<"all" | DoctorSeverity>("all");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyFixPrompt = (note: (typeof report.notes)[number]) => {
+    const prompt = `Rewrite this ${note.category.toLowerCase()} line from ${note.sceneRef} so a camera can film it naturally (preserve Tamil/Tanglish/English tone):\n\n"${note.excerpt}"\n\nIssue: ${note.issue}\nDirection: ${note.fixHint}`;
+    navigator.clipboard?.writeText(prompt);
+    setCopiedId(note.id);
+    window.setTimeout(() => setCopiedId(null), 1600);
+  };
 
   const visibleNotes =
     filter === "all" ? report.notes : report.notes.filter((n) => n.severity === filter);
@@ -250,9 +258,26 @@ export const CodeFirstDoctorPanel: React.FC<CodeFirstDoctorPanelProps> = ({
                 </div>
                 <p className="font-script text-[11px] text-[#D4D4D8]">“{note.excerpt}”</p>
                 <p className="text-[#F5F5F7]">{note.issue}</p>
-                <p className="text-[11px] text-[#A1A1AA]">
-                  <strong className="text-[#FDB833]">Fix:</strong> {note.fixHint}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A1A1AA]">
+                  <p>
+                    <strong className="text-[#FDB833]">Fix:</strong> {note.fixHint}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyFixPrompt(note)}
+                    className="inline-flex items-center gap-1 rounded border border-[#2C2C2E] bg-[#161618] px-2 py-0.5 font-mono text-[10px] text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+                  >
+                    {copiedId === note.id ? (
+                      <>
+                        <Check className="h-3 w-3 text-[#FDB833]" /> Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" /> Copy Fix Prompt
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
