@@ -5,8 +5,6 @@ import {
   Aperture,
   ArrowLeft,
   BookMarked,
-  ChevronLeft,
-  ChevronRight,
   Clapperboard,
   ClipboardCheck,
   Command,
@@ -112,7 +110,6 @@ export function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const [railExpanded, setRailExpanded] = useState(true);
   const [studioPrefs, setStudioPrefs] = useState<StudioPrefs>(() => loadStudioPrefs());
   const [folioView, setFolioView] = useState<"dossier" | "markup">("dossier");
   const [pulseView, setPulseView] = useState<"arc" | "analyzer">("arc");
@@ -446,186 +443,150 @@ export function App() {
     .filter((g) => g.items.length > 0);
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Slim Pro Studio Left Rail (when inside a project) */}
+    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Sleek Full-Width Top Horizontal Studio Bar (when inside a project) */}
       {activeProjectId && versionDetail && (
-        <aside
-          className={`sticky top-0 z-40 flex h-screen shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] transition-[width] duration-200 ease-out ${
-            railExpanded ? "w-56" : "w-[62px]"
-          }`}
-        >
-          <div className={`flex-1 space-y-1 p-2 ${railExpanded ? "overflow-y-auto" : "overflow-visible"}`}>
-            {/* Clean header: inline when expanded, stacked cleanly when collapsed (zero overlap) */}
-            <div
-              className={`mb-2 flex items-center py-1.5 ${
-                railExpanded ? "justify-between px-2" : "flex-col gap-2"
-              }`}
-            >
+        <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)]/95 backdrop-blur">
+          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-2">
+            {/* Left: Logo + Back to Hub + Live ON AIR Script Timer */}
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setActiveProjectId(null);
                   refreshHub();
                 }}
-                className="rail-icon-tactile flex items-center gap-2.5 text-left"
+                className="flex items-center gap-2 rounded-md px-1.5 py-1 text-left transition hover:bg-[var(--bg-elevated)]"
+                title={t("app.backToHub")}
               >
                 <img
                   src={theme === "dark" ? "/logo-dark.png" : "/logo-light.png"}
                   alt="Dr.Screenplay Logo"
-                  className="h-7 w-7 shrink-0 object-contain"
+                  className="h-6 w-6 shrink-0 object-contain"
                 />
-                {railExpanded && <span className="text-sm font-semibold tracking-tight">{t("app.title")}</span>}
-                {!railExpanded && <span className="rail-tooltip">{t("app.backToHub")}</span>}
+                <span className="hidden text-xs font-semibold tracking-tight sm:inline">
+                  {t("app.title")}
+                </span>
               </button>
               <button
                 type="button"
-                aria-label="Toggle Studio Rail"
-                title={railExpanded ? "Collapse sidebar" : "Expand sidebar"}
-                onClick={() => setRailExpanded((v) => !v)}
-                className="rail-icon-tactile flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] hover:border-[#FDB833] hover:text-[#FDB833]"
+                onClick={() => {
+                  setActiveProjectId(null);
+                  refreshHub();
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-[#2C2C2E] bg-[#161618] px-2 py-1 text-[11px] text-[#A1A1AA] transition hover:border-[#FDB833] hover:text-[#F5F5F7]"
               >
-                {railExpanded ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                <ArrowLeft className="h-3 w-3" />
+                <span className="hidden sm:inline">Hub</span>
               </button>
+              <span
+                title="Live time spent inside this script"
+                className="hidden items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-1 font-mono text-[10px] tracking-wider text-[#F5F5F7] md:inline-flex"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FF453A] shadow-[0_0_6px_#FF453A]" />
+                <span className="text-[#FF453A]">ON AIR</span>
+                <span className="text-[#A1A1AA]">
+                  {String(Math.floor(studioSessionSecs / 60)).padStart(2, "0")}:
+                  {String(studioSessionSecs % 60).padStart(2, "0")}
+                </span>
+              </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setActiveProjectId(null);
-                refreshHub();
-              }}
-              className={`rail-icon-tactile mb-2.5 flex w-full items-center gap-2 rounded-lg py-1.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] ${
-                railExpanded ? "px-2.5" : "justify-center"
-              }`}
-            >
-              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-              {railExpanded && <span className="truncate">{t("app.backToHub")}</span>}
-              {!railExpanded && <span className="rail-tooltip">{t("app.backToHub")}</span>}
-            </button>
-
-            <nav className="space-y-3">
-              {studioGroups.map(({ group, items }) => (
-                <div key={group} className="space-y-1">
-                  {railExpanded ? (
-                    <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
-                      {group}
-                    </div>
-                  ) : (
-                    <div className="mx-auto my-1.5 h-px w-5 bg-[#2C2C2E]" />
-                  )}
-                  {items.map(({ id, label, Icon }) => {
-                    const active = activeTab === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        data-tour={`rail-${id}`}
-                        onClick={() => {
-                          setActiveTab(id);
-                          if (id === "optics3d") {
-                            triggerReaction("focus", "OpticStage 3D synced — check focal length & depth of field.", 2500);
-                          } else if (id === "proofscript") {
-                            triggerReaction("thinking", "Scanning scene pacing & StoryPulse tension curve...", 2500);
-                          }
-                        }}
-                        className={`rail-icon-tactile flex w-full items-center gap-2.5 rounded-lg py-2 text-xs font-medium ${
-                          railExpanded ? "px-2.5" : "justify-center"
-                        } ${
-                          active
-                            ? "border border-[#FDB833]/35 bg-[#FDB833]/10 text-[#FDB833]"
-                            : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[var(--text-primary)]"
-                        }`}
-                      >
-                        {active && (
-                          <span
-                            className="absolute -left-2 top-2 bottom-2 w-0.5 rounded-full bg-[#FDB833]"
-                          />
-                        )}
-                        <Icon className="h-4 w-4 shrink-0" />
-                        {railExpanded && <span className="truncate">{label}</span>}
-                        {!railExpanded && <span className="rail-tooltip">{label}</span>}
-                      </button>
-                    );
-                  })}
-                  {group === "WRITE" && !studioPrefs.guidedMode && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("scriptation");
-                        setFolioView("markup");
-                      }}
-                      className={`rail-icon-tactile flex w-full items-center gap-2.5 rounded-lg border py-2 text-xs font-medium ${
-                        railExpanded ? "px-2.5" : "justify-center"
-                      } ${
-                        activeTab === "scriptation" && folioView === "markup"
-                          ? "border-[#FDB833]/35 bg-[#FDB833]/10 text-[#FDB833]"
-                          : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[#F5F5F7]"
-                      }`}
-                    >
-                      <Highlighter className="h-4 w-4 shrink-0" />
-                      {railExpanded && <span className="truncate">SlateMarks</span>}
-                      {!railExpanded && <span className="rail-tooltip">SlateMarks</span>}
-                    </button>
-                  )}
-                </div>
-              ))}
-              {railExpanded && (
-                <div className="space-y-1.5 pt-2">
+            {/* Center: Full-Width Horizontal Studio Tabs */}
+            <nav className="flex flex-wrap items-center justify-center gap-1">
+              {studioGroups.flatMap(({ items }) => items).map(({ id, label, Icon }) => {
+                const active = activeTab === id;
+                return (
                   <button
+                    key={id}
                     type="button"
-                    data-tour="rail-unlock"
-                    onClick={() => saveStudioPrefs({ guidedMode: !studioPrefs.guidedMode })}
-                    className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-left text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
+                    data-tour={`rail-${id}`}
+                    onClick={() => {
+                      setActiveTab(id);
+                      if (id === "optics3d") {
+                        triggerReaction("focus", "OpticStage 3D synced — check focal length & depth of field.", 2500);
+                      } else if (id === "proofscript") {
+                        triggerReaction("thinking", "Scanning scene pacing & StoryPulse tension curve...", 2500);
+                      }
+                    }}
+                    className={`rail-icon-tactile inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium ${
+                      active
+                        ? "border-[#FDB833]/50 bg-[#FDB833]/12 text-[#FDB833]"
+                        : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[#F5F5F7]"
+                    }`}
                   >
-                    {studioPrefs.guidedMode ? "Unlock Director Tools →" : "Switch to Guided Mode"}
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{label}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setStudioTourOpen(true)}
-                    className="w-full rounded-md border border-transparent px-2.5 py-1 text-left text-[10.5px] text-[var(--text-muted)] transition hover:border-[var(--border-hairline)] hover:text-[var(--accent-teal)]"
-                  >
-                    Replay Studio Tour
-                  </button>
-                </div>
+                );
+              })}
+              {!studioPrefs.guidedMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("scriptation");
+                    setFolioView("markup");
+                  }}
+                  className={`rail-icon-tactile inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium ${
+                    activeTab === "scriptation" && folioView === "markup"
+                      ? "border-[#FDB833]/50 bg-[#FDB833]/12 text-[#FDB833]"
+                      : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[#F5F5F7]"
+                  }`}
+                >
+                  <Highlighter className="h-3.5 w-3.5 shrink-0" />
+                  <span>SlateMarks</span>
+                </button>
               )}
             </nav>
-          </div>
 
-          {/* Rail Bottom Controls (Kino AI + CraftMind Docked Cleanly) */}
-          <div className="space-y-1 border-t border-[var(--border-hairline)] p-2 text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab("kino")}
-              title="Kino AI Mentor"
-              className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 font-medium transition ${
-                activeTab === "kino"
-                  ? "bg-[var(--bg-pill)] text-[var(--accent-gold)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-pill)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <span className="inline-flex items-center gap-2.5">
-                <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent-teal)]" />
-                {railExpanded && <span>Kino AI</span>}
-              </span>
-              {kinoIssues.length > 0 && (
-                <span className="rounded-full bg-[var(--accent-coral)] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {kinoIssues.length}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAiDrawerOpen((v) => !v)}
-              title={t("aiDrawer.title")}
-              className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 font-medium transition ${
-                aiDrawerOpen
-                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
-              }`}
-            >
-              <Command className="h-4 w-4 shrink-0 text-[var(--accent-amber)]" />
-              {railExpanded && <span>{t("aiDrawer.openButton")}</span>}
-            </button>
+            {/* Right: Compact Studio Utility Controls */}
+            <div className="flex items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                data-tour="rail-unlock"
+                onClick={() => saveStudioPrefs({ guidedMode: !studioPrefs.guidedMode })}
+                title={studioPrefs.guidedMode ? "Unlock Director Tools" : "Switch to Guided Mode"}
+                className="hidden rounded-md border border-[#2C2C2E] bg-[#161618] px-2.5 py-1 text-[11px] font-medium text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] xl:inline-flex"
+              >
+                {studioPrefs.guidedMode ? "Director Tools →" : "Guided Mode"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("kino")}
+                title="Kino AI Mentor"
+                className={`relative rounded-md border p-1.5 transition ${
+                  activeTab === "kino"
+                    ? "border-[#FDB833]/50 bg-[#FDB833]/10 text-[#FDB833]"
+                    : "border-[#2C2C2E] bg-[#161618] text-[#D4D4D8] hover:border-[#FDB833]"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {kinoIssues.length > 0 && (
+                  <span className="absolute -right-1 -top-1 rounded-full bg-[#FF453A] px-1 text-[8px] font-bold text-white">
+                    {kinoIssues.length}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAiDrawerOpen((v) => !v)}
+                title={t("aiDrawer.title")}
+                className={`rounded-md border p-1.5 transition ${
+                  aiDrawerOpen
+                    ? "border-[#FDB833] text-[#FDB833]"
+                    : "border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] hover:text-[#F5F5F7]"
+                }`}
+              >
+                <Command className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setAiKeyModal(true)}
+                title="AI & Custom LLM Engine"
+                className="rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 transition hover:border-[#FDB833]"
+              >
+                <span className={`block h-2 w-2 rounded-full ${geminiKey || aiProvider !== "auto" ? "bg-emerald-400" : "bg-[#FDB833]"}`} />
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -639,80 +600,53 @@ export function App() {
                     setAuthOpen(true);
                   }
                 }}
-                title={currentUser ? `${currentUser.name} (${currentUser.role}) — Click to Sign Out` : "Sign In / Create Account"}
-                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                title={currentUser ? `${currentUser.name} — Sign Out` : "Sign In"}
+                className="rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 text-[#A1A1AA] hover:border-[#FDB833] hover:text-[#F5F5F7]"
               >
-                {currentUser ? <LogOut className="h-4 w-4 shrink-0 text-[var(--accent-sky)]" /> : <UserCircle2 className="h-4 w-4 shrink-0" />}
-                {railExpanded && <span className="truncate">{currentUser ? currentUser.name : "Sign In"}</span>}
+                {currentUser ? <LogOut className="h-3.5 w-3.5 text-[#FDB833]" /> : <UserCircle2 className="h-3.5 w-3.5" />}
               </button>
               <button
                 type="button"
-                onClick={() => setAiKeyModal(true)}
-                title="AI & Custom LLM Engine (Click to switch Fast 1.5B / Pro 7B / Odysseus / Gemini)"
-                className="pc-ai-pill flex w-full items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent-gold)]"
+                onClick={() => {
+                  setOnSetLock((v) => {
+                    const next = !v;
+                    if (next) playClapperSnap();
+                    triggerReaction(
+                      next ? "celebrate" : "idle",
+                      next ? "On-Set Locked! Clapper snapped for production." : "Authoring mode unlocked.",
+                      2400,
+                    );
+                    return next;
+                  });
+                }}
+                title={t("app.onSetLockHint")}
+                className={`rounded-md border p-1.5 transition ${
+                  onSetLock
+                    ? "border-[#FDB833] bg-[#FDB833]/10 text-[#FDB833]"
+                    : "border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] hover:text-[#F5F5F7]"
+                }`}
               >
-                <span className="relative flex h-2 w-2 shrink-0">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-teal)] opacity-60" />
-                  <span className={`relative inline-flex h-2 w-2 rounded-full ${geminiKey || aiProvider !== "auto" ? "bg-emerald-400" : "bg-[var(--accent-teal)]"}`} />
-                </span>
-                {railExpanded && (
-                  <span className="truncate">
-                    {aiProvider === "ollama"
-                      ? aiModel.includes("7b")
-                        ? "Pro 7B · Live"
-                        : "Fast 1.5B · Live"
-                      : aiProvider === "openai_compat"
-                        ? "Odysseus · Live"
-                        : geminiKey || aiProvider === "gemini"
-                          ? "Gemini · Live"
-                          : "Hybrid AI · Auto"}
-                  </span>
-                )}
+                {onSetLock ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
               </button>
-            <button
-              type="button"
-              onClick={() => {
-                setOnSetLock((v) => {
-                  const next = !v;
-                  if (next) playClapperSnap();
-                  triggerReaction(
-                    next ? "celebrate" : "idle",
-                    next ? "On-Set Locked! Clapper snapped for production." : "Authoring mode unlocked.",
-                    2400,
-                  );
-                  return next;
-                });
-              }}
-              title={t("app.onSetLockHint")}
-              className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 ${
-                onSetLock ? "bg-[var(--bg-elevated)] text-[var(--accent-amber)]" : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {onSetLock ? <Lock className="h-4 w-4 shrink-0" /> : <Unlock className="h-4 w-4 shrink-0" />}
-              {railExpanded && <span className="truncate">{onSetLock ? "On-Set Locked" : "Authoring"}</span>}
-            </button>
-            <div className="flex items-center justify-between gap-1 pt-1">
               <button
                 type="button"
                 aria-label={t("app.languageToggle")}
                 onClick={toggleLanguage}
-                className="flex flex-1 items-center justify-center gap-1 rounded-md border border-[var(--border-subtle)] py-1 font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+                className="rounded-md border border-[#2C2C2E] bg-[#161618] px-2 py-1 text-[10px] font-medium text-[#D4D4D8] hover:border-[#FDB833]"
               >
-                <Globe className="h-3.5 w-3.5" />
-                {railExpanded && (i18n.language === "ta" ? "தமிழ்" : "EN")}
+                {i18n.language === "ta" ? "தமிழ்" : "EN"}
               </button>
               <button
                 type="button"
                 aria-label="Toggle Cinema SFX"
-                title={sfxEnabled ? "Cinema SFX: On (Typewriter & Clapper)" : "Cinema SFX: Muted"}
                 onClick={() => {
                   const next = !sfxEnabled;
                   setSfxEnabled(next);
                   setCinemaSfxEnabled(next);
                   if (next) playClapperSnap();
                 }}
-                className={`rounded-md border border-[var(--border-subtle)] p-1.5 hover:bg-[var(--bg-elevated)] ${
-                  sfxEnabled ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)]"
+                className={`rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 ${
+                  sfxEnabled ? "text-[#FDB833]" : "text-[#A1A1AA]"
                 }`}
               >
                 {sfxEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
@@ -721,13 +655,13 @@ export function App() {
                 type="button"
                 aria-label={t("app.themeToggle")}
                 onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-                className="rounded-md border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+                className="rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 text-[#A1A1AA] hover:text-[#F5F5F7]"
               >
                 {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
               </button>
             </div>
           </div>
-        </aside>
+        </header>
       )}
 
       {/* Main Studio Content */}
