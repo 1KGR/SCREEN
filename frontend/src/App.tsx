@@ -446,7 +446,7 @@ export function App() {
       {/* Sleek SINGLE-ROW Top Studio Bar (zero wrapping, zero duplicates, hover-expand labels) */}
       {activeProjectId && versionDetail && (
         <header className="sticky top-0 z-40 border-b border-[#2C2C2E] bg-[#0F0F10]/95 backdrop-blur">
-          <div className="mx-auto flex h-12 max-w-[1600px] items-center justify-between gap-2 px-3">
+          <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-2 px-4">
             {/* Left: Logo (click = Home) + Single ON AIR Timer */}
             <div className="flex shrink-0 items-center gap-2.5">
               <button
@@ -498,20 +498,14 @@ export function App() {
                         triggerReaction("thinking", "Scanning scene pacing & StoryPulse tension curve...", 2500);
                       }
                     }}
-                    className={`group inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-all duration-150 ${
+                    className={`group inline-flex shrink-0 items-center rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-colors duration-150 ${
                       active
                         ? "border-[#FDB833]/50 bg-[#FDB833]/12 text-[#FDB833]"
                         : "border-transparent text-[#A1A1AA] hover:border-[#2C2C2E] hover:bg-[#161618] hover:text-[#F5F5F7]"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span
-                      className={
-                        active
-                          ? "inline whitespace-nowrap"
-                          : "hidden whitespace-nowrap group-hover:inline xl:inline"
-                      }
-                    >
+                    <span className="nav-slide-label" data-active={active ? "true" : "false"}>
                       {label}
                     </span>
                   </button>
@@ -779,7 +773,7 @@ export function App() {
             >
             {activeTab === "scriptation" && (
               <div className="space-y-4">
-                <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-5 pt-4 pb-2.5">
+                <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 pt-3.5 pb-2.5">
                   <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-xs">
                     <button
                       type="button"
