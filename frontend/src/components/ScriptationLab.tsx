@@ -9,7 +9,6 @@ import {
   LayoutGrid,
   ListTree,
   Lock,
-  FolderOpen,
   Printer,
   MoreHorizontal,
   PenTool,
@@ -123,6 +122,12 @@ export function ScriptationLab({
   const [showAnnotateDock, setShowAnnotateDock] = useState(false);
   const [toolboxOpen, setToolboxOpen] = useState(false);
   const [openSidebar, setOpenSidebar] = useState<SidebarKind>(null);
+
+  useEffect(() => {
+    const onToggleDrafts = () => setOpenSidebar((s) => (s === "fileBrowser" ? null : "fileBrowser"));
+    window.addEventListener("dr-screenplay-toggle-drafts", onToggleDrafts);
+    return () => window.removeEventListener("dr-screenplay-toggle-drafts", onToggleDrafts);
+  }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pageManagerOpen, setPageManagerOpen] = useState(false);
 
@@ -481,27 +486,13 @@ export function ScriptationLab({
       {/* SCRIPTATION 3-ZONE TOP TOOLBAR */}
       {chromeVisible && (
         <div className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-3 py-2 backdrop-blur">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-            {/* Zone 1 (Left): Overview/Markup Switch + Drafts Browser + Script Title */}
-            <div className="flex min-w-0 items-center gap-2">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-2 lg:grid-cols-[1fr_auto_1fr]">
+            {/* Zone 1 (Left): Overview/Markup Switch + Revision Pill (Title & Drafts now live cleanly in Row 1) */}
+            <div className="flex min-w-0 items-center justify-self-start gap-2">
               {folioSwitchSlot}
-              <button
-                type="button"
-                aria-label={t("scriptation.fileBrowser")}
-                onClick={() => setOpenSidebar((s) => (s === "fileBrowser" ? null : "fileBrowser"))}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
-                  openSidebar === "fileBrowser"
-                    ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
-                    : "border-[#2C2C2E] bg-[#0A0A0A] text-[#D4D4D8] hover:border-[#FDB833]/60 hover:text-[#F5F5F7]"
-                }`}
-              >
-                <FolderOpen className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Drafts</span>
-              </button>
               <div className="hidden items-center gap-1.5 lg:flex">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/30" style={{ backgroundColor: revHex }} />
-                <span className="text-xs font-semibold truncate max-w-[120px]">{projectTitle}</span>
-                <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
+                <span className="h-2 w-2 shrink-0 rounded-full border border-black/30" style={{ backgroundColor: revHex }} />
+                <span className="rounded bg-[#161618] border border-[#2C2C2E] px-1.5 py-0.5 text-[10.5px] text-[#A1A1AA]">
                   v{version.version_number} {version.revision_color}
                 </span>
                 {version.pdf_path && (
@@ -525,8 +516,8 @@ export function ScriptationLab({
               </div>
             </div>
 
-            {/* Zone 2 (Center): 5 Centered Scriptation Toolbox Icons + Dropdown Caret (⌄) */}
-            <div className="relative flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-1">
+            {/* Zone 2 (Exact Center): Annotate · Layers · Lining · Transfer · Actor Sides · Spotlight */}
+            <div className="relative flex items-center justify-self-center gap-1 rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-1">
               <button
                 type="button"
                 title={t("scriptation.tbAnnotate")}
@@ -661,8 +652,8 @@ export function ScriptationLab({
               )}
             </div>
 
-            {/* Zone 3 (Right): Search, Bookmark, Outline, Page Manager, Lock, Settings (⋯) */}
-            <div className="flex items-center gap-1">
+            {/* Zone 3 (Exact Right Corner): Search · Bookmark · Outline · Pages · Lock · PDF · SlateMarks Pro */}
+            <div className="flex items-center justify-self-end gap-1">
               <button
                 type="button"
                 title="Search Script"
