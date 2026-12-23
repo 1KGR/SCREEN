@@ -10,6 +10,7 @@ import {
   ListTree,
   Lock,
   FolderOpen,
+  Printer,
   MoreHorizontal,
   PenTool,
   Play,
@@ -87,6 +88,8 @@ interface Props {
   onToggleLanguage: () => void;
   onToggleOnSetLock: () => void;
   onSetLock: boolean;
+  folioSwitchSlot?: React.ReactNode;
+  onOpenVaultBind?: () => void;
 }
 
 export function ScriptationLab({
@@ -109,6 +112,8 @@ export function ScriptationLab({
   onToggleLanguage,
   onToggleOnSetLock,
   onSetLock,
+  folioSwitchSlot,
+  onOpenVaultBind,
 }: Props) {
   const { t, i18n } = useTranslation();
   const { triggerReaction } = usePetReaction();
@@ -477,8 +482,9 @@ export function ScriptationLab({
       {chromeVisible && (
         <div className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-3 py-2 backdrop-blur">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-            {/* Zone 1 (Left): File Browser (☰) + Script Title */}
-            <div className="flex min-w-0 items-center gap-1.5">
+            {/* Zone 1 (Left): Overview/Markup Switch + Drafts Browser + Script Title */}
+            <div className="flex min-w-0 items-center gap-2">
+              {folioSwitchSlot}
               <button
                 type="button"
                 aria-label={t("scriptation.fileBrowser")}
@@ -717,6 +723,17 @@ export function ScriptationLab({
                   className={`rounded-lg p-2 disabled:opacity-40 ${sceneLocked ? "text-amber-400" : "hover:bg-[var(--bg-elevated)]"}`}
                 >
                   {sceneLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+                </button>
+              )}
+              {onOpenVaultBind && (
+                <button
+                  type="button"
+                  aria-label="Export Bound Script PDF"
+                  title="Export Bound Script PDF"
+                  onClick={onOpenVaultBind}
+                  className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] p-1.5 text-[#FDB833] transition hover:border-[#FDB833] hover:bg-[#FDB833]/10"
+                >
+                  <Printer className="h-3.5 w-3.5" />
                 </button>
               )}
               <button

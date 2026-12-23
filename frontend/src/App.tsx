@@ -773,66 +773,79 @@ export function App() {
             >
             {activeTab === "scriptation" && (
               <div className="space-y-2">
-                <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-1.5">
-                  <div className="inline-flex rounded-lg border border-[#2C2C2E] bg-[#161618] p-0.5 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setFolioView("dossier")}
-                      className={`rounded-md px-2.5 py-0.5 font-medium transition ${
-                        folioView === "dossier"
-                          ? "bg-[#FDB833] text-[#0A0A0A]"
-                          : "text-[#A1A1AA] hover:text-[#F5F5F7]"
-                      }`}
-                    >
-                      Overview
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFolioView("markup")}
-                      className={`rounded-md px-2.5 py-0.5 font-medium transition ${
-                        folioView === "markup"
-                          ? "bg-[#FDB833] text-[#0A0A0A]"
-                          : "text-[#A1A1AA] hover:text-[#F5F5F7]"
-                      }`}
-                    >
-                      Markup
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    aria-label="Export Bound Script PDF"
-                    title="Export Bound Script PDF"
-                    onClick={() => setVaultBindOpen(true)}
-                    className="inline-flex items-center justify-center rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 text-[#FDB833] transition hover:border-[#FDB833] hover:bg-[#FDB833]/10"
-                  >
-                    <Printer className="h-3.5 w-3.5" />
-                  </button>
-                </div>
                 {folioView === "dossier" ? (
-                  <div className="mx-auto max-w-7xl px-5 pb-8">
-                    <FolioTab
-                      project={{
-                        title: folioPatch.title ?? activeProject?.title ?? "UNTITLED",
-                        writer: folioPatch.writer ?? activeProject?.director ?? "Director",
-                        director: folioPatch.director ?? activeProject?.director ?? "Director",
-                        genre: folioPatch.genre ?? activeProject?.cinema_style ?? "Drama",
-                        language: folioPatch.language ?? "Tanglish",
-                        logline: folioPatch.logline ?? activeProject?.logline ?? "",
-                        productionBanner: folioPatch.productionBanner,
-                        synopsis: folioPatch.synopsis,
-                        treatmentSummary: folioPatch.treatmentSummary,
-                        history: {
-                          present: toDraftBlocks(liveDraftText || versionDetail.version.raw_text),
-                        },
-                      }}
-                      onUpdateMeta={(patch) => setFolioPatch((prev) => ({ ...prev, ...patch }))}
-                      onOpenDraftRoom={() => setActiveTab("writer")}
-                      onOpenVaultBind={() => setVaultBindOpen(true)}
-                    />
-                  </div>
+                  <>
+                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-1.5">
+                      <div className="inline-flex rounded-lg border border-[#2C2C2E] bg-[#161618] p-0.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setFolioView("dossier")}
+                          className="rounded-md bg-[#FDB833] px-2.5 py-0.5 font-medium text-[#0A0A0A] transition"
+                        >
+                          Overview
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFolioView("markup")}
+                          className="rounded-md px-2.5 py-0.5 font-medium text-[#A1A1AA] transition hover:text-[#F5F5F7]"
+                        >
+                          Markup
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        aria-label="Export Bound Script PDF"
+                        title="Export Bound Script PDF"
+                        onClick={() => setVaultBindOpen(true)}
+                        className="inline-flex items-center justify-center rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 text-[#FDB833] transition hover:border-[#FDB833] hover:bg-[#FDB833]/10"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <div className="mx-auto max-w-7xl px-4 pb-8">
+                      <FolioTab
+                        project={{
+                          title: folioPatch.title ?? activeProject?.title ?? "UNTITLED",
+                          writer: folioPatch.writer ?? activeProject?.director ?? "Director",
+                          director: folioPatch.director ?? activeProject?.director ?? "Director",
+                          genre: folioPatch.genre ?? activeProject?.cinema_style ?? "Drama",
+                          language: folioPatch.language ?? "Tanglish",
+                          logline: folioPatch.logline ?? activeProject?.logline ?? "",
+                          productionBanner: folioPatch.productionBanner,
+                          synopsis: folioPatch.synopsis,
+                          treatmentSummary: folioPatch.treatmentSummary,
+                          history: {
+                            present: toDraftBlocks(liveDraftText || versionDetail.version.raw_text),
+                          },
+                        }}
+                        onUpdateMeta={(patch) => setFolioPatch((prev) => ({ ...prev, ...patch }))}
+                        onOpenDraftRoom={() => setActiveTab("writer")}
+                        onOpenVaultBind={() => setVaultBindOpen(true)}
+                      />
+                    </div>
+                  </>
                 ) : (
                   <ScriptationLab
+                    folioSwitchSlot={
+                      <div className="inline-flex shrink-0 rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] p-0.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setFolioView("dossier")}
+                          className="rounded-md px-2.5 py-0.5 font-medium text-[#A1A1AA] transition hover:text-[#F5F5F7]"
+                        >
+                          Overview
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFolioView("markup")}
+                          className="rounded-md bg-[#FDB833] px-2.5 py-0.5 font-medium text-[#0A0A0A] transition"
+                        >
+                          Markup
+                        </button>
+                      </div>
+                    }
+                    onOpenVaultBind={() => setVaultBindOpen(true)}
                     projectId={activeProjectId}
                     projectTitle={activeProject?.title ?? ""}
                     versions={versions}
