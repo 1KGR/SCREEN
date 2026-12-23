@@ -11,7 +11,6 @@ import {
   FileText,
   GitBranch,
   Globe,
-  Highlighter,
   Lock,
   LogOut,
   Moon,
@@ -444,56 +443,45 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Sleek Full-Width Top Horizontal Studio Bar (when inside a project) */}
+      {/* Sleek SINGLE-ROW Top Studio Bar (zero wrapping, zero duplicates, hover-expand labels) */}
       {activeProjectId && versionDetail && (
-        <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)]/95 backdrop-blur">
-          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-2">
-            {/* Left: Logo + Back to Hub + Live ON AIR Script Timer */}
-            <div className="flex items-center gap-2.5">
+        <header className="sticky top-0 z-40 border-b border-[#2C2C2E] bg-[#0F0F10]/95 backdrop-blur">
+          <div className="mx-auto flex h-12 max-w-[1600px] items-center justify-between gap-2 px-3">
+            {/* Left: Logo (click = Home) + Single ON AIR Timer */}
+            <div className="flex shrink-0 items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setActiveProjectId(null);
                   refreshHub();
                 }}
-                className="flex items-center gap-2 rounded-md px-1.5 py-1 text-left transition hover:bg-[var(--bg-elevated)]"
-                title={t("app.backToHub")}
+                className="flex items-center gap-2 rounded-md px-1.5 py-1 transition hover:bg-[#161618]"
+                title="Back to Production Hub"
               >
                 <img
                   src={theme === "dark" ? "/logo-dark.png" : "/logo-light.png"}
-                  alt="Dr.Screenplay Logo"
+                  alt="Dr.Screenplay"
                   className="h-6 w-6 shrink-0 object-contain"
                 />
-                <span className="hidden text-xs font-semibold tracking-tight sm:inline">
+                <span className="hidden text-xs font-semibold tracking-tight text-[#F5F5F7] lg:inline">
                   {t("app.title")}
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveProjectId(null);
-                  refreshHub();
-                }}
-                className="inline-flex items-center gap-1 rounded-md border border-[#2C2C2E] bg-[#161618] px-2 py-1 text-[11px] text-[#A1A1AA] transition hover:border-[#FDB833] hover:text-[#F5F5F7]"
-              >
-                <ArrowLeft className="h-3 w-3" />
-                <span className="hidden sm:inline">Hub</span>
-              </button>
               <span
                 title="Live time spent inside this script"
-                className="hidden items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-1 font-mono text-[10px] tracking-wider text-[#F5F5F7] md:inline-flex"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#161618] px-2 py-0.5 font-mono text-[10px] tracking-wider text-[#F5F5F7]"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#FF453A] shadow-[0_0_6px_#FF453A]" />
                 <span className="text-[#FF453A]">ON AIR</span>
-                <span className="text-[#A1A1AA]">
+                <span className="tabular-nums text-[#A1A1AA]">
                   {String(Math.floor(studioSessionSecs / 60)).padStart(2, "0")}:
                   {String(studioSessionSecs % 60).padStart(2, "0")}
                 </span>
               </span>
             </div>
 
-            {/* Center: Full-Width Horizontal Studio Tabs */}
-            <nav className="flex flex-wrap items-center justify-center gap-1">
+            {/* Center: Single-Row Icon Pills (active shows label; others expand smoothly on hover) */}
+            <nav className="flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar">
               {studioGroups.flatMap(({ items }) => items).map(({ id, label, Icon }) => {
                 const active = activeTab === id;
                 return (
@@ -501,6 +489,7 @@ export function App() {
                     key={id}
                     type="button"
                     data-tour={`rail-${id}`}
+                    title={label}
                     onClick={() => {
                       setActiveTab(id);
                       if (id === "optics3d") {
@@ -509,47 +498,29 @@ export function App() {
                         triggerReaction("thinking", "Scanning scene pacing & StoryPulse tension curve...", 2500);
                       }
                     }}
-                    className={`rail-icon-tactile inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium ${
+                    className={`group inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-all duration-150 ${
                       active
                         ? "border-[#FDB833]/50 bg-[#FDB833]/12 text-[#FDB833]"
-                        : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[#F5F5F7]"
+                        : "border-transparent text-[#A1A1AA] hover:border-[#2C2C2E] hover:bg-[#161618] hover:text-[#F5F5F7]"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{label}</span>
+                    <span
+                      className={
+                        active
+                          ? "inline whitespace-nowrap"
+                          : "hidden whitespace-nowrap group-hover:inline xl:inline"
+                      }
+                    >
+                      {label}
+                    </span>
                   </button>
                 );
               })}
-              {!studioPrefs.guidedMode && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab("scriptation");
-                    setFolioView("markup");
-                  }}
-                  className={`rail-icon-tactile inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium ${
-                    activeTab === "scriptation" && folioView === "markup"
-                      ? "border-[#FDB833]/50 bg-[#FDB833]/12 text-[#FDB833]"
-                      : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[#F5F5F7]"
-                  }`}
-                >
-                  <Highlighter className="h-3.5 w-3.5 shrink-0" />
-                  <span>SlateMarks</span>
-                </button>
-              )}
             </nav>
 
-            {/* Right: Compact Studio Utility Controls */}
-            <div className="flex items-center gap-1.5 text-xs">
-              <button
-                type="button"
-                data-tour="rail-unlock"
-                onClick={() => saveStudioPrefs({ guidedMode: !studioPrefs.guidedMode })}
-                title={studioPrefs.guidedMode ? "Unlock Director Tools" : "Switch to Guided Mode"}
-                className="hidden rounded-md border border-[#2C2C2E] bg-[#161618] px-2.5 py-1 text-[11px] font-medium text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] xl:inline-flex"
-              >
-                {studioPrefs.guidedMode ? "Director Tools →" : "Guided Mode"}
-              </button>
+            {/* Right: Slim Utility Controls (same single row) */}
+            <div className="flex shrink-0 items-center gap-1 text-xs">
               <button
                 type="button"
                 onClick={() => setActiveTab("kino")}
@@ -835,17 +806,6 @@ export function App() {
                   </div>
 
                   <div className="flex items-center gap-2.5">
-                    <span
-                      title="Live time spent inside this script"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-1 font-mono text-[10px] tracking-wider text-[#F5F5F7]"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#FF453A] shadow-[0_0_6px_#FF453A]" />
-                      <span className="text-[#FF453A]">ON AIR</span>
-                      <span className="text-[#A1A1AA]">
-                        {String(Math.floor(studioSessionSecs / 60)).padStart(2, "0")}:
-                        {String(studioSessionSecs % 60).padStart(2, "0")}
-                      </span>
-                    </span>
                     <button
                       type="button"
                       onClick={() => setVaultBindOpen(true)}
