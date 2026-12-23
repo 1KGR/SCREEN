@@ -772,43 +772,42 @@ export function App() {
               }
             >
             {activeTab === "scriptation" && (
-              <div className="space-y-4">
-                <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 pt-3.5 pb-2.5">
-                  <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-xs">
+              <div className="space-y-2">
+                <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-1.5">
+                  <div className="inline-flex rounded-lg border border-[#2C2C2E] bg-[#161618] p-0.5 text-[11px]">
                     <button
                       type="button"
                       onClick={() => setFolioView("dossier")}
-                      className={`rounded-md px-3 py-1 font-medium transition ${
+                      className={`rounded-md px-2.5 py-0.5 font-medium transition ${
                         folioView === "dossier"
-                          ? "bg-[var(--accent-gold)] text-[#0A0A0A]"
-                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          ? "bg-[#FDB833] text-[#0A0A0A]"
+                          : "text-[#A1A1AA] hover:text-[#F5F5F7]"
                       }`}
                     >
-                      Film Dossier &amp; Title Page
+                      Overview
                     </button>
                     <button
                       type="button"
                       onClick={() => setFolioView("markup")}
-                      className={`rounded-md px-3 py-1 font-medium transition ${
+                      className={`rounded-md px-2.5 py-0.5 font-medium transition ${
                         folioView === "markup"
-                          ? "bg-[var(--accent-gold)] text-[#0A0A0A]"
-                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          ? "bg-[#FDB833] text-[#0A0A0A]"
+                          : "text-[#A1A1AA] hover:text-[#F5F5F7]"
                       }`}
                     >
-                      SlateMarks &amp; Annotations
+                      Markup
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setVaultBindOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#2C2C2E] bg-[#161618] px-3 py-1 text-xs font-medium text-[#F5F5F7] transition hover:border-[#FDB833] hover:text-[#FDB833]"
-                    >
-                      <Printer className="h-3.5 w-3.5 text-[#FDB833]" />
-                      Bound Script PDF
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    aria-label="Export Bound Script PDF"
+                    title="Export Bound Script PDF"
+                    onClick={() => setVaultBindOpen(true)}
+                    className="inline-flex items-center justify-center rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 text-[#FDB833] transition hover:border-[#FDB833] hover:bg-[#FDB833]/10"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                  </button>
                 </div>
                 {folioView === "dossier" ? (
                   <div className="mx-auto max-w-7xl px-5 pb-8">

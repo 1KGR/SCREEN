@@ -17,6 +17,7 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeCueIdx, setActiveCueIdx] = useState<number>(-1);
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
+  const [rhythmMode, setRhythmMode] = useState<"rhythm" | "absolute">("rhythm");
   const stopFlagRef = useRef(false);
 
   const stopRead = () => {
@@ -61,9 +62,19 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
   };
 
   // Smooth SVG coordinates (viewBox 720 x 210)
+  // In "rhythm" mode, gently normalize min..max so ups, downs & pacing turns pop clearly
+  const tensions = points.map((p) => p.tension);
+  const minT = tensions.length ? Math.min(...tensions) : 0;
+  const maxT = tensions.length ? Math.max(...tensions) : 100;
+  const spread = maxT - minT;
+
   const svgCoords = points.map((p, idx) => {
-    const x = points.length <= 1 ? 360 : 32 + (idx / (points.length - 1)) * 656;
-    const y = 176 - (p.tension / 100) * 144;
+    const x = points.length <= 1 ? 360 : 38 + (idx / (points.length - 1)) * 652;
+    const normalized =
+      rhythmMode === "rhythm" && spread >= 4
+        ? 14 + ((p.tension - minT) / spread) * 76
+        : p.tension;
+    const y = 176 - (normalized / 100) * 144;
     return { x, y, point: p };
   });
 
@@ -195,9 +206,32 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
 
       {/* Smooth Bezier Area Tension Graph */}
       <section className="apple-rim rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 space-y-4">
-        <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#8E98A8]">
-          <span>Scene-by-Scene Tension</span>
-          <span>Click any beat to inspect</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-[#8E98A8]">
+          <span>Scene-by-Scene Beat Rhythm</span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setRhythmMode("rhythm")}
+              className={`rounded border px-2 py-0.5 transition ${
+                rhythmMode === "rhythm"
+                  ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
+                  : "border-[#2C2C2E] text-[#A1A1AA]"
+              }`}
+            >
+              Rhythm
+            </button>
+            <button
+              type="button"
+              onClick={() => setRhythmMode("absolute")}
+              className={`rounded border px-2 py-0.5 transition ${
+                rhythmMode === "absolute"
+                  ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
+                  : "border-[#2C2C2E] text-[#A1A1AA]"
+              }`}
+            >
+              Scale 0–100
+            </button>
+          </div>
         </div>
 
         <svg viewBox="0 0 720 210" className="w-full">
@@ -294,6 +328,14 @@ export const StoryPulseTab: React.FC<StoryPulseTabProps> = ({ blocks }) => {
                 onMouseEnter={() => setSelectedIdx(idx)}
                 className="cursor-pointer"
               >
+                <line
+                  x1={c.x}
+                  y1={c.y}
+                  x2={c.x}
+                  y2={176}
+                  stroke={isSelected ? "rgba(253,184,51,0.55)" : "rgba(212,212,216,0.12)"}
+                  strokeWidth={isSelected ? "1.5" : "1"}
+                />
                 {isSelected && (
                   <circle
                     cx={c.x}

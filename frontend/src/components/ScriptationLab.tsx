@@ -148,6 +148,13 @@ export function ScriptationLab({
 
   const [folioTags, setFolioTags] = useState<BreakdownElement[]>([]);
   const [selectedScriptPhrase, setSelectedScriptPhrase] = useState("");
+  const [hideCrewTip, setHideCrewTip] = useState(() => {
+    try {
+      return window.localStorage.getItem("dr_screenplay_hide_crew_tip") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [tagStatus, setTagStatus] = useState("");
 
   useEffect(() => {
@@ -1033,10 +1040,30 @@ export function ScriptationLab({
                   Clear
                 </button>
               </div>
+            ) : !hideCrewTip ? (
+              <span className="inline-flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                <span>
+                  <strong className="text-[#FDB833]">Crew Tagging:</strong> Select any word on the page to color-tag it straight into Scene {activeScene.scene_number}&apos;s Props / Crew list.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHideCrewTip(true);
+                    try {
+                      window.localStorage.setItem("dr_screenplay_hide_crew_tip", "1");
+                    } catch {
+                      // ignore storage quota errors
+                    }
+                  }}
+                  className="rounded border border-[#2C2C2E] px-1.5 py-0.5 text-[10px] text-[#A1A1AA] transition hover:border-[#FDB833] hover:text-[#F5F5F7]"
+                >
+                  Skip
+                </button>
+                {tagStatus && <span className="font-semibold text-[#FDB833]">✓ {tagStatus}</span>}
+              </span>
             ) : (
-              <span className="text-[11px] text-[var(--text-muted)]">
-                <strong className="text-[var(--accent-teal)]">Crew Tagging:</strong> Select any word on the page to color-tag it straight into Scene {activeScene.scene_number}&apos;s Props / Crew list.
-                {tagStatus && <span className="ml-2 font-semibold text-[var(--accent-gold)]">✓ {tagStatus}</span>}
+              <span className="text-[11px] text-[#A1A1AA]">
+                {tagStatus ? <span className="font-semibold text-[#FDB833]">✓ {tagStatus}</span> : <span>Scene {activeScene.scene_number} Tags</span>}
               </span>
             )}
             <div className="flex flex-wrap items-center gap-1.5">
