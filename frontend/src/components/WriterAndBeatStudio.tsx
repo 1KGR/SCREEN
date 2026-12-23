@@ -1701,41 +1701,46 @@ export function WriterAndBeatStudio({
                   />
                 </svg>
 
-                {/* Visual Blocks / Raw Fountain Switcher */}
-                <div className="absolute right-6 top-2.5 z-20 flex gap-0.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/90 p-0.5 font-sans text-[10px]">
-                  <button
-                    type="button"
-                    onClick={() => setEditorMode("blocks")}
-                    className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
-                      editorMode === "blocks"
-                        ? "bg-[var(--accent-gold)] text-[#06080B]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    Visual Blocks
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditorMode("beginner")}
-                    className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
-                      editorMode === "beginner"
-                        ? "bg-[var(--accent-teal)] text-[#06080B]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    Beginner + Crew
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditorMode("raw")}
-                    className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
-                      editorMode === "raw"
-                        ? "bg-[var(--accent-gold)] text-[#06080B]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    Raw Fountain
-                  </button>
+                {/* Visual Blocks / Raw Fountain Switcher (Clean top row — zero overlap) */}
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5 font-sans text-[10px]">
+                  <span className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-[#A1A1AA]">
+                    Editor Mode
+                  </span>
+                  <div className="flex flex-wrap gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setEditorMode("blocks")}
+                      className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                        editorMode === "blocks"
+                          ? "bg-[#FDB833] text-[#0A0A0A]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      Visual Blocks
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditorMode("beginner")}
+                      className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                        editorMode === "beginner"
+                          ? "bg-[#D4D4D8] text-[#0A0A0A]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      Beginner + Crew
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditorMode("raw")}
+                      className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                        editorMode === "raw"
+                          ? "bg-[#FDB833] text-[#0A0A0A]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      Raw Fountain
+                    </button>
+                  </div>
                 </div>
 
                 {editorMode === "beginner" ? (

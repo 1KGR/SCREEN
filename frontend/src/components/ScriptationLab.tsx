@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Aperture,
   Bookmark,
   ChevronDown,
   Eye,
   FileDiff,
   Layers,
   LayoutGrid,
-  ListChecks,
   ListTree,
   Lock,
   FolderOpen,
@@ -645,29 +643,6 @@ export function ScriptationLab({
                   >
                     <FileDiff className="h-4 w-4" />
                     {t("versions.compareTitle")}
-                  </button>
-                  <div className="my-1 h-px bg-[var(--border-subtle)]" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setToolboxOpen(false);
-                      onNavigateAppTab("optics3d");
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-[var(--bg-elevated)]"
-                  >
-                    <Aperture className="h-4 w-4 text-[var(--accent-amber)]" />
-                    {t("tabs.optics3d")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setToolboxOpen(false);
-                      onNavigateAppTab("shotlist");
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-[var(--bg-elevated)]"
-                  >
-                    <ListChecks className="h-4 w-4 text-emerald-400" />
-                    {t("tabs.shotlist")}
                   </button>
                 </div>
               )}

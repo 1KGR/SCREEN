@@ -131,6 +131,7 @@ export function App() {
   const [aiKeyModal, setAiKeyModal] = useState(false);
   const [slateMarksOpen, setSlateMarksOpen] = useState(false);
   const [vaultBindOpen, setVaultBindOpen] = useState(false);
+  const [studioSessionSecs, setStudioSessionSecs] = useState(0);
   const [folioPatch, setFolioPatch] = useState<{
     title?: string;
     writer?: string;
@@ -181,6 +182,15 @@ export function App() {
 
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!activeProjectId) {
+      setStudioSessionSecs(0);
+      return;
+    }
+    const id = window.setInterval(() => setStudioSessionSecs((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [activeProjectId]);
   const [activeTab, setActiveTab] = useState<TabId>("scriptation");
 
   const [versions, setVersions] = useState<ScreenplayVersion[]>([]);
@@ -444,19 +454,13 @@ export function App() {
             railExpanded ? "w-56" : "w-[62px]"
           }`}
         >
-          {/* Floating Edge Expand/Collapse Pill (Linear / Arc style — zero logo collision) */}
-          <button
-            type="button"
-            aria-label="Toggle Studio Rail"
-            title={railExpanded ? "Collapse sidebar" : "Expand sidebar"}
-            onClick={() => setRailExpanded((v) => !v)}
-            className="rail-icon-tactile absolute -right-3 top-5 z-50 flex h-6 w-6 items-center justify-center rounded-full border border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] shadow-md hover:border-[#FDB833] hover:text-[#FDB833]"
-          >
-            {railExpanded ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-          </button>
-
           <div className={`flex-1 space-y-1 p-2 ${railExpanded ? "overflow-y-auto" : "overflow-visible"}`}>
-            <div className={`mb-2 flex items-center py-1.5 ${railExpanded ? "px-2" : "justify-center"}`}>
+            {/* Clean header: inline when expanded, stacked cleanly when collapsed (zero overlap) */}
+            <div
+              className={`mb-2 flex items-center py-1.5 ${
+                railExpanded ? "justify-between px-2" : "flex-col gap-2"
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -472,6 +476,15 @@ export function App() {
                 />
                 {railExpanded && <span className="text-sm font-semibold tracking-tight">{t("app.title")}</span>}
                 {!railExpanded && <span className="rail-tooltip">{t("app.backToHub")}</span>}
+              </button>
+              <button
+                type="button"
+                aria-label="Toggle Studio Rail"
+                title={railExpanded ? "Collapse sidebar" : "Expand sidebar"}
+                onClick={() => setRailExpanded((v) => !v)}
+                className="rail-icon-tactile flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] hover:border-[#FDB833] hover:text-[#FDB833]"
+              >
+                {railExpanded ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               </button>
             </div>
 
@@ -535,36 +548,24 @@ export function App() {
                     );
                   })}
                   {group === "WRITE" && !studioPrefs.guidedMode && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setSlateMarksOpen(true)}
-                        className={`rail-icon-tactile flex w-full items-center gap-2.5 rounded-lg border py-2 text-xs font-medium ${
-                          railExpanded ? "px-2.5" : "justify-center"
-                        } ${
-                          slateMarksOpen
-                            ? "border-[#FDB833]/35 bg-[#FDB833]/10 text-[#FDB833]"
-                            : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[#F5F5F7]"
-                        }`}
-                      >
-                        <Highlighter className="h-4 w-4 shrink-0" />
-                        {railExpanded && <span className="truncate">SlateMarks</span>}
-                        {!railExpanded && <span className="rail-tooltip">SlateMarks</span>}
-                      </button>
-                      {activeProjectId && versionDetail && (
-                        <button
-                          type="button"
-                          onClick={() => setVaultBindOpen(true)}
-                          className={`rail-icon-tactile flex w-full items-center gap-2.5 rounded-lg border border-transparent py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[#FDB833] ${
-                            railExpanded ? "px-2.5" : "justify-center"
-                          }`}
-                        >
-                          <Printer className="h-4 w-4 shrink-0" />
-                          {railExpanded && <span className="truncate">Bound Script PDF</span>}
-                          {!railExpanded && <span className="rail-tooltip">Bound Script PDF</span>}
-                        </button>
-                      )}
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("scriptation");
+                        setFolioView("markup");
+                      }}
+                      className={`rail-icon-tactile flex w-full items-center gap-2.5 rounded-lg border py-2 text-xs font-medium ${
+                        railExpanded ? "px-2.5" : "justify-center"
+                      } ${
+                        activeTab === "scriptation" && folioView === "markup"
+                          ? "border-[#FDB833]/35 bg-[#FDB833]/10 text-[#FDB833]"
+                          : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[#F5F5F7]"
+                      }`}
+                    >
+                      <Highlighter className="h-4 w-4 shrink-0" />
+                      {railExpanded && <span className="truncate">SlateMarks</span>}
+                      {!railExpanded && <span className="rail-tooltip">SlateMarks</span>}
+                    </button>
                   )}
                 </div>
               ))}
@@ -873,14 +874,14 @@ export function App() {
             >
             {activeTab === "scriptation" && (
               <div className="space-y-4">
-                <div className="mx-auto flex max-w-7xl items-center justify-between border-b border-[var(--border-hairline)] px-5 pt-4 pb-2.5">
+                <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-5 pt-4 pb-2.5">
                   <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setFolioView("dossier")}
                       className={`rounded-md px-3 py-1 font-medium transition ${
                         folioView === "dossier"
-                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          ? "bg-[var(--accent-gold)] text-[#0A0A0A]"
                           : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                       }`}
                     >
@@ -891,11 +892,33 @@ export function App() {
                       onClick={() => setFolioView("markup")}
                       className={`rounded-md px-3 py-1 font-medium transition ${
                         folioView === "markup"
-                          ? "bg-[var(--accent-gold)] text-[#0B0D12]"
+                          ? "bg-[var(--accent-gold)] text-[#0A0A0A]"
                           : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       SlateMarks &amp; Annotations
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      title="Live time spent inside this script"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-1 font-mono text-[10px] tracking-wider text-[#F5F5F7]"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#FF453A] shadow-[0_0_6px_#FF453A]" />
+                      <span className="text-[#FF453A]">ON AIR</span>
+                      <span className="text-[#A1A1AA]">
+                        {String(Math.floor(studioSessionSecs / 60)).padStart(2, "0")}:
+                        {String(studioSessionSecs % 60).padStart(2, "0")}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setVaultBindOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#2C2C2E] bg-[#161618] px-3 py-1 text-xs font-medium text-[#F5F5F7] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+                    >
+                      <Printer className="h-3.5 w-3.5 text-[#FDB833]" />
+                      Bound Script PDF
                     </button>
                   </div>
                 </div>
