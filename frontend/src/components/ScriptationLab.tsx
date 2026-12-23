@@ -833,10 +833,10 @@ export function ScriptationLab({
         </div>
       )}
 
-      {/* Creative Scene Mood & Director's Lens Strip (Collapsible for responsive full-page paper) */}
+      {/* Creative Scene Mood & Director's Lens Strip (Combined with 1/8th page + Direction Pack!) */}
       {activeScene && pageMode !== "reader" && !hideSceneBar && (
         <div
-          className={`mx-auto mt-3 max-w-4xl rounded-xl border px-4 py-2.5 text-xs transition ${
+          className={`mx-auto mt-3 max-w-7xl rounded-xl border px-4 py-2 text-xs transition ${
             spotlightMode
               ? "border-[var(--accent-amber)]/60 bg-amber-950/20 shadow-lg"
               : "border-[var(--border-subtle)] bg-[var(--bg-surface)]"
@@ -847,6 +847,20 @@ export function ScriptationLab({
               <span className="font-screenplay font-semibold text-[var(--accent-amber)]">
                 Sc {activeScene.scene_number} · ~{scenePulse.runtimeSec}s
               </span>
+              {(() => {
+                const sb: ScriptBlockItem[] = parseFountainToBlocks(`${activeScene.heading}\n${activeScene.body_text || ""}`).map((b, i) => ({
+                  id: `sc-top-${activeScene.id}-${i}`,
+                  kind: b.type,
+                  text: b.text,
+                  sceneNumber: String(activeScene.scene_number),
+                }));
+                const e8 = calculateSceneEighths(sb);
+                return (
+                  <span className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-0.5 font-mono text-[10px] text-[#A1A1AA]">
+                    {e8.formatted} · ~{e8.estimatedShootMins}m
+                  </span>
+                );
+              })()}
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-[var(--text-muted)]">Tension:</span>
                 <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
@@ -1020,7 +1034,7 @@ export function ScriptationLab({
             </button>
           </div>
         )}
-        {activeScene && !hideSceneBar && (
+        {activeScene && !hideSceneBar && (selectedScriptPhrase || tagStatus || folioTags.some((t) => t.scene_id === activeScene.id) || !hideCrewTip) && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
             {selectedScriptPhrase ? (
               <div className="flex flex-wrap items-center gap-1.5">

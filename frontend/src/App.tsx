@@ -449,9 +449,9 @@ export function App() {
       {/* Sleek SINGLE-ROW Top Studio Bar (zero wrapping, zero duplicates, hover-expand labels) */}
       {activeProjectId && versionDetail && (
         <header className="sticky top-0 z-40 border-b border-[#2C2C2E] bg-[#0F0F10]/95 backdrop-blur">
-          <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-2 px-4">
+          <div className="mx-auto grid h-12 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4">
             {/* Left: Logo (click = Home) + Single ON AIR Timer */}
-            <div className="flex shrink-0 items-center gap-2.5">
+            <div className="flex shrink-0 items-center justify-self-start gap-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -496,8 +496,8 @@ export function App() {
               )}
             </div>
 
-            {/* Center: Single-Row Icon Pills (active shows label; others expand smoothly on hover) */}
-            <nav className="flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar">
+            {/* Center: Exact Center Parallel Above Row 2 Annotate Bar */}
+            <nav className="flex min-w-0 items-center justify-self-center gap-1 overflow-x-auto no-scrollbar">
               {studioGroups.flatMap(({ items }) => items).map(({ id, label, Icon }) => {
                 const active = activeTab === id;
                 return (
@@ -530,7 +530,7 @@ export function App() {
             </nav>
 
             {/* Right: Minimal 4-Icon Utility Cluster (Settings popover holds AI/Lock/Lang/SFX/Theme) */}
-            <div className="relative flex shrink-0 items-center gap-1 text-xs">
+            <div className="relative flex shrink-0 items-center justify-self-end gap-1 text-xs">
               <button
                 type="button"
                 onClick={() => setActiveTab("kino")}
