@@ -9,8 +9,8 @@ import {
   ClipboardCheck,
   Command,
   FileText,
-  FolderOpen,
   GitBranch,
+  LayoutGrid,
   Globe,
   Lock,
   LogOut,
@@ -481,19 +481,6 @@ export function App() {
                   {String(studioSessionSecs % 60).padStart(2, "0")}
                 </span>
               </span>
-              {activeTab === "scriptation" && folioView === "markup" && (
-                <button
-                  type="button"
-                  title="Drafts & Revisions"
-                  onClick={() => window.dispatchEvent(new CustomEvent("dr-screenplay-toggle-drafts"))}
-                  className="group inline-flex shrink-0 items-center rounded-md border border-[#2C2C2E] bg-[#161618] px-2 py-1.5 text-[11px] font-medium text-[#D4D4D8] transition-colors hover:border-[#FDB833] hover:text-[#FDB833]"
-                >
-                  <FolderOpen className="h-3.5 w-3.5 shrink-0" />
-                  <span className="nav-slide-wrap" data-active="false">
-                    <span className="nav-slide-inner">Drafts</span>
-                  </span>
-                </button>
-              )}
             </div>
 
             {/* Center: Exact Center Parallel Above Row 2 Annotate Bar */}
@@ -529,8 +516,29 @@ export function App() {
               })}
             </nav>
 
-            {/* Right: Minimal 4-Icon Utility Cluster (Settings popover holds AI/Lock/Lang/SFX/Theme) */}
+            {/* Right: Minimal Utility Cluster (+ Page Manager & Pro when in Markup) */}
             <div className="relative flex shrink-0 items-center justify-self-end gap-1 text-xs">
+              {activeTab === "scriptation" && folioView === "markup" && (
+                <>
+                  <button
+                    type="button"
+                    title="Page Manager"
+                    aria-label="Page Manager"
+                    onClick={() => window.dispatchEvent(new CustomEvent("dr-screenplay-toggle-pages"))}
+                    className="rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Open SlateMarks Pro Workspace"
+                    onClick={() => window.dispatchEvent(new CustomEvent("dr-screenplay-toggle-pro"))}
+                    className="rounded-md border border-[#2C2C2E] bg-[#161618] px-2 py-1 text-[10.5px] font-semibold tracking-wide text-[#FDB833] transition hover:border-[#FDB833] hover:bg-[#FDB833]/10"
+                  >
+                    Pro
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => setActiveTab("kino")}

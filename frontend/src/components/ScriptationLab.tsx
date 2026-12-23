@@ -6,9 +6,9 @@ import {
   Eye,
   FileDiff,
   Layers,
-  LayoutGrid,
   ListTree,
   Lock,
+  FolderOpen,
   Printer,
   MoreHorizontal,
   PenTool,
@@ -125,8 +125,16 @@ export function ScriptationLab({
 
   useEffect(() => {
     const onToggleDrafts = () => setOpenSidebar((s) => (s === "fileBrowser" ? null : "fileBrowser"));
+    const onTogglePages = () => setPageManagerOpen((v) => !v);
+    const onTogglePro = () => setSlateMarksOpen((v) => !v);
     window.addEventListener("dr-screenplay-toggle-drafts", onToggleDrafts);
-    return () => window.removeEventListener("dr-screenplay-toggle-drafts", onToggleDrafts);
+    window.addEventListener("dr-screenplay-toggle-pages", onTogglePages);
+    window.addEventListener("dr-screenplay-toggle-pro", onTogglePro);
+    return () => {
+      window.removeEventListener("dr-screenplay-toggle-drafts", onToggleDrafts);
+      window.removeEventListener("dr-screenplay-toggle-pages", onTogglePages);
+      window.removeEventListener("dr-screenplay-toggle-pro", onTogglePro);
+    };
   }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pageManagerOpen, setPageManagerOpen] = useState(false);
@@ -517,8 +525,19 @@ export function ScriptationLab({
               </div>
             </div>
 
-            {/* Zone 2 (Exact Center): Annotate · Layers · Lining · Transfer · Actor Sides · Spotlight */}
+            {/* Zone 2 (Exact Center — 8 Icons Equal & Parallel to Row 1 Tabs!) */}
             <div className="relative flex items-center justify-self-center gap-1 rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-1">
+              <button
+                type="button"
+                title={t("scriptation.fileBrowser")}
+                aria-label={t("scriptation.fileBrowser")}
+                onClick={() => setOpenSidebar((s) => (s === "fileBrowser" ? null : "fileBrowser"))}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                  openSidebar === "fileBrowser" ? "pc-btn-primary" : "hover:bg-[var(--bg-elevated)]"
+                }`}
+              >
+                <FolderOpen className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 title={t("scriptation.tbAnnotate")}
@@ -685,15 +704,6 @@ export function ScriptationLab({
               >
                 <ListTree className="h-4 w-4" />
               </button>
-              <button
-                type="button"
-                title={t("scriptation.pageManager")}
-                aria-label={t("scriptation.pageManager")}
-                onClick={() => setPageManagerOpen(true)}
-                className="rounded-lg p-2 hover:bg-[var(--bg-elevated)]"
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </button>
               {activeScene && (
                 <button
                   type="button"
@@ -742,18 +752,6 @@ export function ScriptationLab({
                 <MoreHorizontal className="h-4 w-4" />
               </button>
               </div>
-              <button
-                type="button"
-                title="Open SlateMarks Pro Workspace"
-                onClick={() => setSlateMarksOpen((v) => !v)}
-                className={`rounded-lg border px-2.5 py-1 text-[10.5px] font-semibold tracking-wide transition ${
-                  slateMarksOpen
-                    ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
-                    : "border-[#2C2C2E] bg-[#0A0A0A] text-[#D4D4D8] hover:border-[#FDB833] hover:text-[#FDB833]"
-                }`}
-              >
-                Pro
-              </button>
             </div>
           </div>
 
