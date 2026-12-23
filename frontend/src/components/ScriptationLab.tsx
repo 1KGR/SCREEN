@@ -486,8 +486,8 @@ export function ScriptationLab({
     <div className="relative min-h-[calc(100vh-56px)] pb-24">
       {/* SCRIPTATION 3-ZONE TOP TOOLBAR */}
       {chromeVisible && (
-        <div className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-3 py-2 backdrop-blur">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-2 lg:grid-cols-[1fr_auto_1fr]">
+        <div className="sticky top-0 z-30 border-b border-[#2C2C2E] bg-[#161618]/95 px-4 py-1.5 backdrop-blur">
+          <div className="mx-auto grid min-h-[38px] max-w-7xl grid-cols-1 items-center gap-2 lg:grid-cols-[1fr_auto_1fr]">
             {/* Zone 1 (Left): Overview/Markup Switch + Revision Pill (Title & Drafts now live cleanly in Row 1) */}
             <div className="flex min-w-0 items-center justify-self-start gap-2">
               {folioSwitchSlot}
@@ -653,11 +653,12 @@ export function ScriptationLab({
               )}
             </div>
 
-            {/* Zone 3 (Exact Right Corner): Search · Bookmark · Outline · Pages · Lock · PDF · SlateMarks Pro */}
-            <div className="flex items-center justify-self-end gap-1">
-              <button
-                type="button"
-                title="Search Script"
+            {/* Zone 3 (Exact Right Corner — Matched Pill Symmetry) */}
+            <div className="flex items-center justify-self-end gap-1.5">
+              <div className="flex items-center gap-0.5 rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-1 py-0.5">
+                <button
+                  type="button"
+                  title="Search Script"
                 aria-label="Search Script"
                 onClick={() => setSearchOpen((v) => !v)}
                 className={`rounded-lg p-2 ${searchOpen ? "pc-btn-primary" : "hover:bg-[var(--bg-elevated)]"}`}
@@ -718,35 +719,40 @@ export function ScriptationLab({
                 </button>
               )}
               {onOpenVaultBind && (
-                <button
-                  type="button"
-                  aria-label="Export Bound Script PDF"
-                  title="Export Bound Script PDF"
-                  onClick={onOpenVaultBind}
-                  className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] p-1.5 text-[#FDB833] transition hover:border-[#FDB833] hover:bg-[#FDB833]/10"
-                >
-                  <Printer className="h-3.5 w-3.5" />
-                </button>
+                <>
+                  <span className="mx-0.5 h-4 w-px bg-[#2C2C2E]" />
+                  <button
+                    type="button"
+                    aria-label="Export Bound Script PDF"
+                    title="Export Bound Script PDF"
+                    onClick={onOpenVaultBind}
+                    className="rounded-lg p-1.5 text-[#FDB833] transition hover:bg-[#FDB833]/10"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                  </button>
+                </>
               )}
-              <button
-                type="button"
-                onClick={() => setSlateMarksOpen((v) => !v)}
-                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                  slateMarksOpen
-                    ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
-                    : "border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                SlateMarks Pro
-              </button>
               <button
                 type="button"
                 title={t("scriptation.settingsTitle")}
                 aria-label={t("scriptation.settingsTitle")}
                 onClick={() => setSettingsOpen(true)}
-                className="rounded-lg p-2 hover:bg-[var(--bg-elevated)]"
+                className="rounded-lg p-1.5 text-[#A1A1AA] transition hover:bg-[#161618] hover:text-[#F5F5F7]"
               >
                 <MoreHorizontal className="h-4 w-4" />
+              </button>
+              </div>
+              <button
+                type="button"
+                title="Open SlateMarks Pro Workspace"
+                onClick={() => setSlateMarksOpen((v) => !v)}
+                className={`rounded-lg border px-2.5 py-1 text-[10.5px] font-semibold tracking-wide transition ${
+                  slateMarksOpen
+                    ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
+                    : "border-[#2C2C2E] bg-[#0A0A0A] text-[#D4D4D8] hover:border-[#FDB833] hover:text-[#FDB833]"
+                }`}
+              >
+                Pro
               </button>
             </div>
           </div>
