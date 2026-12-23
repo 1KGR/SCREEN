@@ -1081,6 +1081,47 @@ export function ProjectHub({
                       <span className="text-[var(--text-muted)]">NAME + spoken lines</span>
                     </div>
                   </div>
+                  <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-2">
+                    <span className="block font-mono text-[9.5px] uppercase tracking-wider text-[#A1A1AA]">
+                      1-Click Writer Starter Templates
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        {
+                          label: "Short Film (5–10 min)",
+                          style: "Indie Short",
+                          script:
+                            "INT. TEA STALL - MORNING\n\nSteam rises from two brass tumblers. ARJUN (26) taps a folded envelope against the table.\n\nARJUN\nNee solra maari idhu simple illa.\n\nEXT. BUS STAND - DAY\n\nA bus horn cuts through the silence. Arjun watches the envelope slip into his pocket.\n\nCUT TO:\n\nINT. ROOM - NIGHT\n\nHe opens the envelope under a single hanging bulb. Empty — save for a bus ticket dated tomorrow.",
+                        },
+                        {
+                          label: "Feature Interval Outline",
+                          style: "Feature Film",
+                          script:
+                            "INT. COURTROOM - DAY\n\nA gavel cracks. The prosecutor slides a blurred photograph across the bench.\n\nEXT. HARBOR - NIGHT\n\nRain hammers the shipping crates. Two shadows exchange a steel case.\n\nINT. MANDAPAM HALL - NIGHT\n\nThe generator dies. When the floodlights snap back on, the key witness is gone.\n\nINTERVAL\n\nEXT. HIGHWAY - DAWN\n\nSirens close in from both ends. One road left — straight through the fog.",
+                        },
+                        {
+                          label: "Vertical Reel Script (60s)",
+                          style: "Reel / Vertical",
+                          script:
+                            "INT. ELEVATOR - NIGHT\n\nThe mirror flickers. Floor 7... Floor 6... then jumps back to 7.\n\nMAYA\nWho pressed that?\n\nShe stares at the reflection. The reflection blinks a second late.\n\nCUT TO BLACK.",
+                        },
+                      ].map((tpl) => (
+                        <button
+                          key={tpl.label}
+                          type="button"
+                          onClick={() => {
+                            setProjectStyle(tpl.style);
+                            setInitialScript(tpl.script);
+                            setFreshGuideMode("guided");
+                            setFieldCoach(`Loaded ${tpl.label} template — add your title and click Create!`);
+                          }}
+                          className="rounded-md border border-[#2C2C2E] bg-[#161618] px-2.5 py-1 text-[10px] font-medium text-[#F5F5F7] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+                        >
+                          {tpl.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
 
