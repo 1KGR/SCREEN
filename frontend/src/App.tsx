@@ -17,6 +17,7 @@ import {
   Moon,
   PenLine,
   Printer,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Unlock,
@@ -128,6 +129,7 @@ export function App() {
   const [aiKeyModal, setAiKeyModal] = useState(false);
   const [slateMarksOpen, setSlateMarksOpen] = useState(false);
   const [vaultBindOpen, setVaultBindOpen] = useState(false);
+  const [topPrefsOpen, setTopPrefsOpen] = useState(false);
   const [studioSessionSecs, setStudioSessionSecs] = useState(0);
   const [folioPatch, setFolioPatch] = useState<{
     title?: string;
@@ -469,13 +471,11 @@ export function App() {
                 </span>
               </button>
               <span
-                title={`Active script · ${activeProject?.title ?? "Untitled"}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#F5F5F7]"
+                title={`Active script: ${activeProject?.title ?? "Untitled"}`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#F5F5F7]"
               >
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FF453A] shadow-[0_0_6px_#FF453A]" />
-                <span className="max-w-[130px] truncate font-sans text-[11px] font-medium text-[#F5F5F7]">
-                  {activeProject?.title ?? "Untitled"}
-                </span>
+                <span className="text-[#FF453A]">ON AIR</span>
                 <span className="tabular-nums text-[#A1A1AA]">
                   {String(Math.floor(studioSessionSecs / 60)).padStart(2, "0")}:
                   {String(studioSessionSecs % 60).padStart(2, "0")}
@@ -486,10 +486,12 @@ export function App() {
                   type="button"
                   title="Drafts & Revisions"
                   onClick={() => window.dispatchEvent(new CustomEvent("dr-screenplay-toggle-drafts"))}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#2C2C2E] bg-[#161618] px-2 py-1 text-[11px] font-medium text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+                  className="group inline-flex shrink-0 items-center rounded-md border border-[#2C2C2E] bg-[#161618] px-2 py-1.5 text-[11px] font-medium text-[#D4D4D8] transition-colors hover:border-[#FDB833] hover:text-[#FDB833]"
                 >
-                  <FolderOpen className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Drafts</span>
+                  <FolderOpen className="h-3.5 w-3.5 shrink-0" />
+                  <span className="nav-slide-wrap" data-active="false">
+                    <span className="nav-slide-inner">Drafts</span>
+                  </span>
                 </button>
               )}
             </div>
@@ -519,16 +521,16 @@ export function App() {
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="nav-slide-label" data-active={active ? "true" : "false"}>
-                      {label}
+                    <span className="nav-slide-wrap" data-active={active ? "true" : "false"}>
+                      <span className="nav-slide-inner">{label}</span>
                     </span>
                   </button>
                 );
               })}
             </nav>
 
-            {/* Right: Slim Utility Controls (same single row) */}
-            <div className="flex shrink-0 items-center gap-1 text-xs">
+            {/* Right: Minimal 4-Icon Utility Cluster (Settings popover holds AI/Lock/Lang/SFX/Theme) */}
+            <div className="relative flex shrink-0 items-center gap-1 text-xs">
               <button
                 type="button"
                 onClick={() => setActiveTab("kino")}
@@ -560,14 +562,6 @@ export function App() {
               </button>
               <button
                 type="button"
-                onClick={() => setAiKeyModal(true)}
-                title="AI & Custom LLM Engine"
-                className="rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 transition hover:border-[#FDB833]"
-              >
-                <span className={`block h-2 w-2 rounded-full ${geminiKey || aiProvider !== "auto" ? "bg-emerald-400" : "bg-[#FDB833]"}`} />
-              </button>
-              <button
-                type="button"
                 onClick={() => {
                   if (currentUser) {
                     localStorage.removeItem("drscreenplay_token");
@@ -586,58 +580,98 @@ export function App() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setOnSetLock((v) => {
-                    const next = !v;
-                    if (next) playClapperSnap();
-                    triggerReaction(
-                      next ? "celebrate" : "idle",
-                      next ? "On-Set Locked! Clapper snapped for production." : "Authoring mode unlocked.",
-                      2400,
-                    );
-                    return next;
-                  });
-                }}
-                title={t("app.onSetLockHint")}
+                title="Studio Controls"
+                aria-label="Studio Controls"
+                onClick={() => setTopPrefsOpen((v) => !v)}
                 className={`rounded-md border p-1.5 transition ${
-                  onSetLock
+                  topPrefsOpen
                     ? "border-[#FDB833] bg-[#FDB833]/10 text-[#FDB833]"
-                    : "border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] hover:text-[#F5F5F7]"
+                    : "border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] hover:border-[#FDB833] hover:text-[#F5F5F7]"
                 }`}
               >
-                {onSetLock ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                <SlidersHorizontal className="h-3.5 w-3.5" />
               </button>
-              <button
-                type="button"
-                aria-label={t("app.languageToggle")}
-                onClick={toggleLanguage}
-                className="rounded-md border border-[#2C2C2E] bg-[#161618] px-2 py-1 text-[10px] font-medium text-[#D4D4D8] hover:border-[#FDB833]"
-              >
-                {i18n.language === "ta" ? "தமிழ்" : "EN"}
-              </button>
-              <button
-                type="button"
-                aria-label="Toggle Cinema SFX"
-                onClick={() => {
-                  const next = !sfxEnabled;
-                  setSfxEnabled(next);
-                  setCinemaSfxEnabled(next);
-                  if (next) playClapperSnap();
-                }}
-                className={`rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 ${
-                  sfxEnabled ? "text-[#FDB833]" : "text-[#A1A1AA]"
-                }`}
-              >
-                {sfxEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              </button>
-              <button
-                type="button"
-                aria-label={t("app.themeToggle")}
-                onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-                className="rounded-md border border-[#2C2C2E] bg-[#161618] p-1.5 text-[#A1A1AA] hover:text-[#F5F5F7]"
-              >
-                {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-              </button>
+
+              {topPrefsOpen && (
+                <div
+                  onMouseLeave={() => setTopPrefsOpen(false)}
+                  className="absolute right-0 top-10 z-50 w-52 space-y-1 rounded-xl border border-[#2C2C2E] bg-[#161618] p-2 text-xs text-[#F5F5F7] shadow-2xl"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTopPrefsOpen(false);
+                      setAiKeyModal(true);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 hover:bg-[#0A0A0A]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <span className={`h-2 w-2 rounded-full ${geminiKey || aiProvider !== "auto" ? "bg-emerald-400" : "bg-[#FDB833]"}`} />
+                      AI Engine
+                    </span>
+                    <span className="font-mono text-[10px] text-[#A1A1AA]">Setup</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOnSetLock((v) => {
+                        const next = !v;
+                        if (next) playClapperSnap();
+                        triggerReaction(
+                          next ? "celebrate" : "idle",
+                          next ? "On-Set Locked! Clapper snapped for production." : "Authoring mode unlocked.",
+                          2400,
+                        );
+                        return next;
+                      });
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 hover:bg-[#0A0A0A]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {onSetLock ? <Lock className="h-3.5 w-3.5 text-[#FDB833]" /> : <Unlock className="h-3.5 w-3.5 text-[#A1A1AA]" />}
+                      On-Set Lock
+                    </span>
+                    <span className="font-mono text-[10px] text-[#A1A1AA]">{onSetLock ? "ON" : "OFF"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleLanguage}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 hover:bg-[#0A0A0A]"
+                  >
+                    <span>Language</span>
+                    <span className="font-mono text-[10px] text-[#FDB833]">
+                      {i18n.language === "ta" ? "தமிழ்" : "EN"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !sfxEnabled;
+                      setSfxEnabled(next);
+                      setCinemaSfxEnabled(next);
+                      if (next) playClapperSnap();
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 hover:bg-[#0A0A0A]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {sfxEnabled ? <Volume2 className="h-3.5 w-3.5 text-[#FDB833]" /> : <VolumeX className="h-3.5 w-3.5 text-[#A1A1AA]" />}
+                      Cinema SFX
+                    </span>
+                    <span className="font-mono text-[10px] text-[#A1A1AA]">{sfxEnabled ? "ON" : "OFF"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 hover:bg-[#0A0A0A]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-[#FDB833]" /> : <Moon className="h-3.5 w-3.5 text-[#A1A1AA]" />}
+                      Theme
+                    </span>
+                    <span className="font-mono text-[10px] text-[#A1A1AA]">{theme === "dark" ? "Dark" : "Light"}</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>

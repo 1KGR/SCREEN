@@ -362,32 +362,27 @@ kbd,
   transform: translateY(-50%) translateX(0);
 }
 
-/* Silky Non-Jerky Horizontal Nav Label Slide-Expand (Apple / Linear ease) */
-.nav-slide-label {
-  display: inline-block;
+/* Silky ProofScript/Linear Grid 0fr -> 1fr Slide-Expand (Zero Jerk) */
+.nav-slide-wrap {
+  display: inline-grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  vertical-align: middle;
+  transition:
+    grid-template-columns 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  margin-left: 0;
+}
+
+.nav-slide-inner {
   overflow: hidden;
   white-space: nowrap;
-  vertical-align: middle;
-  max-width: 0;
-  opacity: 0;
-  margin-left: 0;
-  transition:
-    max-width 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    margin-left 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.group:hover .nav-slide-label,
-.nav-slide-label[data-active="true"] {
-  max-width: 140px;
+.group:hover .nav-slide-wrap,
+.nav-slide-wrap[data-active="true"] {
+  grid-template-columns: 1fr;
   opacity: 1;
-  margin-left: 0.35rem;
-}
-
-@media (min-width: 1280px) {
-  .nav-slide-label {
-    max-width: 140px;
-    opacity: 1;
-    margin-left: 0.35rem;
-  }
+  margin-left: 0.375rem;
 }

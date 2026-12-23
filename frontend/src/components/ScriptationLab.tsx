@@ -157,6 +157,7 @@ export function ScriptationLab({
   const [facingDrawerOpen, setFacingDrawerOpen] = useState(true);
 
   const [folioTags, setFolioTags] = useState<BreakdownElement[]>([]);
+  const [hideSceneBar, setHideSceneBar] = useState(false);
   const [selectedScriptPhrase, setSelectedScriptPhrase] = useState("");
   const [hideCrewTip, setHideCrewTip] = useState(() => {
     try {
@@ -832,8 +833,8 @@ export function ScriptationLab({
         </div>
       )}
 
-      {/* Creative Scene Mood & Director's Lens Strip */}
-      {activeScene && pageMode !== "reader" && (
+      {/* Creative Scene Mood & Director's Lens Strip (Collapsible for responsive full-page paper) */}
+      {activeScene && pageMode !== "reader" && !hideSceneBar && (
         <div
           className={`mx-auto mt-3 max-w-4xl rounded-xl border px-4 py-2.5 text-xs transition ${
             spotlightMode
@@ -934,6 +935,14 @@ export function ScriptationLab({
                   </button>
                 </>
               )}
+              <button
+                type="button"
+                onClick={() => setHideSceneBar(true)}
+                className="rounded-md border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-1 text-[10px] text-[#A1A1AA] transition hover:border-[#FDB833] hover:text-[#F5F5F7]"
+                title="Hide scene bar for full-height page"
+              >
+                Hide
+              </button>
             </div>
           </div>
 
@@ -1000,7 +1009,18 @@ export function ScriptationLab({
           }
         }}
       >
-        {activeScene && (
+        {activeScene && hideSceneBar && (
+          <div className="mb-2 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setHideSceneBar(false)}
+              className="rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-0.5 font-mono text-[10px] text-[#A1A1AA] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+            >
+              Show Sc {activeScene.scene_number} Bar
+            </button>
+          </div>
+        )}
+        {activeScene && !hideSceneBar && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
             {selectedScriptPhrase ? (
               <div className="flex flex-wrap items-center gap-1.5">
