@@ -1,19 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Activity,
   Aperture,
   ArrowLeft,
   BookMarked,
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  ClipboardCheck,
   Command,
   FileText,
   GitBranch,
   Globe,
-  ListChecks,
+  Highlighter,
   Lock,
   LogOut,
   Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
   PenLine,
   Printer,
   Sparkles,
@@ -411,16 +414,16 @@ export function App() {
     {
       group: "ANALYZE",
       items: [
-        { id: "proofscript", label: t("tabs.proofscript"), Icon: Sparkles },
+        { id: "proofscript", label: t("tabs.proofscript"), Icon: Activity },
         { id: "bible", label: t("tabs.bible"), Icon: BookMarked },
-        { id: "reports", label: t("tabs.reports"), Icon: ListChecks, proOnly: true },
+        { id: "reports", label: t("tabs.reports"), Icon: ClipboardCheck, proOnly: true },
       ],
     },
     {
       group: "DIRECT",
       items: [
         { id: "optics3d", label: "OpticStage 3D", Icon: Aperture, proOnly: true },
-        { id: "shotlist", label: "ShotDeck & Kit", Icon: ListChecks, proOnly: true },
+        { id: "shotlist", label: "ShotDeck & Kit", Icon: Clapperboard, proOnly: true },
       ],
     },
   ];
@@ -437,20 +440,30 @@ export function App() {
       {/* Slim Pro Studio Left Rail (when inside a project) */}
       {activeProjectId && versionDetail && (
         <aside
-          className={`sticky top-0 z-40 flex h-screen shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] transition-all ${
-            railExpanded ? "w-52" : "w-14"
+          className={`sticky top-0 z-40 flex h-screen shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] transition-[width] duration-200 ease-out ${
+            railExpanded ? "w-56" : "w-[62px]"
           }`}
         >
-          <div className="flex-1 overflow-y-auto space-y-1 p-2">
-            <div className="mb-2 flex items-center justify-between px-1.5 py-1.5">
+          {/* Floating Edge Expand/Collapse Pill (Linear / Arc style — zero logo collision) */}
+          <button
+            type="button"
+            aria-label="Toggle Studio Rail"
+            title={railExpanded ? "Collapse sidebar" : "Expand sidebar"}
+            onClick={() => setRailExpanded((v) => !v)}
+            className="rail-icon-tactile absolute -right-3 top-5 z-50 flex h-6 w-6 items-center justify-center rounded-full border border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] shadow-md hover:border-[#FDB833] hover:text-[#FDB833]"
+          >
+            {railExpanded ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          </button>
+
+          <div className={`flex-1 space-y-1 p-2 ${railExpanded ? "overflow-y-auto" : "overflow-visible"}`}>
+            <div className={`mb-2 flex items-center py-1.5 ${railExpanded ? "px-2" : "justify-center"}`}>
               <button
                 type="button"
                 onClick={() => {
                   setActiveProjectId(null);
                   refreshHub();
                 }}
-                className="flex items-center gap-2 text-left hover:opacity-80"
-                title={t("app.backToHub")}
+                className="rail-icon-tactile flex items-center gap-2.5 text-left"
               >
                 <img
                   src={theme === "dark" ? "/logo-dark.png" : "/logo-light.png"}
@@ -458,14 +471,7 @@ export function App() {
                   className="h-7 w-7 shrink-0 object-contain"
                 />
                 {railExpanded && <span className="text-sm font-semibold tracking-tight">{t("app.title")}</span>}
-              </button>
-              <button
-                type="button"
-                aria-label="Toggle Studio Rail"
-                onClick={() => setRailExpanded((v) => !v)}
-                className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-              >
-                {railExpanded ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+                {!railExpanded && <span className="rail-tooltip">{t("app.backToHub")}</span>}
               </button>
             </div>
 
@@ -475,19 +481,24 @@ export function App() {
                 setActiveProjectId(null);
                 refreshHub();
               }}
-              className="mb-3 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              className={`rail-icon-tactile mb-2.5 flex w-full items-center gap-2 rounded-lg py-1.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] ${
+                railExpanded ? "px-2.5" : "justify-center"
+              }`}
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
               {railExpanded && <span className="truncate">{t("app.backToHub")}</span>}
+              {!railExpanded && <span className="rail-tooltip">{t("app.backToHub")}</span>}
             </button>
 
             <nav className="space-y-3">
               {studioGroups.map(({ group, items }) => (
-                <div key={group} className="space-y-0.5">
-                  {railExpanded && (
+                <div key={group} className="space-y-1">
+                  {railExpanded ? (
                     <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                       {group}
                     </div>
+                  ) : (
+                    <div className="mx-auto my-1.5 h-px w-5 bg-[#2C2C2E]" />
                   )}
                   {items.map(({ id, label, Icon }) => {
                     const active = activeTab === id;
@@ -496,7 +507,6 @@ export function App() {
                         key={id}
                         type="button"
                         data-tour={`rail-${id}`}
-                        title={label}
                         onClick={() => {
                           setActiveTab(id);
                           if (id === "optics3d") {
@@ -505,20 +515,22 @@ export function App() {
                             triggerReaction("thinking", "Scanning scene pacing & StoryPulse tension curve...", 2500);
                           }
                         }}
-                        className={`relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition ${
+                        className={`rail-icon-tactile flex w-full items-center gap-2.5 rounded-lg py-2 text-xs font-medium ${
+                          railExpanded ? "px-2.5" : "justify-center"
+                        } ${
                           active
-                            ? "bg-[var(--bg-pill)] text-[var(--accent-gold)]"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/60 hover:text-[var(--text-primary)]"
+                            ? "border border-[#FDB833]/35 bg-[#FDB833]/10 text-[#FDB833]"
+                            : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[var(--text-primary)]"
                         }`}
                       >
                         {active && (
                           <span
-                            className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full"
-                            style={{ backgroundColor: "var(--accent-gold)" }}
+                            className="absolute -left-2 top-2 bottom-2 w-0.5 rounded-full bg-[#FDB833]"
                           />
                         )}
                         <Icon className="h-4 w-4 shrink-0" />
                         {railExpanded && <span className="truncate">{label}</span>}
+                        {!railExpanded && <span className="rail-tooltip">{label}</span>}
                       </button>
                     );
                   })}
@@ -526,26 +538,30 @@ export function App() {
                     <>
                       <button
                         type="button"
-                        title="SlateMarks Studio (FirstTake & VaultBind)"
                         onClick={() => setSlateMarksOpen(true)}
-                        className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition ${
+                        className={`rail-icon-tactile flex w-full items-center gap-2.5 rounded-lg border py-2 text-xs font-medium ${
+                          railExpanded ? "px-2.5" : "justify-center"
+                        } ${
                           slateMarksOpen
-                            ? "bg-[var(--bg-pill)] text-[var(--accent-teal)]"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/60 hover:text-[var(--accent-teal)]"
+                            ? "border-[#FDB833]/35 bg-[#FDB833]/10 text-[#FDB833]"
+                            : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[#F5F5F7]"
                         }`}
                       >
-                        <Sparkles className="h-4 w-4 shrink-0" />
+                        <Highlighter className="h-4 w-4 shrink-0" />
                         {railExpanded && <span className="truncate">SlateMarks</span>}
+                        {!railExpanded && <span className="rail-tooltip">SlateMarks</span>}
                       </button>
                       {activeProjectId && versionDetail && (
                         <button
                           type="button"
-                          title="Export 6-Part Bound Script PDF (VaultBind)"
                           onClick={() => setVaultBindOpen(true)}
-                          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-pill)]/60 hover:text-[var(--accent-gold)]"
+                          className={`rail-icon-tactile flex w-full items-center gap-2.5 rounded-lg border border-transparent py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-pill)]/70 hover:text-[#FDB833] ${
+                            railExpanded ? "px-2.5" : "justify-center"
+                          }`}
                         >
                           <Printer className="h-4 w-4 shrink-0" />
                           {railExpanded && <span className="truncate">Bound Script PDF</span>}
+                          {!railExpanded && <span className="rail-tooltip">Bound Script PDF</span>}
                         </button>
                       )}
                     </>

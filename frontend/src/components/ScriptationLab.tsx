@@ -11,7 +11,7 @@ import {
   ListChecks,
   ListTree,
   Lock,
-  Menu,
+  FolderOpen,
   MoreHorizontal,
   PenTool,
   Play,
@@ -478,9 +478,14 @@ export function ScriptationLab({
                 type="button"
                 aria-label={t("scriptation.fileBrowser")}
                 onClick={() => setOpenSidebar((s) => (s === "fileBrowser" ? null : "fileBrowser"))}
-                className={`rounded-lg p-1.5 ${openSidebar === "fileBrowser" ? "pc-btn-primary" : "hover:bg-[var(--bg-elevated)]"}`}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+                  openSidebar === "fileBrowser"
+                    ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
+                    : "border-[#2C2C2E] bg-[#0A0A0A] text-[#D4D4D8] hover:border-[#FDB833]/60 hover:text-[#F5F5F7]"
+                }`}
               >
-                <Menu className="h-4 w-4" />
+                <FolderOpen className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Drafts</span>
               </button>
               <div className="hidden items-center gap-1.5 lg:flex">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/30" style={{ backgroundColor: revHex }} />
