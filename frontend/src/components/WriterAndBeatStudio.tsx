@@ -111,7 +111,10 @@ export function WriterAndBeatStudio({
   onSetLock,
 }: Props) {
   const { t } = useTranslation();
-  const [subTab, setSubTab] = useState<"writer" | "beats" | "craft" | "bible" | "breakdown" | "schedule" | "budget">("writer");
+  const [subTab, setSubTab] = useState<"writer" | "beats" | "craft" | "bible" | "breakdown" | "schedule" | "budget" | "director" | "quick">("writer");
+  const [sbIntExt, setSbIntExt] = useState<"INT." | "EXT." | "INT./EXT.">("INT.");
+  const [sbLocation, setSbLocation] = useState("");
+  const [sbTod, setSbTod] = useState<"DAY" | "NIGHT" | "DAWN" | "DUSK" | "EVENING">("DAY");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [activeFilmSceneIdx, setActiveFilmSceneIdx] = useState(0);
@@ -151,6 +154,22 @@ export function WriterAndBeatStudio({
       return true;
     }
   });
+
+  useEffect(() => {
+    const onOpenTour = () => setDraftTourOpen(true);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && e.key.toLowerCase() === "g") {
+        e.preventDefault();
+        setDraftTourOpen((v) => !v);
+      }
+    };
+    window.addEventListener("dr-screenplay-open-draft-tour", onOpenTour);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("dr-screenplay-open-draft-tour", onOpenTour);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
   const [zoomPct, setZoomPct] = useState<number>(100);
   const [dailyGoal, setDailyGoal] = useState<number>(500);
   const [titleModalOpen, setTitleModalOpen] = useState(false);
@@ -180,8 +199,6 @@ export function WriterAndBeatStudio({
   const [boundModalOpen, setBoundModalOpen] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceReport, setVoiceReport] = useState<Awaited<ReturnType<typeof api.voiceAudit>> | null>(null);
-  const [rightAiTab, setRightAiTab] = useState<"director" | "tools">("director");
-  const [splitScreenAi, setSplitScreenAi] = useState(false);
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<string | null>(null);
   const [guidedCoachOpen, setGuidedCoachOpen] = useState(
     () => version.raw_text.trim().length === 0 || version.raw_text.trim().split(/\s+/).length < 25
@@ -706,6 +723,8 @@ export function WriterAndBeatStudio({
               ["breakdown", "Tags", Tag],
               ["schedule", "Schedule", CalendarDays],
               ["budget", "Budget", Wallet],
+              ["director", "Director", Wand2],
+              ["quick", "Quick", Sparkles],
             ] as const
           )
             .map(([id, label, Icon]) => {
@@ -717,7 +736,7 @@ export function WriterAndBeatStudio({
                   title={label}
                   onClick={() => {
                     setSubTab(id);
-                    if (id === "craft") setVisitedHelper(true);
+                    if (id === "craft" || id === "director" || id === "quick") setVisitedHelper(true);
                     if (id === "bible") {
                       api.getStoryBible(projectId).then((b) => {
                         setBibleLogline(b.logline ?? "");
@@ -761,21 +780,6 @@ export function WriterAndBeatStudio({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-          <button
-            type="button"
-            onClick={() => setDraftTourOpen((v) => !v)}
-            title="DraftRoom Guided Task Tour"
-            className={`group inline-flex items-center rounded-lg border px-2 py-1.5 text-[10.5px] font-semibold transition ${
-              draftTourOpen
-                ? "border-[#FDB833]/50 bg-[#FDB833]/12 text-[#FDB833]"
-                : "border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] hover:border-[#FDB833] hover:text-[#FDB833]"
-            }`}
-          >
-            <HelpCircle className="h-3.5 w-3.5 shrink-0" />
-            <span className="nav-slide-wrap" data-active="false">
-              <span className="nav-slide-inner">Tour</span>
-            </span>
-          </button>
           <button
             type="button"
             onClick={() => setAcademyOpen(true)}
@@ -1327,72 +1331,112 @@ export function WriterAndBeatStudio({
           {/* Left Rail: Scenes + Characters + AI Director / Quick Tools */}
           {!focusMode && (
             <aside className="space-y-3 lg:col-span-3">
-              <div className="max-h-[40vh] space-y-4 overflow-y-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3.5 text-xs">
-                {/* Scenes Navigator */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                      SCENES ({scenes.length})
-                    </span>
-                    <button
-                      type="button"
-                      disabled={onSetLock}
-                      title="Insert New Scene"
-                      onClick={() => insertAtCursor("\nINT. NEW SCENE - NIGHT\n\n")}
-                      className="rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-[var(--text-secondary)] hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)] disabled:opacity-40"
-                    >
-                      <Plus className="h-3 w-3" />
-                    </button>
-                  </div>
-                  {scenes.length === 0 ? (
-                    <p className="text-[11px] italic leading-relaxed text-[var(--text-muted)]">
-                      Start typing a scene heading like <span className="font-script text-[var(--text-secondary)]">INT. ROOM - DAY</span>.
-                    </p>
-                  ) : (
-                    <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
-                      {scenes.map((sc, idx) => (
-                        <button
-                          key={sc.id}
-                          type="button"
-                          onClick={() => setActiveFilmSceneIdx(idx)}
-                          className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition ${
-                            activeFilmSceneIdx === idx
-                              ? "bg-[var(--accent-gold)]/15 font-semibold text-[var(--accent-gold)]"
-                              : "text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
-                          }`}
-                        >
-                          <span className="font-mono text-[10px] opacity-70">{sc.scene_number}</span>
-                          <span className="truncate font-script">{sc.heading}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div className="grid grid-cols-2 gap-1 border-t border-[#2C2C2E] pt-2">
-                    {[
-                      { label: "+ Scene", snippet: "\nINT. LOCATION - DAY\n\n" },
-                      { label: "+ Action", snippet: "\nDescribe what the camera sees now.\n" },
-                      { label: "+ Character", snippet: "\nCHARACTER\n" },
-                      { label: "+ Tone", snippet: "(quietly)\n" },
-                      { label: "+ Dialogue", snippet: "Spoken line goes here.\n" },
-                      { label: "+ Transition", snippet: "\nCUT TO:\n\n" },
-                      { label: "+ Shot", snippet: "\nCLOSE ON - \n" },
-                      { label: "+ Act", snippet: "\n# ACT II\n\n" },
-                      { label: "+ Note", snippet: "\n[[Note: ]]\n" },
-                      { label: "+ Synopsis", snippet: "\n= Synopsis: \n" },
-                      { label: "+ Page Break", snippet: "\n===\n" },
-                      { label: "+ New Page", snippet: "\n===\nINT. LOCATION - NIGHT\n\n" },
-                    ].map((el) => (
+              <div className="space-y-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3.5 text-xs">
+                {/* Smart Scene Builder (INT./EXT. -> Pick or Type Location -> Time) */}
+                {(() => {
+                  const usedLocs = Array.from(
+                    new Set(
+                      scenes
+                        .map((s) =>
+                          (s.heading || "")
+                            .replace(/^\d+[A-Za-z]?[\s.)-]+/, "")
+                            .replace(/^(?:INT\.?\/EXT\.?|I\/E\.?|INT\.?|EXT\.?)\s*/i, "")
+                            .split(/\s*-\s*/)[0]
+                            .trim()
+                            .toUpperCase()
+                        )
+                        .filter((l) => l && l.length >= 2 && !/^(ERVAL|ERIOR|ERUPT)$/i.test(l))
+                    )
+                  );
+                  const datalistId = `scene-locs-${projectId}`;
+                  return (
+                    <div className="space-y-2">
+                      <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#FDB833]">
+                        ADD SCENE
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {(["INT.", "EXT.", "INT./EXT."] as const).map((ie) => (
+                          <button
+                            key={ie}
+                            type="button"
+                            onClick={() => setSbIntExt(ie)}
+                            className={`rounded border px-1.5 py-1 font-mono text-[10px] font-semibold transition ${
+                              sbIntExt === ie
+                                ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
+                                : "border-[#2C2C2E] bg-[#0A0A0A] text-[#A1A1AA] hover:text-[#F5F5F7]"
+                            }`}
+                          >
+                            {ie}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        list={datalistId}
+                        value={sbLocation}
+                        onChange={(e) => setSbLocation(e.target.value)}
+                        placeholder="Pick or type location..."
+                        className="w-full rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 font-script text-[11px] uppercase text-[#F5F5F7] placeholder:normal-case placeholder:text-[#71717A] focus:border-[#FDB833] focus:outline-none"
+                      />
+                      <datalist id={datalistId}>
+                        {usedLocs.map((loc) => (
+                          <option key={loc} value={loc} />
+                        ))}
+                      </datalist>
+                      <div className="flex flex-wrap gap-1">
+                        {(["DAY", "NIGHT", "DAWN", "DUSK", "EVENING"] as const).map((tod) => (
+                          <button
+                            key={tod}
+                            type="button"
+                            onClick={() => setSbTod(tod)}
+                            className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] transition ${
+                              sbTod === tod
+                                ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
+                                : "border-[#2C2C2E] bg-[#0A0A0A] text-[#A1A1AA] hover:text-[#F5F5F7]"
+                            }`}
+                          >
+                            {tod}
+                          </button>
+                        ))}
+                      </div>
                       <button
-                        key={el.label}
                         type="button"
                         disabled={onSetLock}
-                        onClick={() => insertAtCursor(el.snippet)}
-                        className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-1 text-left text-[10px] font-medium text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-40"
+                        onClick={() => {
+                          const loc = sbLocation.trim().toUpperCase() || "LOCATION";
+                          insertAtCursor(`\n${sbIntExt} ${loc} - ${sbTod}\n\n`);
+                          setSbLocation("");
+                        }}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#FDB833] py-1.5 text-[11px] font-bold text-[#0A0A0A] transition hover:brightness-105 disabled:opacity-40"
                       >
-                        {el.label}
+                        <Plus className="h-3.5 w-3.5" /> Insert Scene
                       </button>
-                    ))}
-                  </div>
+                    </div>
+                  );
+                })()}
+
+                <div className="grid grid-cols-2 gap-1 border-t border-[#2C2C2E] pt-2.5">
+                  {[
+                    { label: "+ Action", snippet: "\nDescribe what the camera sees now.\n" },
+                    { label: "+ Character", snippet: "\nCHARACTER\n" },
+                    { label: "+ Tone", snippet: "(quietly)\n" },
+                    { label: "+ Dialogue", snippet: "Spoken line goes here.\n" },
+                    { label: "+ Transition", snippet: "\nCUT TO:\n\n" },
+                    { label: "+ Shot", snippet: "\nCLOSE ON - \n" },
+                    { label: "+ Act", snippet: "\n# ACT II\n\n" },
+                    { label: "+ Note", snippet: "\n[[Note: ]]\n" },
+                    { label: "+ Synopsis", snippet: "\n= Synopsis: \n" },
+                    { label: "+ Page Break", snippet: "\n===\n" },
+                  ].map((el) => (
+                    <button
+                      key={el.label}
+                      type="button"
+                      disabled={onSetLock}
+                      onClick={() => insertAtCursor(el.snippet)}
+                      className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-1 text-left text-[10px] font-medium text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-40"
+                    >
+                      {el.label}
+                    </button>
+                  ))}
                 </div>
 
                 {/* Auto-Populated Characters (filtered & OCR-deduplicated) */}
@@ -1445,76 +1489,7 @@ export function WriterAndBeatStudio({
                 })()}
               </div>
 
-              {/* AI Director & Quick Tools tucked cleanly below Scenes & Characters */}
-              <div className="space-y-3">
-                <div className="flex gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setRightAiTab("director")}
-                    className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
-                      rightAiTab === "director"
-                        ? "bg-[var(--bg-pill)] text-[#FDB833]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    AI Director
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRightAiTab("tools")}
-                    className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
-                      rightAiTab === "tools"
-                        ? "bg-[var(--bg-pill)] text-[#FDB833]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    Quick Tools
-                  </button>
-                </div>
-
-                {rightAiTab === "director" ? (
-                  <AiDirectorPanel
-                    projectId={projectId}
-                    scriptText={scriptText}
-                    selectedSceneNumber={scenes[activeFilmSceneIdx]?.scene_number ?? ""}
-                    geminiKey={geminiKey}
-                    disabled={onSetLock}
-                    splitScreen={splitScreenAi}
-                    onToggleSplitScreen={() => setSplitScreenAi((v) => !v)}
-                    onCloseSplit={() => setSplitScreenAi(false)}
-                    onInsertScene={(fountainScene) => {
-                      setAiUndoSnapshot(scriptText);
-                      setScriptText((prev) => `${prev.trimEnd()}\n\n${fountainScene.trim()}\n`);
-                    }}
-                    onReplaceScript={(nextScript) => {
-                      setAiUndoSnapshot(scriptText);
-                      setScriptText(nextScript);
-                    }}
-                    canUndo={aiUndoSnapshot !== null}
-                    onUndoLastAiEdit={() => {
-                      if (aiUndoSnapshot !== null) {
-                        setScriptText(aiUndoSnapshot);
-                        setAiUndoSnapshot(null);
-                      }
-                    }}
-                    onRefreshProject={onRefresh}
-                  />
-                ) : (
-                  <AiCopilotPanel
-                    projectId={projectId}
-                    currentText={scriptText}
-                    geminiKey={geminiKey}
-                    weakSpotTask={weakSpotTask}
-                    onClearWeakSpot={onClearWeakSpot}
-                    onApplyRewrite={(next) => {
-                      setAiUndoSnapshot(scriptText);
-                      setScriptText(next);
-                    }}
-                    disabled={onSetLock}
-                  />
-                )}
-
-                <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs">
+              <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs">
                   <input
                     value={draftLabel}
                     onChange={(e) => setDraftLabel(e.target.value)}
@@ -1530,7 +1505,6 @@ export function WriterAndBeatStudio({
                     <Save className="h-3.5 w-3.5" />
                     {t("writer.saveNewVersion")}
                   </button>
-                </div>
               </div>
             </aside>
           )}
@@ -1959,31 +1933,6 @@ export function WriterAndBeatStudio({
             </div>
             </SceneAtmosphereStage>
 
-            {/* Compact Element Insert Pill Bar Below Script Card */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2 text-xs">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {ELEMENT_SNIPPETS.map((el) => (
-                  <button
-                    key={el.id}
-                    type="button"
-                    disabled={onSetLock}
-                    onClick={() => insertAtCursor(el.insert)}
-                    className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-gold)] disabled:opacity-40"
-                  >
-                    + {el.label}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                disabled={onSetLock}
-                onClick={() => insertAtCursor("\n===\n")}
-                className="rounded-md border border-dashed border-[var(--border-hairline)] bg-[var(--bg-pill)] px-3 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-gold)] hover:text-[var(--text-primary)] disabled:opacity-40"
-              >
-                + Add a new page
-              </button>
-            </div>
-
             {beginnerMode && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FDB833]/30 bg-[#FDB833]/8 px-3 py-2 text-[11px]">
                 <span className="font-medium text-[#FDB833]">
@@ -2123,6 +2072,59 @@ export function WriterAndBeatStudio({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* AI DIRECTOR — Full-Width Tab */}
+      {subTab === "director" && (
+        <div className="mx-auto max-w-4xl">
+          <AiDirectorPanel
+            projectId={projectId}
+            scriptText={scriptText}
+            selectedSceneNumber={scenes[activeFilmSceneIdx]?.scene_number ?? ""}
+            geminiKey={geminiKey}
+            disabled={onSetLock}
+            splitScreen={false}
+            onToggleSplitScreen={() => setSubTab("writer")}
+            onCloseSplit={() => setSubTab("writer")}
+            onInsertScene={(fountainScene) => {
+              setAiUndoSnapshot(scriptText);
+              setScriptText((prev) => `${prev.trimEnd()}\n\n${fountainScene.trim()}\n`);
+              setSubTab("writer");
+            }}
+            onReplaceScript={(nextScript) => {
+              setAiUndoSnapshot(scriptText);
+              setScriptText(nextScript);
+              setSubTab("writer");
+            }}
+            canUndo={aiUndoSnapshot !== null}
+            onUndoLastAiEdit={() => {
+              if (aiUndoSnapshot !== null) {
+                setScriptText(aiUndoSnapshot);
+                setAiUndoSnapshot(null);
+              }
+            }}
+            onRefreshProject={onRefresh}
+          />
+        </div>
+      )}
+
+      {/* QUICK TOOLS — Full-Width Tab */}
+      {subTab === "quick" && (
+        <div className="mx-auto max-w-4xl">
+          <AiCopilotPanel
+            projectId={projectId}
+            currentText={scriptText}
+            geminiKey={geminiKey}
+            weakSpotTask={weakSpotTask}
+            onClearWeakSpot={onClearWeakSpot}
+            onApplyRewrite={(next) => {
+              setAiUndoSnapshot(scriptText);
+              setScriptText(next);
+              setSubTab("writer");
+            }}
+            disabled={onSetLock}
+          />
         </div>
       )}
 

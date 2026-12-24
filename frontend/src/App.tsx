@@ -731,6 +731,24 @@ export function App() {
                     </span>
                     <span className="font-mono text-[10px] text-[#A1A1AA]">{theme === "dark" ? "Dark" : "Light"}</span>
                   </button>
+                  <div className="my-1 border-t border-[#2C2C2E]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTopPrefsOpen(false);
+                      window.dispatchEvent(new CustomEvent("dr-screenplay-open-draft-tour"));
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 hover:bg-[#0A0A0A]"
+                  >
+                    <span>Guided Task Tour</span>
+                    <kbd className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-0.5 font-mono text-[9px] text-[#FDB833]">Alt+G</kbd>
+                  </button>
+                  <div className="space-y-1 rounded-lg bg-[#0A0A0A] px-2.5 py-2 font-mono text-[9.5px] text-[#A1A1AA]">
+                    <div className="flex justify-between"><span>Save Draft</span><span className="text-[#F5F5F7]">Ctrl+S</span></div>
+                    <div className="flex justify-between"><span>New Scene</span><span className="text-[#F5F5F7]">Ctrl+Enter</span></div>
+                    <div className="flex justify-between"><span>Commands</span><span className="text-[#F5F5F7]">Ctrl+K</span></div>
+                    <div className="flex justify-between"><span>Guide Tour</span><span className="text-[#FDB833]">Alt+G</span></div>
+                  </div>
                 </div>
               )}
             </div>
