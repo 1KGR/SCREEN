@@ -211,7 +211,13 @@ export function buildBatchSceneScriptPrompt(
 // ---------------------------------------------------------------------------
 
 const NON_CHARACTER_LINES =
-  /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\s+\d+|NIGHT|MONTAGE|END MONTAGE|CUT TO:|FADE IN:|FADE OUT\.?|SMASH CUT TO:|MATCH CUT TO:|TITLE:|LOGLINE:|SYNOPSIS:|TREATMENT)\b/i;
+  /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\s+\d+|NIGHT|MONTAGE|END MONTAGE|CUT TO:|FADE IN:|FADE OUT\.?|SMASH CUT TO:|MATCH CUT TO:|TITLE:|CREDIT:|AUTHOR:|DRAFT\s*DATE:|DRAFT:|LOGLINE:|SYNOPSIS:|TREATMENT|WRITTEN\s+BY|DIRECTED\s+BY)\b/i;
+
+const INLINE_LABEL_BLACKLIST =
+  /^(TITLE|CREDIT|AUTHOR|DRAFT\s*DATE|DRAFT|LOGLINE|SYNOPSIS|NOTE|NOTES|SCENE|SC\s*\d*|MATCH\s*CUT|CUT\s*TO|FADE|DAY|NIGHT|HTTP|HTTPS|AUDIENCE\s*SEES|SOURCE|REVISION|CONTACT|PHONE|EMAIL|ADDRESS)$/i;
+
+const TANGLISH_ACTION_CUE =
+  /\b(sirikkuraang\w*|sirikkiraa\w*|paakkuraa\w*|paathuttu|nadakkuraa\w*|ukkaaraa\w*|nikkuraa\w*|solraar|solraan|aaguraa\w*|aagum|shock|bayam|kaatturaan|kaatturaa|approaches|walks|stands|nods|checks|turns|pours|scans|runs|leaves|drops|stares|looks)\b/i;
 
 export function parseFountainToBlocks(fountainText: string): ScreenplayBlock[] {
   const lines = fountainText.replace(/\r\n/g, "\n").split("\n");
@@ -221,6 +227,12 @@ export function parseFountainToBlocks(fountainText: string): ScreenplayBlock[] {
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i].trim();
     if (!trimmed) {
+      expectDialogueNext = false;
+      continue;
+    }
+
+    // Skip title-page metadata headers cleanly as action-independent (do not turn into dialogue/characters)
+    if (/^(TITLE|CREDIT|AUTHOR|DRAFT\s*DATE|DRAFT|CONTACT|BASED\s+ON)\s*:/i.test(trimmed)) {
       expectDialogueNext = false;
       continue;
     }
@@ -240,22 +252,36 @@ export function parseFountainToBlocks(fountainText: string): ScreenplayBlock[] {
       continue;
     }
 
-    // Inline treatment dialogue ("Name (tone): spoken line" or "Name: spoken line")
+    // Inline treatment dialogue ("Name (tone): spoken line", "Name: (tone) spoken line", or "Name: spoken line")
     const inlineDial = trimmed.match(
       /^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\u0B80-\u0BFF\s.']{1,23}?)(?:\s*\(([^)]{2,36})\))?:\s+(.+)$/,
     );
-    if (
-      inlineDial &&
-      !/^(TITLE|LOGLINE|SYNOPSIS|AUTHOR|NOTE|SCENE|SC\s*\d*|MATCH\s*CUT|CUT\s*TO|FADE|DAY|NIGHT|HTTP|HTTPS)$/i.test(
-        inlineDial[1].trim(),
-      )
-    ) {
-      blocks.push({ type: "character", text: inlineDial[1].trim().toUpperCase() });
-      if (inlineDial[2]) {
-        blocks.push({ type: "parenthetical", text: `(${inlineDial[2].trim().toLowerCase()})` });
+    if (inlineDial && !INLINE_LABEL_BLACKLIST.test(inlineDial[1].trim())) {
+      const speaker = inlineDial[1].trim().toUpperCase();
+      let preTone = inlineDial[2]?.trim() ?? "";
+      let spoken = inlineDial[3].trim();
+
+      // Handle "Joshua: (sirichutte) Ethu, unakku therinja aala?"
+      const postTone = spoken.match(/^\(([^)]{2,36})\)\s+(.+)$/);
+      if (postTone) {
+        if (!preTone) preTone = postTone[1].trim();
+        spoken = postTone[2].trim();
       }
-      blocks.push({ type: "dialogue", text: inlineDial[3].trim() });
-      expectDialogueNext = true;
+
+      blocks.push({ type: "character", text: speaker });
+      if (preTone) {
+        blocks.push({ type: "parenthetical", text: `(${preTone.toLowerCase()})` });
+      }
+      blocks.push({ type: "dialogue", text: spoken });
+
+      // Peek next line: stop dialogue mode if the next line looks like a narrative action sentence
+      const nextLine = lines[i + 1]?.trim() ?? "";
+      const nextIsAction =
+        !nextLine ||
+        /^[A-Za-z\u0B80-\u0BFF].{1,24}:\s+/.test(nextLine) ||
+        TANGLISH_ACTION_CUE.test(nextLine) ||
+        /^(Ellorum|Cut|Match|Meanwhile|Suddenly)\b/i.test(nextLine);
+      expectDialogueNext = !nextIsAction;
       continue;
     }
 
@@ -282,21 +308,34 @@ export function parseFountainToBlocks(fountainText: string): ScreenplayBlock[] {
       !NON_CHARACTER_LINES.test(trimmed) &&
       !/[.!?]$/.test(charCandidate);
 
-    if (isAllCapsName) {
+    // Handle Title-case treatment speaker directly above a dialogue/parenthetical line (e.g. "Karthi\n(Makka...)")
+    const nextTrim = lines[i + 1]?.trim() ?? "";
+    const isTitleCaseSpeaker =
+      /^[A-Z][a-z]{2,18}(?:\s+[A-Z][a-z]{2,14})?$/.test(charCandidate) &&
+      !NON_CHARACTER_LINES.test(trimmed) &&
+      nextTrim.length > 0 &&
+      (/^\([^)]+\)$/.test(nextTrim) || /^["“]/.test(nextTrim));
+
+    if (isAllCapsName || isTitleCaseSpeaker) {
       blocks.push({ type: "character", text: trimmed.toUpperCase() });
       expectDialogueNext = true;
       continue;
     }
 
     if (expectDialogueNext) {
-      const leadTone = trimmed.match(/^\(([^)]{2,40})\)\s+(.+)$/);
-      if (leadTone) {
-        blocks.push({ type: "parenthetical", text: `(${leadTone[1].trim().toLowerCase()})` });
-        blocks.push({ type: "dialogue", text: leadTone[2].trim() });
+      // Stop swallowing narrative action sentences into dialogue
+      if (TANGLISH_ACTION_CUE.test(trimmed) && !/^["“]/.test(trimmed) && !/^\(/.test(trimmed)) {
+        expectDialogueNext = false;
+      } else {
+        const leadTone = trimmed.match(/^\(([^)]{2,40})\)\s+(.+)$/);
+        if (leadTone) {
+          blocks.push({ type: "parenthetical", text: `(${leadTone[1].trim().toLowerCase()})` });
+          blocks.push({ type: "dialogue", text: leadTone[2].trim() });
+          continue;
+        }
+        blocks.push({ type: "dialogue", text: trimmed });
         continue;
       }
-      blocks.push({ type: "dialogue", text: trimmed });
-      continue;
     }
 
     blocks.push({ type: "action", text: trimmed });

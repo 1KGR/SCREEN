@@ -74,4 +74,29 @@ describe("cinemaStudioEngine", () => {
     expect(html).toContain("#B91C1C");
     expect(html).toContain("CONFIDENTIAL COPY");
   });
+
+  it("accurately separates Tanglish treatment inline dialogues, post-colon tones, title-case speakers, and following action lines (MANDAPAM pattern)", () => {
+    const sample = `Title: MANDAPAM
+Credit: Written & Directed by
+Author: KGR
+
+SC 2. INT. BAR. NIGHT (DAY 2)
+Match cut: Dharun stand pannura shot-la irunthu bar-la Rasheed ukkaara shot.
+Yusuf: Maapla, kutty padathula vara maari kutty yaanai la kutty ya thookiruvomaa?
+Joshua: (sirichutte) Ethu, unakku therinja aala? Yaaru pa athu?
+Kiruba: Enga chithappa thaanda.
+Yusuf, Joshua sirikkuraanga. Kiruba chithappa place-oda ad-a kaatturaan.
+Karthi
+(Makka, naa onna puduchu tharen)`;
+
+    const blocks = parseFountainToBlocks(sample);
+    expect(blocks.some((b) => b.type === "character" && b.text === "CREDIT")).toBe(false);
+    expect(blocks.some((b) => b.type === "slugline" && b.text.includes("INT. BAR"))).toBe(true);
+    expect(blocks.some((b) => b.type === "character" && b.text === "YUSUF")).toBe(true);
+    expect(blocks.some((b) => b.type === "character" && b.text === "JOSHUA")).toBe(true);
+    expect(blocks.some((b) => b.type === "parenthetical" && b.text === "(sirichutte)")).toBe(true);
+    expect(blocks.some((b) => b.type === "dialogue" && b.text.startsWith("Ethu, unakku"))).toBe(true);
+    expect(blocks.some((b) => b.type === "action" && b.text.includes("sirikkuraanga"))).toBe(true);
+    expect(blocks.some((b) => b.type === "character" && b.text === "KARTHI")).toBe(true);
+  });
 });
