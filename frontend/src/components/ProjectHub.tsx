@@ -482,6 +482,7 @@ export function ProjectHub({
           onPointerMove={handleCardSpotlight}
           onClick={() => {
             setCreateSourceMode("blank");
+            setInitialScript("");
             setFreshGuideMode("guided");
             setShowCreate(true);
           }}
@@ -1124,19 +1125,19 @@ export function ProjectHub({
                     <div className="flex flex-wrap gap-1.5">
                       {[
                         {
-                          label: "Short Film (5–10 min)",
+                          label: "Short Film (Sample)",
                           style: "Indie Short",
                           script:
                             "INT. TEA STALL - MORNING\n\nSteam rises from two brass tumblers. ARJUN (26) taps a folded envelope against the table.\n\nARJUN\nNee solra maari idhu simple illa.\n\nEXT. BUS STAND - DAY\n\nA bus horn cuts through the silence. Arjun watches the envelope slip into his pocket.\n\nCUT TO:\n\nINT. ROOM - NIGHT\n\nHe opens the envelope under a single hanging bulb. Empty — save for a bus ticket dated tomorrow.",
                         },
                         {
-                          label: "Feature Interval Outline",
+                          label: "Feature Outline (Sample)",
                           style: "Feature Film",
                           script:
                             "INT. COURTROOM - DAY\n\nA gavel cracks. The prosecutor slides a blurred photograph across the bench.\n\nEXT. HARBOR - NIGHT\n\nRain hammers the shipping crates. Two shadows exchange a steel case.\n\nINT. MANDAPAM HALL - NIGHT\n\nThe generator dies. When the floodlights snap back on, the key witness is gone.\n\nINTERVAL\n\nEXT. HIGHWAY - DAWN\n\nSirens close in from both ends. One road left — straight through the fog.",
                         },
                         {
-                          label: "Vertical Reel Script (60s)",
+                          label: "Vertical Reel (Sample)",
                           style: "Reel / Vertical",
                           script:
                             "INT. ELEVATOR - NIGHT\n\nThe mirror flickers. Floor 7... Floor 6... then jumps back to 7.\n\nMAYA\nWho pressed that?\n\nShe stares at the reflection. The reflection blinks a second late.\n\nCUT TO BLACK.",

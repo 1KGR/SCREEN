@@ -1323,10 +1323,10 @@ export function WriterAndBeatStudio({
       {/* 1. LIVE SMART SCREENPLAY WRITER (Final Draft / Arc Studio / ScriptPad) */}
       {subTab === "writer" && (
         <div className="grid gap-4 lg:grid-cols-12">
-          {/* ScriptPad-Style Left Scene & Character Navigator */}
+          {/* Left Rail: Scenes + Characters + AI Director / Quick Tools */}
           {!focusMode && (
-            <aside className="hidden lg:block lg:col-span-3">
-              <div className="sticky top-4 max-h-[82vh] space-y-4 overflow-y-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3.5 text-xs">
+            <aside className="space-y-3 lg:col-span-3">
+              <div className="max-h-[40vh] space-y-4 overflow-y-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3.5 text-xs">
                 {/* Scenes Navigator */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -1417,10 +1417,98 @@ export function WriterAndBeatStudio({
                   );
                 })()}
               </div>
+
+              {/* AI Director & Quick Tools tucked cleanly below Scenes & Characters */}
+              <div className="space-y-3">
+                <div className="flex gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setRightAiTab("director")}
+                    className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
+                      rightAiTab === "director"
+                        ? "bg-[var(--bg-pill)] text-[#FDB833]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    AI Director
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRightAiTab("tools")}
+                    className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
+                      rightAiTab === "tools"
+                        ? "bg-[var(--bg-pill)] text-[#FDB833]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    Quick Tools
+                  </button>
+                </div>
+
+                {rightAiTab === "director" ? (
+                  <AiDirectorPanel
+                    projectId={projectId}
+                    scriptText={scriptText}
+                    selectedSceneNumber={scenes[activeFilmSceneIdx]?.scene_number ?? ""}
+                    geminiKey={geminiKey}
+                    disabled={onSetLock}
+                    splitScreen={splitScreenAi}
+                    onToggleSplitScreen={() => setSplitScreenAi((v) => !v)}
+                    onCloseSplit={() => setSplitScreenAi(false)}
+                    onInsertScene={(fountainScene) => {
+                      setAiUndoSnapshot(scriptText);
+                      setScriptText((prev) => `${prev.trimEnd()}\n\n${fountainScene.trim()}\n`);
+                    }}
+                    onReplaceScript={(nextScript) => {
+                      setAiUndoSnapshot(scriptText);
+                      setScriptText(nextScript);
+                    }}
+                    canUndo={aiUndoSnapshot !== null}
+                    onUndoLastAiEdit={() => {
+                      if (aiUndoSnapshot !== null) {
+                        setScriptText(aiUndoSnapshot);
+                        setAiUndoSnapshot(null);
+                      }
+                    }}
+                    onRefreshProject={onRefresh}
+                  />
+                ) : (
+                  <AiCopilotPanel
+                    projectId={projectId}
+                    currentText={scriptText}
+                    geminiKey={geminiKey}
+                    weakSpotTask={weakSpotTask}
+                    onClearWeakSpot={onClearWeakSpot}
+                    onApplyRewrite={(next) => {
+                      setAiUndoSnapshot(scriptText);
+                      setScriptText(next);
+                    }}
+                    disabled={onSetLock}
+                  />
+                )}
+
+                <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs">
+                  <input
+                    value={draftLabel}
+                    onChange={(e) => setDraftLabel(e.target.value)}
+                    placeholder="Revision label"
+                    className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
+                  />
+                  <button
+                    type="button"
+                    disabled={onSetLock || busy}
+                    onClick={handleSaveVersion}
+                    className="pc-btn-primary inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 font-semibold disabled:opacity-40"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {t("writer.saveNewVersion")}
+                  </button>
+                </div>
+              </div>
             </aside>
           )}
 
-          <div className={`space-y-3 ${focusMode ? "lg:col-span-12" : splitScreenAi ? "lg:col-span-5" : "lg:col-span-6"}`}>
+          <div className={`space-y-3 ${focusMode ? "lg:col-span-12" : "lg:col-span-9"}`}>
             {/* Top Compact Utility Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -2008,126 +2096,6 @@ export function WriterAndBeatStudio({
               </div>
             </div>
           </div>
-
-          {!focusMode && (
-          <aside className={`space-y-4 ${splitScreenAi ? "lg:col-span-4" : "lg:col-span-3"}`}>
-            {/* Right AI Tab Switcher: AI Director (Chat & Execute) | Quick Tools */}
-            <div className="flex gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setRightAiTab("director")}
-                className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
-                  rightAiTab === "director"
-                    ? "bg-[var(--bg-pill)] text-[var(--accent-gold)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                AI Director
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightAiTab("tools")}
-                className={`flex-1 rounded-lg py-1.5 font-semibold transition ${
-                  rightAiTab === "tools"
-                    ? "bg-[var(--bg-pill)] text-[var(--accent-teal)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                Quick Tools
-              </button>
-            </div>
-
-            {rightAiTab === "director" ? (
-              <AiDirectorPanel
-                projectId={projectId}
-                scriptText={scriptText}
-                selectedSceneNumber={scenes[activeFilmSceneIdx]?.scene_number ?? ""}
-                geminiKey={geminiKey}
-                disabled={onSetLock}
-                splitScreen={splitScreenAi}
-                onToggleSplitScreen={() => setSplitScreenAi((v) => !v)}
-                onCloseSplit={() => setSplitScreenAi(false)}
-                onInsertScene={(fountainScene) => {
-                  setAiUndoSnapshot(scriptText);
-                  setScriptText((prev) => `${prev.trimEnd()}\n\n${fountainScene.trim()}\n`);
-                }}
-                onReplaceScript={(nextScript) => {
-                  setAiUndoSnapshot(scriptText);
-                  setScriptText(nextScript);
-                }}
-                canUndo={aiUndoSnapshot !== null}
-                onUndoLastAiEdit={() => {
-                  if (aiUndoSnapshot !== null) {
-                    setScriptText(aiUndoSnapshot);
-                    setAiUndoSnapshot(null);
-                  }
-                }}
-                onRefreshProject={onRefresh}
-              />
-            ) : (
-              <AiCopilotPanel
-                projectId={projectId}
-                currentText={scriptText}
-                geminiKey={geminiKey}
-                weakSpotTask={weakSpotTask}
-                onClearWeakSpot={onClearWeakSpot}
-                onApplyRewrite={(next) => {
-                  setAiUndoSnapshot(scriptText);
-                  setScriptText(next);
-                }}
-                disabled={onSetLock}
-              />
-            )}
-
-            <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs">
-              <h3 className="font-bold uppercase tracking-wider text-[var(--text-muted)]">Save & Revision</h3>
-              <input
-                value={draftLabel}
-                onChange={(e) => setDraftLabel(e.target.value)}
-                placeholder="Revision label"
-                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2"
-              />
-              <button
-                type="button"
-                disabled={onSetLock || busy}
-                onClick={handleSaveVersion}
-                className="pc-btn-primary inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 font-semibold disabled:opacity-40"
-              >
-                <Save className="h-4 w-4" />
-                {t("writer.saveNewVersion")}
-              </button>
-              <p className="text-[11px] text-[var(--text-muted)]">
-                Tip: Press <kbd className="rounded bg-[var(--bg-elevated)] px-1">Ctrl+Enter</kbd> to insert a new scene heading.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs">
-              <h3 className="mb-2 font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Character Quick-Cue
-              </h3>
-              <div className="flex flex-wrap gap-1.5">
-                {characters
-                  .filter(
-                    (c) =>
-                      !/\b(INT|EXT|I\/E|SCENE|SC|DAY|NIGHT|MORNING|EVENING|DUSK|DAWN|MONTAGE|TREATMENT)\b/i.test(
-                        c.name,
-                      ) && !/^(?:SC|SCENE|\d+)\b/i.test(c.name),
-                  )
-                  .map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    disabled={onSetLock}
-                    onClick={() => insertAtCursor(`\n${c.name}\n`)}
-                    className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 font-semibold hover:border-[var(--accent-amber)]"
-                  >
-                    + {c.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </aside>
-          )}
         </div>
       )}
 
