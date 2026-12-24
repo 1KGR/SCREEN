@@ -8,21 +8,16 @@ import {
   Download,
   FileDown,
   FilePlus2,
-  FileText,
   GraduationCap,
-  HelpCircle,
   LayoutGrid,
   Maximize2,
   Minimize2,
   PenLine,
-  Play,
   Plus,
   Save,
   Sparkles,
-  Square,
   Tag,
   Trash2,
-  Users,
   Wallet,
   Wand2,
   X,
@@ -112,14 +107,23 @@ export function WriterAndBeatStudio({
 }: Props) {
   const { t } = useTranslation();
   const [subTab, setSubTab] = useState<"writer" | "beats" | "craft" | "bible" | "breakdown" | "schedule" | "budget" | "director" | "quick">("writer");
-  const [sbIntExt, setSbIntExt] = useState<"INT." | "EXT." | "INT./EXT.">("INT.");
-  const [sbLocation, setSbLocation] = useState("");
-  const [sbTod, setSbTod] = useState<"DAY" | "NIGHT" | "DAWN" | "DUSK" | "EVENING">("DAY");
+  const [activePage, setActivePage] = useState(1);
+  const exportWrapRef = useRef<HTMLDivElement | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
-  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (exportWrapRef.current && !exportWrapRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onDocClick);
+    return () => window.removeEventListener("mousedown", onDocClick);
+  }, [exportMenuOpen]);
   const [activeFilmSceneIdx, setActiveFilmSceneIdx] = useState(0);
-  const [cowriteLive, setCowriteLive] = useState(false);
-  const [cowritePeers, setCowritePeers] = useState(1);
+  const [cowriteLive] = useState(false);
+  const [, setCowritePeers] = useState(1);
   const cowriteWsRef = useRef<WebSocket | null>(null);
   const cowriteSuppressRef = useRef(false);
   const [bibleLogline, setBibleLogline] = useState("");
@@ -131,7 +135,7 @@ export function WriterAndBeatStudio({
   const [scriptLang, setScriptLang] = useState<ScriptLangMode>("en");
   const [pdfWatermark, setPdfWatermark] = useState("");
   const [scriptText, setScriptText] = useState(version.raw_text);
-  const [draftLabel, setDraftLabel] = useState("Writer Studio Revision");
+  const [draftLabel] = useState("Writer Studio Revision");
   const [statusMsg, setStatusMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
@@ -171,7 +175,6 @@ export function WriterAndBeatStudio({
     };
   }, []);
   const [zoomPct, setZoomPct] = useState<number>(100);
-  const [dailyGoal, setDailyGoal] = useState<number>(500);
   const [titleModalOpen, setTitleModalOpen] = useState(false);
   const [tpTitle, setTpTitle] = useState("UNTITLED SCREENPLAY");
   const [tpCredit, setTpCredit] = useState("Written by");
@@ -182,7 +185,7 @@ export function WriterAndBeatStudio({
   const [tpRevision, setTpRevision] = useState("Blue pages");
   const [tpCopyright, setTpCopyright] = useState("");
   const [tpNotes, setTpNotes] = useState("");
-  const [craftGuideOpen, setCraftGuideOpen] = useState(false);
+  const [craftGuideOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizIntExt, setWizIntExt] = useState("INT.");
   const [wizLoc, setWizLoc] = useState("TEA STALL");
@@ -197,7 +200,6 @@ export function WriterAndBeatStudio({
   const [arenaOpen, setArenaOpen] = useState(false);
   const [arenaBusy, setArenaBusy] = useState(false);
   const [boundModalOpen, setBoundModalOpen] = useState(false);
-  const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceReport, setVoiceReport] = useState<Awaited<ReturnType<typeof api.voiceAudit>> | null>(null);
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<string | null>(null);
   const [guidedCoachOpen, setGuidedCoachOpen] = useState(
@@ -241,6 +243,8 @@ export function WriterAndBeatStudio({
   }, [projectId, projectTitle, activeFilmSceneIdx, scenes, tpTitle]);
   const [academyOpen, setAcademyOpen] = useState(false);
   const [doctorOpen, setDoctorOpen] = useState(false);
+  void toggleTableReadAudio;
+  void handleSaveVersion;
   const [tableReading, setTableReading] = useState(false);
   const tableReadStopRef = useRef(false);
 
@@ -760,50 +764,11 @@ export function WriterAndBeatStudio({
                 </button>
               );
             })}
-          {subTab === "writer" && (
-            <button
-              type="button"
-              onClick={toggleTableReadAudio}
-              title={`Table-Read (~${Math.floor((metrics.words * 60) / 150 / 60)}m ${Math.round(((metrics.words * 60) / 150) % 60)}s)`}
-              className={`group inline-flex shrink-0 items-center rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
-                tableReading
-                  ? "border-[var(--accent-coral)]/60 bg-[var(--accent-coral)]/15 text-[var(--accent-coral)]"
-                  : "border-transparent text-[#A1A1AA] hover:border-[#2C2C2E] hover:bg-[#161618] hover:text-[#FDB833]"
-              }`}
-            >
-              {tableReading ? <Square className="h-3.5 w-3.5 shrink-0" /> : <Play className="h-3.5 w-3.5 shrink-0" />}
-              <span className="nav-slide-wrap" data-active={tableReading ? "true" : "false"}>
-                <span className="nav-slide-inner">{tableReading ? "Stop" : "Read"}</span>
-              </span>
-            </button>
-          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-          <button
-            type="button"
-            onClick={() => setAcademyOpen(true)}
-            title="Practice Lessons"
-            className="inline-flex items-center rounded-lg border border-[#2C2C2E] bg-[#161618] p-1.5 text-[#FDB833] transition hover:border-[#FDB833]"
-          >
-            <GraduationCap className="h-3.5 w-3.5" />
-          </button>
-          <label className="hidden items-center gap-1 rounded-full border border-[#2C2C2E] bg-[#161618] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FDB833] sm:inline-flex">
-            <span>{metrics.words}/</span>
-            <select
-              aria-label="Daily Word Goal"
-              value={dailyGoal}
-              onChange={(e) => setDailyGoal(Number(e.target.value))}
-              className="bg-transparent font-semibold text-[#FDB833] outline-none"
-            >
-              <option value={250}>250</option>
-              <option value={500}>500</option>
-              <option value={1000}>1000</option>
-              <option value={1500}>1500</option>
-            </select>
-          </label>
           {subTab === "writer" && (
-            <div className="relative">
+            <div ref={exportWrapRef} className="relative">
               <button
                 type="button"
                 aria-label="Export Menu"
@@ -873,165 +838,7 @@ export function WriterAndBeatStudio({
           )}
           {subTab === "writer" && (
             <>
-              <div className="relative">
-                <button
-                  type="button"
-                  title="Studio Tools"
-                  onClick={() => setToolsMenuOpen((v) => !v)}
-                  className="group inline-flex items-center rounded-lg border border-[#2C2C2E] bg-[#161618] px-2 py-1.5 text-[11px] font-semibold text-[#F5F5F7] transition hover:border-[#FDB833]"
-                >
-                  <Wand2 className="h-3.5 w-3.5 shrink-0 text-[#FDB833]" />
-                  <span className="nav-slide-wrap" data-active="false">
-                    <span className="nav-slide-inner">Tools</span>
-                  </span>
-                </button>
-                {toolsMenuOpen && (
-                  <div className="absolute right-0 z-30 mt-1.5 w-56 space-y-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2 text-xs shadow-2xl">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTitleModalOpen(true);
-                        setToolsMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
-                    >
-                      <FileText className="h-3.5 w-3.5 text-[var(--accent-gold)]" /> + Title Page
-                    </button>
-                    <button
-                      type="button"
-                      disabled={onSetLock}
-                      onClick={() => {
-                        setWizardOpen((v) => !v);
-                        setToolsMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)] disabled:opacity-40"
-                    >
-                      <Wand2 className="h-3.5 w-3.5 text-[var(--accent-gold)]" /> {t("writer.sceneWizardBtn")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGuidedCoachOpen((v) => !v);
-                        setToolsMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-[var(--accent-gold)]" /> Guided Coach
-                    </button>
-                    <button
-                      type="button"
-                      disabled={voiceBusy}
-                      onClick={async () => {
-                        setToolsMenuOpen(false);
-                        setVoiceBusy(true);
-                        triggerReaction("thinking", "Auditing character voice distinctness...", 2500);
-                        try {
-                          const res = await api.voiceAudit(projectId, scriptText);
-                          setVoiceReport(res);
-                          triggerReaction("celebrate", "Voice Guard audit ready!", 2000);
-                        } finally {
-                          setVoiceBusy(false);
-                        }
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--accent-teal)] hover:bg-[var(--bg-pill)] disabled:opacity-40"
-                    >
-                      <Users className="h-3.5 w-3.5" /> {voiceBusy ? "Auditing..." : "Voice Guard"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const prev = scriptText;
-                        const upgraded = prev
-                          .replace(/\r\n/g, "\n")
-                          .split("\n")
-                          .map((ln) => {
-                            const s = ln.trim();
-                            // Strip "SC 1." / "SCENE 2:" prefix before INT./EXT.
-                            const sc = s.match(/^(?:SC(?:ENE)?\s*\.?\s*\d+[A-Za-z]?\s*[:.\-–]?\s*)((?:INT\.?|EXT\.?|I\/E\.?)\b.+)$/i);
-                            if (sc) {
-                              return "\n" + sc[1].replace(/\s{2,}\d+[A-Za-z]?\s*$/, "").toUpperCase() + "\n";
-                            }
-                            // Strip trailing shooting-script scene numbers
-                            if (/^(?:INT\.?|EXT\.?|I\/E\.?)\b/i.test(s)) {
-                              return "\n" + s.replace(/\s{2,}\d+[A-Za-z]?\s*$/, "").toUpperCase() + "\n";
-                            }
-                            // Convert inline `VIKRAM: "Line"` or `VIKRAM: [Whispering] "Line"` -> WGA blocks
-                            const inline = s.match(/^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\s.'-]{1,22}):\s*(?:\[([^\]]+)\]\s*)?["“]?(.+?)["”]?$/);
-                            if (inline && !/^(title|author|director|credit|source|notes|draft date|revision|copyright)$/i.test(inline[1].trim())) {
-                              const cue = inline[1].trim().toUpperCase();
-                              const paren = inline[2] ? `\n(${inline[2].trim().toLowerCase()})` : "";
-                              const line = inline[3].trim();
-                              return `\n${cue}${paren}\n${line}\n`;
-                            }
-                            return ln;
-                          })
-                          .join("\n")
-                          .replace(/\n{3,}/g, "\n\n")
-                          .trim();
-                        setScriptText(upgraded);
-                        setToolsMenuOpen(false);
-                        try {
-                          const saved = await api.uploadVersion(projectId, {
-                            label: "Upgraded Fountain Formatting",
-                            raw_text: upgraded,
-                          });
-                          const newVid = saved?.version?.id;
-                          onRefresh(newVid);
-                          setStatusMsg("Upgraded & saved as a new clean version — Folio, WorldBook & StoryPulse synced.");
-                          triggerReaction("celebrate", "Clean version saved!", 2200);
-                        } catch {
-                          setStatusMsg("Upgraded in editor. Click 'Save as New Draft Version' to sync Folio & WorldBook.");
-                          triggerReaction("celebrate", "Formatting upgraded!", 1800);
-                        }
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--accent-gold)] hover:bg-[var(--bg-pill)]"
-                    >
-                      <Wand2 className="h-3.5 w-3.5" /> Re-Parse &amp; Save Clean Version
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCraftGuideOpen((v) => !v);
-                        setToolsMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
-                    >
-                      <BookOpen className="h-3.5 w-3.5 text-[var(--accent-teal)]" /> {t("writer.craftGuideToggle")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCowriteLive((v) => !v);
-                        setToolsMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
-                    >
-                      <Users className="h-3.5 w-3.5 text-emerald-400" /> {cowriteLive ? `Live Room (${cowritePeers})` : "Co-Write Live"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setArenaOpen(true);
-                        setToolsMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 text-[var(--accent-teal)]" /> Model Arena (A vs B)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShortcutsOpen(true);
-                        setToolsMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[var(--bg-pill)]"
-                    >
-                      <HelpCircle className="h-3.5 w-3.5 text-[var(--text-secondary)]" /> Keyboard Shortcuts
-                    </button>
-                  </div>
-                )}
-              </div>
-              <div className="inline-flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)]">
+              <div className="inline-flex items-center rounded-lg border border-[#2C2C2E] bg-[#161618]">
                 <button
                   type="button"
                   aria-label="Zoom out"
@@ -1040,7 +847,7 @@ export function WriterAndBeatStudio({
                     const idx = steps.indexOf(zoomPct);
                     setZoomPct(steps[Math.max(0, (idx === -1 ? 2 : idx) - 1)]);
                   }}
-                  className="px-2 py-1 text-[11px] font-bold hover:text-[var(--accent-gold)]"
+                  className="px-2 py-1 text-[11px] font-bold hover:text-[#FDB833]"
                 >
                   -
                 </button>
@@ -1048,7 +855,7 @@ export function WriterAndBeatStudio({
                   aria-label="Editor Zoom"
                   value={zoomPct}
                   onChange={(e) => setZoomPct(Number(e.target.value))}
-                  className="bg-transparent px-1 py-1 text-[11px] text-[var(--text-primary)] outline-none"
+                  className="bg-transparent px-1 py-1 text-[11px] text-[#F5F5F7] outline-none"
                 >
                   {[75, 90, 100, 115, 125, 150].map((z) => (
                     <option key={z} value={z}>{z}%</option>
@@ -1062,7 +869,7 @@ export function WriterAndBeatStudio({
                     const idx = steps.indexOf(zoomPct);
                     setZoomPct(steps[Math.min(steps.length - 1, (idx === -1 ? 2 : idx) + 1)]);
                   }}
-                  className="px-2 py-1 text-[11px] font-bold hover:text-[var(--accent-gold)]"
+                  className="px-2 py-1 text-[11px] font-bold hover:text-[#FDB833]"
                 >
                   +
                 </button>
@@ -1070,17 +877,15 @@ export function WriterAndBeatStudio({
               <button
                 type="button"
                 onClick={() => setFocusMode((v) => !v)}
-                title={focusMode ? "Exit Focus" : "Focus"}
-                className={`group inline-flex items-center rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                title={focusMode ? "Exit Focus Mode" : "Focus Mode"}
+                aria-label={focusMode ? "Exit Focus Mode" : "Focus Mode"}
+                className={`inline-flex items-center rounded-lg border p-1.5 transition ${
                   focusMode
                     ? "border-[#FDB833]/50 bg-[#FDB833]/12 text-[#FDB833]"
-                    : "border-[#2C2C2E] bg-[#161618] text-[#F5F5F7] hover:border-[#FDB833]"
+                    : "border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] hover:border-[#FDB833] hover:text-[#FDB833]"
                 }`}
               >
-                {focusMode ? <Minimize2 className="h-3.5 w-3.5 shrink-0" /> : <Maximize2 className="h-3.5 w-3.5 shrink-0" />}
-                <span className="nav-slide-wrap" data-active={focusMode ? "true" : "false"}>
-                  <span className="nav-slide-inner">{focusMode ? "Exit" : "Focus"}</span>
-                </span>
+                {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
               </button>
             </>
           )}
@@ -1331,91 +1136,10 @@ export function WriterAndBeatStudio({
           {/* Left Rail: Scenes + Characters + AI Director / Quick Tools */}
           {!focusMode && (
             <aside className="space-y-3 lg:col-span-3">
-              <div className="space-y-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3.5 text-xs">
-                {/* Smart Scene Builder (INT./EXT. -> Pick or Type Location -> Time) */}
-                {(() => {
-                  const usedLocs = Array.from(
-                    new Set(
-                      scenes
-                        .map((s) =>
-                          (s.heading || "")
-                            .replace(/^\d+[A-Za-z]?[\s.)-]+/, "")
-                            .replace(/^(?:INT\.?\/EXT\.?|I\/E\.?|INT\.?|EXT\.?)\s*/i, "")
-                            .split(/\s*-\s*/)[0]
-                            .trim()
-                            .toUpperCase()
-                        )
-                        .filter((l) => l && l.length >= 2 && !/^(ERVAL|ERIOR|ERUPT)$/i.test(l))
-                    )
-                  );
-                  const datalistId = `scene-locs-${projectId}`;
-                  return (
-                    <div className="space-y-2">
-                      <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#FDB833]">
-                        ADD SCENE
-                      </span>
-                      <div className="grid grid-cols-3 gap-1">
-                        {(["INT.", "EXT.", "INT./EXT."] as const).map((ie) => (
-                          <button
-                            key={ie}
-                            type="button"
-                            onClick={() => setSbIntExt(ie)}
-                            className={`rounded border px-1.5 py-1 font-mono text-[10px] font-semibold transition ${
-                              sbIntExt === ie
-                                ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
-                                : "border-[#2C2C2E] bg-[#0A0A0A] text-[#A1A1AA] hover:text-[#F5F5F7]"
-                            }`}
-                          >
-                            {ie}
-                          </button>
-                        ))}
-                      </div>
-                      <input
-                        list={datalistId}
-                        value={sbLocation}
-                        onChange={(e) => setSbLocation(e.target.value)}
-                        placeholder="Pick or type location..."
-                        className="w-full rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 font-script text-[11px] uppercase text-[#F5F5F7] placeholder:normal-case placeholder:text-[#71717A] focus:border-[#FDB833] focus:outline-none"
-                      />
-                      <datalist id={datalistId}>
-                        {usedLocs.map((loc) => (
-                          <option key={loc} value={loc} />
-                        ))}
-                      </datalist>
-                      <div className="flex flex-wrap gap-1">
-                        {(["DAY", "NIGHT", "DAWN", "DUSK", "EVENING"] as const).map((tod) => (
-                          <button
-                            key={tod}
-                            type="button"
-                            onClick={() => setSbTod(tod)}
-                            className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] transition ${
-                              sbTod === tod
-                                ? "border-[#FDB833] bg-[#FDB833]/15 text-[#FDB833]"
-                                : "border-[#2C2C2E] bg-[#0A0A0A] text-[#A1A1AA] hover:text-[#F5F5F7]"
-                            }`}
-                          >
-                            {tod}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        disabled={onSetLock}
-                        onClick={() => {
-                          const loc = sbLocation.trim().toUpperCase() || "LOCATION";
-                          insertAtCursor(`\n${sbIntExt} ${loc} - ${sbTod}\n\n`);
-                          setSbLocation("");
-                        }}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#FDB833] py-1.5 text-[11px] font-bold text-[#0A0A0A] transition hover:brightness-105 disabled:opacity-40"
-                      >
-                        <Plus className="h-3.5 w-3.5" /> Insert Scene
-                      </button>
-                    </div>
-                  );
-                })()}
-
-                <div className="grid grid-cols-2 gap-1 border-t border-[#2C2C2E] pt-2.5">
+              <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3 text-xs">
+                <div className="grid grid-cols-2 gap-1">
                   {[
+                    { label: "+ Scene", snippet: "\nINT. LOCATION - DAY\n\n" },
                     { label: "+ Action", snippet: "\nDescribe what the camera sees now.\n" },
                     { label: "+ Character", snippet: "\nCHARACTER\n" },
                     { label: "+ Tone", snippet: "(quietly)\n" },
@@ -1426,13 +1150,14 @@ export function WriterAndBeatStudio({
                     { label: "+ Note", snippet: "\n[[Note: ]]\n" },
                     { label: "+ Synopsis", snippet: "\n= Synopsis: \n" },
                     { label: "+ Page Break", snippet: "\n===\n" },
+                    { label: "+ New Page", snippet: "\n===\nINT. LOCATION - NIGHT\n\n" },
                   ].map((el) => (
                     <button
                       key={el.label}
                       type="button"
                       disabled={onSetLock}
                       onClick={() => insertAtCursor(el.snippet)}
-                      className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-1 text-left text-[10px] font-medium text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-40"
+                      className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-1 text-left text-[10px] font-medium text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-40"
                     >
                       {el.label}
                     </button>
@@ -1487,24 +1212,6 @@ export function WriterAndBeatStudio({
                     </div>
                   );
                 })()}
-              </div>
-
-              <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs">
-                  <input
-                    value={draftLabel}
-                    onChange={(e) => setDraftLabel(e.target.value)}
-                    placeholder="Revision label"
-                    className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5"
-                  />
-                  <button
-                    type="button"
-                    disabled={onSetLock || busy}
-                    onClick={handleSaveVersion}
-                    className="pc-btn-primary inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 font-semibold disabled:opacity-40"
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    {t("writer.saveNewVersion")}
-                  </button>
               </div>
             </aside>
           )}
@@ -2047,6 +1754,37 @@ export function WriterAndBeatStudio({
                 <span className="hidden sm:inline text-[var(--border-strong)]">|</span>
                 <span className="hidden sm:inline font-mono text-[10px]">Ctrl+S to save</span>
               </div>
+              <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                <button
+                  type="button"
+                  aria-label="Previous A4 Page"
+                  disabled={activePage <= 1}
+                  onClick={() => {
+                    const next = Math.max(1, activePage - 1);
+                    setActivePage(next);
+                    editorRef.current?.scrollTo({ top: (next - 1) * 860, behavior: "smooth" });
+                  }}
+                  className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-0.5 text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-35"
+                >
+                  ◀
+                </button>
+                <span className="px-1 text-[#F5F5F7]">
+                  Page <span className="text-[#FDB833]">{Math.min(activePage, Math.max(1, metrics.estPages))}</span> / {Math.max(1, metrics.estPages)}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next A4 Page"
+                  disabled={activePage >= Math.max(1, metrics.estPages)}
+                  onClick={() => {
+                    const next = Math.min(Math.max(1, metrics.estPages), activePage + 1);
+                    setActivePage(next);
+                    editorRef.current?.scrollTo({ top: (next - 1) * 860, behavior: "smooth" });
+                  }}
+                  className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-0.5 text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-35"
+                >
+                  ▶
+                </button>
+              </div>
               <div className="flex items-center gap-3 font-mono text-[11px]">
                 <span>{metrics.estPages} pg · ~{metrics.runtimeMin} min</span>
                 <span>{metrics.words} words</span>
@@ -2077,7 +1815,23 @@ export function WriterAndBeatStudio({
 
       {/* AI DIRECTOR — Full-Width Tab */}
       {subTab === "director" && (
-        <div className="mx-auto max-w-4xl">
+        <div className="mx-auto max-w-4xl space-y-3">
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setArenaOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2C2C2E] bg-[#161618] px-3 py-1.5 text-xs font-semibold text-[#F5F5F7] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#FDB833]" /> Model Arena (A vs B)
+            </button>
+            <button
+              type="button"
+              onClick={() => setAcademyOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#FDB833]/40 bg-[#FDB833]/10 px-3 py-1.5 text-xs font-semibold text-[#FDB833] transition hover:border-[#FDB833]"
+            >
+              <GraduationCap className="h-3.5 w-3.5" /> Practice Lessons
+            </button>
+          </div>
           <AiDirectorPanel
             projectId={projectId}
             scriptText={scriptText}
