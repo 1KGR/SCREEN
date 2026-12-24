@@ -4,7 +4,8 @@
 1. Push your repo to GitHub (`1KGR/SCREEN`).
 2. On [render.com](https://render.com), click **New → Blueprint** and select this repository.
 3. Render reads [`render.yaml`](./render.yaml) and builds [`backend/Dockerfile`](./backend/Dockerfile) automatically.
-4. Copy the live backend URL (e.g. `https://dr-screenplay-api.onrender.com`).
+4. Set environment variable `ALLOWED_ORIGINS` to your Vercel URL (e.g. `https://your-app.vercel.app,http://localhost:5174`).
+5. Copy the live backend URL (e.g. `https://dr-screenplay-api.onrender.com`).
 
 ## 2. Frontend PWA → Vercel
 1. On [vercel.com](https://vercel.com), click **Add New → Project** and import `1KGR/SCREEN`.

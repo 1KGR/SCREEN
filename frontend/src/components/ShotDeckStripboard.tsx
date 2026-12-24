@@ -94,7 +94,7 @@ export const ShotDeckStripboard: React.FC<ShotDeckStripboardProps> = ({
                   <button
                     type="button"
                     onClick={() => downloadCallSheet(day)}
-                    className="rounded-md border border-[#38B2AC]/60 bg-[#38B2AC]/10 px-3 py-1 text-xs font-medium text-[#38B2AC] hover:bg-[#38B2AC]/20"
+                    className="rounded-md border border-[#FDB833]/55 bg-[#FDB833]/10 px-3 py-1 text-xs font-medium text-[#FDB833] hover:bg-[#FDB833]/18"
                   >
                     Export Day {day} Call Sheet
                   </button>

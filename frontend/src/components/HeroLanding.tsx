@@ -64,7 +64,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
 
       {/* Single Clean Corporate Hero */}
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-start justify-center px-6 py-14">
-        <div className="mb-5 inline-flex items-center gap-2 rounded-md border border-[#1C222B] bg-[#0C0F14] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#38B2AC]">
+        <div className="mb-5 inline-flex items-center gap-2 rounded-md border border-[#2C2C2E] bg-[#161618] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#FDB833]">
           <CheckCircle2 className="h-3.5 w-3.5" />
           Screenwriting · Breakdown · 3D Pre-Vis
         </div>
@@ -106,7 +106,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
             <button
               type="button"
               onClick={onUploadExisting}
-              className="rounded-md border border-[#1C222B] px-5 py-2.5 text-sm font-medium text-[#8E98A8] transition hover:border-[#38B2AC] hover:text-[#F2EFE9]"
+              className="rounded-md border border-[#2C2C2E] px-5 py-2.5 text-sm font-medium text-[#A1A1AA] transition hover:border-[#FDB833] hover:text-[#F5F5F7]"
             >
               Upload Existing Script
             </button>
@@ -126,7 +126,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
           </div>
 
           <div className="rounded-lg border border-[#1C222B] bg-[#0C0F14] p-5">
-            <Layers className="h-4 w-4 text-[#38B2AC]" />
+            <Layers className="h-4 w-4 text-[#FDB833]" />
             <h2 className="mt-3 text-sm font-semibold text-[#F2EFE9]">
               Pre-Production &amp; 3D Optics
             </h2>

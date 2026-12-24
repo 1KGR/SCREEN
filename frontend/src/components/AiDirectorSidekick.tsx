@@ -101,11 +101,11 @@ export const AiDirectorSidekick: React.FC<AiDirectorSidekickProps> = ({
         ))}
       </div>
 
-      {loading && <p className="font-mono text-[11px] text-[#38B2AC]">Thinking...</p>}
+      {loading && <p className="font-mono text-[11px] text-[#FDB833]">Thinking...</p>}
 
       {output && !loading && (
         <div className="rounded-lg border border-[#1C222B] bg-[#06080B] p-3 space-y-2">
-          <div className="flex items-center justify-between font-mono text-[10px] text-[#38B2AC]">
+          <div className="flex items-center justify-between font-mono text-[10px] text-[#FDB833]">
             <span>ENGINE: {provider.toUpperCase()}</span>
             {onInsertText && (
               <button

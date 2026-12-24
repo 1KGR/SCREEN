@@ -196,7 +196,7 @@ export const IdeaToScriptWizard: React.FC<IdeaToScriptWizardProps> = ({
                     onClick={() => setLanguage(lang)}
                     className={`rounded-md border px-3 py-1 text-xs ${
                       language === lang
-                        ? "border-[#38B2AC] bg-[#38B2AC]/15 text-[#38B2AC]"
+                        ? "border-[#FDB833] bg-[#FDB833]/12 text-[#FDB833]"
                         : "border-[#1E2530] text-[#8E98A8]"
                     }`}
                   >
@@ -265,7 +265,7 @@ export const IdeaToScriptWizard: React.FC<IdeaToScriptWizardProps> = ({
                 placeholder="e.g. Under the eclipse rain, Dharun reveals the truth..."
                 className="w-full rounded-lg border border-[#1E2530] bg-[#06080B] p-3 text-sm outline-none focus:border-[#E5A93B]"
               />
-              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#38B2AC]">
+              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#FDB833]">
                 <Sparkles className="h-3.5 w-3.5" />
                 We will build 5 formatted starter scenes you can immediately edit, highlight for crew, or expand with AI.
               </p>

@@ -57,7 +57,7 @@ export class StudioErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={this.handleEmergencyBackup}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#38B2AC]/50 bg-[#38B2AC]/10 px-3.5 py-2 text-xs font-medium text-[#38B2AC]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#FDB833]/50 bg-[#FDB833]/10 px-3.5 py-2 text-xs font-medium text-[#FDB833]"
             >
               <Download className="h-3.5 w-3.5" /> Rescue Script Backup
             </button>

@@ -38,7 +38,7 @@ export const PhoneMonitorView: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[#38B2AC]" />
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#FDB833]" />
               <span className="text-sm font-semibold text-[#E5A93B]">
                 {data?.projectTitle || "Dr.Screenplay Monitor"}
               </span>
@@ -123,7 +123,7 @@ export const PhoneMonitorView: React.FC = () => {
               );
               return (
                 <div key={cat} className="rounded-lg border border-[#1E2530] bg-[#0C0F14] p-3">
-                  <div className="text-xs font-semibold text-[#38B2AC]">
+                  <div className="text-xs font-semibold text-[#FDB833]">
                     {cat} ({items.length})
                   </div>
                   <p className="mt-1 text-xs text-[#CBD5E1]">

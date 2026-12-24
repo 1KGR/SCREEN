@@ -35,7 +35,7 @@ export const StructureLabTab: React.FC<StructureLabTabProps> = ({ blocks, onAppl
     <div className="space-y-5 rounded-2xl border border-[#1E2530] bg-[#06080B] p-6 text-[#F2EFE9]">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E2530] pb-4">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#38B2AC]">
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#FDB833]">
             StructureLab · Linear vs Non-Linear Simulator
           </p>
           <h2 className="mt-1 text-lg font-semibold text-[#F2EFE9]">
@@ -60,7 +60,7 @@ export const StructureLabTab: React.FC<StructureLabTabProps> = ({ blocks, onAppl
       </header>
 
       {appliedBanner && (
-        <div className="flex items-center gap-2 rounded-lg border border-[#38B2AC]/40 bg-[#38B2AC]/10 px-4 py-2.5 text-xs text-[#38B2AC]">
+        <div className="flex items-center gap-2 rounded-lg border border-[#FDB833]/40 bg-[#FDB833]/10 px-4 py-2.5 text-xs text-[#FDB833]">
           <CheckCircle2 className="h-4 w-4" />
           <span>{appliedBanner}</span>
         </div>
@@ -89,7 +89,7 @@ export const StructureLabTab: React.FC<StructureLabTabProps> = ({ blocks, onAppl
               <div className="mt-2 text-sm font-semibold text-[#F2EFE9]">{st.name}</div>
               <p className="mt-1 line-clamp-2 text-xs text-[#8E98A8]">{st.tagline}</p>
               <div className="mt-3 flex items-center justify-between text-[11px]">
-                <span className="text-[#38B2AC]">{st.verdictBadge}</span>
+                <span className="text-[#FDB833]">{st.verdictBadge}</span>
                 <span className="text-[#667085]">{st.famousExamples.slice(0, 2).join(", ")}</span>
               </div>
             </button>
@@ -114,7 +114,7 @@ export const StructureLabTab: React.FC<StructureLabTabProps> = ({ blocks, onAppl
             </div>
 
             <div className="space-y-2 text-xs">
-              <div className="font-semibold text-[#38B2AC]">Why It Works For Your Script</div>
+              <div className="font-semibold text-[#FDB833]">Why It Works For Your Script</div>
               <ul className="list-disc space-y-1 pl-4 text-[#CBD5E1]">
                 {active.whyItFits.map((w, i) => (
                   <li key={i}>{w}</li>
@@ -144,7 +144,7 @@ export const StructureLabTab: React.FC<StructureLabTabProps> = ({ blocks, onAppl
           <section className="space-y-4 rounded-xl border border-[#1E2530] bg-[#0C0F14] p-5 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E2530] pb-3">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F2EFE9]">
-                <Layers className="h-4 w-4 text-[#38B2AC]" />
+                <Layers className="h-4 w-4 text-[#FDB833]" />
                 Live Scene Order Preview ({active.simulatedOrder.length} Scenes)
               </div>
               {onApplyOrder && (
@@ -166,7 +166,7 @@ export const StructureLabTab: React.FC<StructureLabTabProps> = ({ blocks, onAppl
                   className="rounded-lg border border-[#1E2530] bg-[#06080B] p-3 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#38B2AC]">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FDB833]">
                       {idx + 1}. {slot.slotLabel}
                     </span>
                     <span className="font-mono text-[10px] text-[#667085]">

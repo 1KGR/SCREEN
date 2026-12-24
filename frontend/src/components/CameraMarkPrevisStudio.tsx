@@ -130,7 +130,7 @@ export const CameraMarkPrevisStudio: React.FC = () => {
         <div
           className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
             continuity.passed180Rule && continuity.passed30Rule
-              ? "border-[#38B2AC]/40 bg-[#38B2AC]/10 text-[#38B2AC]"
+              ? "border-[#FDB833]/40 bg-[#FDB833]/10 text-[#FDB833]"
               : "border-[#E05A4F]/50 bg-[#E05A4F]/15 text-[#E05A4F]"
           }`}
         >
@@ -350,7 +350,7 @@ export const CameraMarkPrevisStudio: React.FC = () => {
                   profile: activeCam.profile === "Rec.709" ? "Log (Flat)" : "Rec.709",
                 })
               }
-              className="rounded border border-[#38B2AC]/50 bg-[#38B2AC]/10 px-2 py-1.5 font-mono text-[11px] text-[#38B2AC]"
+              className="rounded border border-[#FDB833]/50 bg-[#FDB833]/10 px-2 py-1.5 font-mono text-[11px] text-[#FDB833]"
             >
               {activeCam.profile}
             </button>

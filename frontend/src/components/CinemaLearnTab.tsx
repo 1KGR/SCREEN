@@ -108,7 +108,7 @@ export const CinemaLearnTab: React.FC<CinemaLearnTabProps> = ({ onTryInDraftRoom
             Screenplay &amp; Directing Essentials
           </h2>
         </div>
-        <div className="rounded-md border border-[#1C222B] bg-[#0C0F14] px-3 py-1.5 font-hud text-xs text-[#38B2AC]">
+        <div className="rounded-md border border-[#2C2C2E] bg-[#161618] px-3 py-1.5 font-hud text-xs text-[#FDB833]">
           {doneCount} / {LESSONS.length} Completed
         </div>
       </header>
@@ -131,10 +131,10 @@ export const CinemaLearnTab: React.FC<CinemaLearnTabProps> = ({ onTryInDraftRoom
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-hud text-[10px] uppercase tracking-wider text-[#38B2AC]">
+                  <span className="font-hud text-[10px] uppercase tracking-wider text-[#FDB833]">
                     {lesson.tag}
                   </span>
-                  {isDone && <CheckCircle2 className="h-3.5 w-3.5 text-[#38B2AC]" />}
+                  {isDone && <CheckCircle2 className="h-3.5 w-3.5 text-[#FDB833]" />}
                 </div>
                 <div className="mt-1 text-xs font-semibold text-[#F2EFE9]">{lesson.title}</div>
               </button>
@@ -163,8 +163,8 @@ export const CinemaLearnTab: React.FC<CinemaLearnTabProps> = ({ onTryInDraftRoom
               </p>
             </div>
 
-            <div className="rounded-lg border border-[#38B2AC]/40 bg-[#38B2AC]/5 p-4 space-y-2">
-              <div className="font-hud text-[10px] font-bold uppercase tracking-wider text-[#38B2AC]">
+            <div className="rounded-lg border border-[#FDB833]/40 bg-[#FDB833]/8 p-4 space-y-2">
+              <div className="font-hud text-[10px] font-bold uppercase tracking-wider text-[#FDB833]">
                 Cinema Standard (Shootable)
               </div>
               <p className="font-script text-xs text-[#E2E8F0] whitespace-pre-line">
@@ -182,7 +182,7 @@ export const CinemaLearnTab: React.FC<CinemaLearnTabProps> = ({ onTryInDraftRoom
             <button
               type="button"
               onClick={() => markDone(active.id)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#38B2AC]/50 bg-[#38B2AC]/10 px-3.5 py-2 text-xs font-medium text-[#38B2AC]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#FDB833]/50 bg-[#FDB833]/10 px-3.5 py-2 text-xs font-medium text-[#FDB833]"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               {completed[active.id] ? 'Completed' : 'Mark Lesson Complete'}

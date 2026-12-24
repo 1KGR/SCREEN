@@ -133,10 +133,10 @@ export const ShootBudgetEstimator: React.FC<ShootBudgetEstimatorProps> = ({
               max={30}
               value={contingencyPct}
               onChange={(e) => setContingencyPct(Number(e.target.value) || 0)}
-              className="w-12 rounded border border-[#1E2530] bg-[#06080B] px-1.5 py-0.5 text-right text-xs text-[#38B2AC]"
+              className="w-12 rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-0.5 text-right text-xs text-[#FDB833]"
             />
           </div>
-          <div className="mt-1 font-mono text-xl font-semibold text-[#38B2AC]">
+          <div className="mt-1 font-mono text-xl font-semibold text-[#FDB833]">
             {formatMoney(contingency, currency)}
           </div>
         </div>
