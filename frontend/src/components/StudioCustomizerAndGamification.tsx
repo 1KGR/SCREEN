@@ -125,9 +125,9 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="h-2 w-28 overflow-hidden rounded-full bg-[var(--bg-canvas)]">
+            <div className="h-2 w-28 overflow-hidden rounded-full border border-[#2C2C2E] bg-[#0A0A0A]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#38B2AC] to-[var(--accent-gold)] transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-[#B87D14] via-[#FDB833] to-[#FFE19C] shadow-[0_0_10px_rgba(253,184,51,0.32)] transition-all duration-300"
                 style={{ width: `${Math.max(6, summary.xpPct)}%` }}
               />
             </div>
@@ -136,16 +136,16 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
             </span>
           </div>
 
-          <div className="hidden items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[10px] text-[var(--accent-teal)] sm:inline-flex">
-            <Target className="h-3 w-3" />
+          <div className="hidden items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 text-[10px] text-[#A1A1AA] sm:inline-flex">
+            <Target className="h-3 w-3 text-[#FDB833]" />
             Daily Goal: {summary.goalPct}%
           </div>
 
           <div
             title="Protects your writing streak if you miss 1 day"
-            className="hidden items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[10px] text-[var(--text-secondary)] md:inline-flex"
+            className="hidden items-center gap-1 rounded-full border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 text-[10px] text-[#A1A1AA] md:inline-flex"
           >
-            <Shield className="h-3 w-3 text-[#38B2AC]" />
+            <Shield className="h-3 w-3 text-[#FDB833]" />
             {prefs.streakShields} Streak Shield
           </div>
         </div>
@@ -158,7 +158,7 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
             title="Guided Mode simplifies toolbars and coaches beginners; Director Mode unlocks all pro tools"
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
               prefs.guidedMode
-                ? "border-[#38B2AC]/60 bg-[#38B2AC]/12 text-[#38B2AC]"
+                ? "border-[#F5F5F7]/40 bg-[#F5F5F7]/10 text-[#F5F5F7]"
                 : "border-[var(--accent-gold)]/60 bg-[var(--accent-gold)]/12 text-[var(--accent-gold)]"
             }`}
           >
@@ -200,7 +200,7 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs">
           {prefs.lastScene && onResumeProject ? (
             <div className="flex items-center gap-2.5">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#38B2AC]">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent-gold)]">
                 Continue Scene {prefs.lastScene.sceneNumber}
               </span>
               <span className="font-medium text-[var(--text-primary)] truncate max-w-[320px]">
@@ -243,7 +243,7 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
               key={q.id}
               className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 ${
                 q.done
-                  ? "border-[#38B2AC]/50 bg-[#38B2AC]/10 text-[#38B2AC]"
+                  ? "border-[#FDB833]/40 bg-[#FDB833]/10 text-[#FDB833]"
                   : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)]"
               }`}
             >
@@ -283,13 +283,13 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="h-1.5 w-28 overflow-hidden rounded-full bg-[var(--bg-surface)]">
+          <div className="h-1.5 w-28 overflow-hidden rounded-full border border-[#2C2C2E] bg-[#0A0A0A]">
             <div
-              className="h-full rounded-full bg-[var(--accent-teal)] transition-all duration-300"
+              className="h-full rounded-full bg-gradient-to-r from-[#B87D14] via-[#FDB833] to-[#FFE19C] transition-all duration-300"
               style={{ width: `${Math.min(100, Math.round((weekWords / 2500) * 100))}%` }}
             />
           </div>
-          <span className="font-mono text-[10px] text-[var(--accent-teal)]">
+          <span className="font-mono text-[10px] text-[var(--accent-gold)]">
             {Math.min(100, Math.round((weekWords / 2500) * 100))}%
           </span>
         </div>
@@ -365,7 +365,7 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
                   onClick={() => updatePrefs({ cardColumns: cols })}
                   className={`rounded-md border px-3 py-1.5 text-[11px] transition ${
                     prefs.cardColumns === cols
-                      ? "border-[var(--accent-teal)] bg-[var(--accent-teal)]/15 text-[var(--accent-teal)]"
+                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
                       : "border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >

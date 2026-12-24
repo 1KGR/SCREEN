@@ -214,7 +214,10 @@ const NON_CHARACTER_LINES =
   /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\s+\d+|NIGHT|MONTAGE|END MONTAGE|CUT TO:|FADE IN:|FADE OUT\.?|SMASH CUT TO:|MATCH CUT TO:|TITLE:|CREDIT:|AUTHOR:|DRAFT\s*DATE:|DRAFT:|LOGLINE:|SYNOPSIS:|TREATMENT|WRITTEN\s+BY|DIRECTED\s+BY)\b/i;
 
 const INLINE_LABEL_BLACKLIST =
-  /^(TITLE|CREDIT|AUTHOR|DRAFT\s*DATE|DRAFT|LOGLINE|SYNOPSIS|NOTE|NOTES|SCENE|SC\s*\d*|MATCH\s*CUT|CUT\s*TO|FADE|DAY|NIGHT|HTTP|HTTPS|AUDIENCE\s*SEES|SOURCE|REVISION|CONTACT|PHONE|EMAIL|ADDRESS)$/i;
+  /^(TITLE|CREDIT|AUTHOR|DRAFT\s*DATE|DRAFT|LOGLINE|SYNOPSIS|NOTE|NOTES|SCENE|SC\s*\d*|MATCH\s*CUT|CUT\s*TO|FADE|DAY|NIGHT|HTTP|HTTPS|AUDIENCE\s*SEES|SOURCE|REVISION|CONTACT|PHONE|EMAIL|ADDRESS|WIDE|CLOSE|MCU|ECU|POV|SHOT|HIT|CUT|BGM|MUSIC|SONG|AUDIO|SFX|INTRO|OUTRO|MONTAGE|FLASHBACK|REVEAL|GAG|BEAT|PLANT|PAYOFF|TEAMS|ELLORUM|LOCATION|PROP|PROPS|COSTUME|TIME)$/i;
+
+const INLINE_NON_SPEAKER_CUE =
+  /\b(shot|pov|wide|angle|zoom|pan|tilt|cut|gag|plant|payoff|song|bgm|sfx|start|aagum|aagura\w*|pannura\w*|panna\w*|alugurathu|yosikkuraa\w*|izhukkuraa\w*|kuminja|odi|family|veedu|naal|spot|ellorum|apram|oru|keela|pinnaadi|reveal|flashback|montage)\b/i;
 
 const TANGLISH_ACTION_CUE =
   /\b(sirikkuraang\w*|sirikkiraa\w*|paakkuraa\w*|paathuttu|nadakkuraa\w*|ukkaaraa\w*|nikkuraa\w*|solraar|solraan|aaguraa\w*|aagum|shock|bayam|kaatturaan|kaatturaa|approaches|walks|stands|nods|checks|turns|pours|scans|runs|leaves|drops|stares|looks)\b/i;
@@ -256,7 +259,14 @@ export function parseFountainToBlocks(fountainText: string): ScreenplayBlock[] {
     const inlineDial = trimmed.match(
       /^([A-Za-z\u0B80-\u0BFF][A-Za-z0-9\u0B80-\u0BFF\s.']{1,23}?)(?:\s*\(([^)]{2,36})\))?:\s+(.+)$/,
     );
-    if (inlineDial && !INLINE_LABEL_BLACKLIST.test(inlineDial[1].trim())) {
+    const inlineLabel = inlineDial?.[1]?.trim() ?? "";
+    const inlineLabelWords = inlineLabel ? inlineLabel.split(/\s+/).length : 0;
+    if (
+      inlineDial &&
+      inlineLabelWords <= 2 &&
+      !INLINE_LABEL_BLACKLIST.test(inlineLabel) &&
+      !INLINE_NON_SPEAKER_CUE.test(inlineLabel)
+    ) {
       const speaker = inlineDial[1].trim().toUpperCase();
       let preTone = inlineDial[2]?.trim() ?? "";
       let spoken = inlineDial[3].trim();
