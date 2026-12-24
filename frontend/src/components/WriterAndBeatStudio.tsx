@@ -108,6 +108,7 @@ export function WriterAndBeatStudio({
   const { t } = useTranslation();
   const [subTab, setSubTab] = useState<"writer" | "beats" | "craft" | "bible" | "breakdown" | "schedule" | "budget" | "director" | "quick">("writer");
   const [activePage, setActivePage] = useState(1);
+  const [pageDir, setPageDir] = useState<"next" | "prev">("next");
   const exportWrapRef = useRef<HTMLDivElement | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
@@ -480,6 +481,60 @@ export function WriterAndBeatStudio({
     const actionPct = 100 - dialoguePct;
     return { lines: lines.length, words, estPages, runtimeMin: Math.max(1, Math.round(estPages)), actionPct, dialoguePct };
   }, [scriptText]);
+
+  // True A4 page pagination: splits on explicit === breaks AND auto-paginates long drafts (>44 lines)
+  const a4Pages = useMemo(() => {
+    const rawSections = scriptText.split(/\n===\n/);
+    const pages: string[] = [];
+    const LINES_PER_PAGE = 44;
+    for (const section of rawSections) {
+      const lines = section.split("\n");
+      if (lines.length <= LINES_PER_PAGE) {
+        pages.push(section);
+      } else {
+        let start = 0;
+        while (start < lines.length) {
+          let end = Math.min(lines.length, start + LINES_PER_PAGE);
+          if (end < lines.length) {
+            // Try breaking cleanly on a blank line
+            for (let k = end; k > start + 24; k--) {
+              if (!lines[k].trim()) {
+                end = k;
+                break;
+              }
+            }
+          }
+          pages.push(lines.slice(start, end).join("\n").replace(/^\n+/, ""));
+          start = end;
+        }
+      }
+    }
+    return pages.length > 0 ? pages : [""];
+  }, [scriptText]);
+
+  const totalA4Pages = a4Pages.length;
+  const safePage = Math.min(activePage, totalA4Pages);
+  const activePageText = a4Pages[safePage - 1] ?? "";
+
+  const updateActivePage = (nextPageText: string) => {
+    const copy = [...a4Pages];
+    copy[safePage - 1] = nextPageText;
+    setScriptText(copy.join("\n===\n"));
+  };
+
+  const goToA4Page = (target: number) => {
+    const clamped = Math.max(1, Math.min(totalA4Pages, target));
+    if (clamped === safePage) return;
+    setPageDir(clamped > safePage ? "next" : "prev");
+    setActivePage(clamped);
+  };
+
+  const addNewA4Page = () => {
+    const nextPages = [...a4Pages, ""];
+    setScriptText(nextPages.join("\n===\n"));
+    setPageDir("next");
+    setActivePage(nextPages.length);
+  };
 
   function wrapSelection(prefix: string, suffix: string, fallback: string) {
     const el = editorRef.current;
@@ -1477,14 +1532,24 @@ export function WriterAndBeatStudio({
                 className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-script-stack)] opacity-90 shadow-md"
               />
 
-              {/* Active Screenplay Sheet — True A4 Dimensions with Page Guide Lines */}
+              {/* Active Screenplay Sheet — Fixed True A4 Sheet (794x1123px) with Page-Turn Animation */}
+              <style>{`
+                @keyframes a4TurnNext {
+                  0% { opacity: 0; transform: perspective(1200px) translateX(28px) rotateY(-4deg) scale(0.985); }
+                  100% { opacity: 1; transform: perspective(1200px) translateX(0) rotateY(0deg) scale(1); }
+                }
+                @keyframes a4TurnPrev {
+                  0% { opacity: 0; transform: perspective(1200px) translateX(-28px) rotateY(4deg) scale(0.985); }
+                  100% { opacity: 1; transform: perspective(1200px) translateX(0) rotateY(0deg) scale(1); }
+                }
+              `}</style>
               <div
                 id="draftroom-a4-sheet"
+                key={`a4-sheet-${safePage}`}
                 style={{
-                  backgroundImage:
-                    "repeating-linear-gradient(to bottom, transparent 0, transparent 1121px, rgba(253,184,51,0.28) 1121px, rgba(253,184,51,0.28) 1122px, transparent 1122px)",
+                  animation: `${pageDir === "next" ? "a4TurnNext" : "a4TurnPrev"} 280ms cubic-bezier(0.22, 1, 0.36, 1) both`,
                 }}
-                className="relative min-h-[1123px] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-script-sheet)] shadow-2xl"
+                className="relative flex h-[1123px] flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-script-sheet)] shadow-2xl"
               >
                 {/* 4 Champagne Gold Viewfinder Corner Brackets */}
                 <span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-4 w-4 border-l-2 border-t-2 border-[var(--accent-gold)]" />
@@ -1549,12 +1614,13 @@ export function WriterAndBeatStudio({
                   </div>
                 </div>
 
+                <div className="flex-1 overflow-y-auto">
                 {editorMode === "beginner" ? (
                   <BeginnerHighlightEditor
-                    value={scriptText}
+                    value={activePageText}
                     onChange={(next) => {
                       markTyping();
-                      setScriptText(next);
+                      updateActivePage(next);
                     }}
                     breakdownTags={elements}
                     disabled={onSetLock}
@@ -1583,10 +1649,10 @@ export function WriterAndBeatStudio({
                   />
                 ) : editorMode === "blocks" ? (
                   <SmartBlockScreenplayEditor
-                    value={scriptText}
+                    value={activePageText}
                     onChange={(next) => {
                       markTyping();
-                      setScriptText(next);
+                      updateActivePage(next);
                     }}
                     characters={characters.map((c) => c.name)}
                     locations={scenes.map((s) => s.location || "").filter(Boolean)}
@@ -1630,20 +1696,33 @@ export function WriterAndBeatStudio({
                 ) : (
                   <textarea
                     ref={editorRef}
-                    rows={22}
+                    rows={32}
                     disabled={onSetLock}
-                    value={scriptText}
+                    value={activePageText}
                     onChange={(e) => {
                       playTypewriterTick();
                       markTyping();
-                      setScriptText(transliterateLastWord(e.target.value, scriptLang));
+                      updateActivePage(transliterateLastWord(e.target.value, scriptLang));
                     }}
                     onKeyDown={handleEditorKeyDown}
                     placeholder="1 INT. MONSOON TEA STALL - NIGHT..."
                     style={{ fontSize: `${Math.round(14 * (zoomPct / 100))}px` }}
-                    className="font-screenplay w-full resize-y bg-transparent py-10 pl-10 pr-8 leading-relaxed text-[var(--text-primary)] outline-none"
+                    className="font-screenplay h-full w-full resize-none bg-transparent py-8 pl-10 pr-8 leading-relaxed text-[var(--text-primary)] outline-none"
                   />
                 )}
+                </div>
+                <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-panel)]/40 px-8 py-2 font-mono text-[10px] text-[#A1A1AA]">
+                  <span>A4 · 210 × 297 mm</span>
+                  <span className="text-[#FDB833]">Page {safePage} of {totalA4Pages}</span>
+                  <button
+                    type="button"
+                    disabled={onSetLock}
+                    onClick={addNewA4Page}
+                    className="rounded-md border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-0.5 text-[10px] font-semibold text-[#F5F5F7] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-40"
+                  >
+                    + Next A4 Page
+                  </button>
+                </div>
               </div>
             </div>
             </SceneAtmosphereStage>
@@ -1766,36 +1845,20 @@ export function WriterAndBeatStudio({
                 <button
                   type="button"
                   aria-label="Previous A4 Page"
-                  disabled={activePage <= 1}
-                  onClick={() => {
-                    const next = Math.max(1, activePage - 1);
-                    setActivePage(next);
-                    const sheet = document.getElementById("draftroom-a4-sheet");
-                    if (sheet) {
-                      const top = sheet.getBoundingClientRect().top + window.scrollY + (next - 1) * 1123 - 90;
-                      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-                    }
-                  }}
+                  disabled={safePage <= 1}
+                  onClick={() => goToA4Page(safePage - 1)}
                   className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-0.5 text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-35"
                 >
                   ◀
                 </button>
                 <span className="px-1 text-[#F5F5F7]">
-                  Page <span className="text-[#FDB833]">{Math.min(activePage, Math.max(1, metrics.estPages))}</span> / {Math.max(1, metrics.estPages)}
+                  Page <span className="text-[#FDB833]">{safePage}</span> / {totalA4Pages}
                 </span>
                 <button
                   type="button"
                   aria-label="Next A4 Page"
-                  disabled={activePage >= Math.max(1, metrics.estPages)}
-                  onClick={() => {
-                    const next = Math.min(Math.max(1, metrics.estPages), activePage + 1);
-                    setActivePage(next);
-                    const sheet = document.getElementById("draftroom-a4-sheet");
-                    if (sheet) {
-                      const top = sheet.getBoundingClientRect().top + window.scrollY + (next - 1) * 1123 - 90;
-                      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-                    }
-                  }}
+                  disabled={safePage >= totalA4Pages}
+                  onClick={() => goToA4Page(safePage + 1)}
                   className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-0.5 text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-35"
                 >
                   ▶
