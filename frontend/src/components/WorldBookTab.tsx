@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ShieldCheck, Users } from "lucide-react";
+import { Plus, ShieldCheck, Trash2, Users } from "lucide-react";
 import type { DraftBlock } from "../studio/scriptCraftEngine";
 import type { SlateAnnotation } from "../studio/slateMarksEngine";
 import {
@@ -15,6 +15,16 @@ interface WorldBookTabProps {
   onProfilesChange?: (profiles: CharacterProfile[]) => void;
 }
 
+export const CUSTOM_CHARS_KEY = (projectId: number) =>
+  `dr_screenplay_custom_chars_v1:${projectId}`;
+
+export interface CustomCharacterRecord extends CharacterProfile {
+  isCustom?: boolean;
+  ageOrLook?: string;
+  backstory?: string;
+  voiceTone?: string;
+}
+
 export const WorldBookTab: React.FC<WorldBookTabProps> = ({
   projectId,
   blocks,
@@ -23,22 +33,50 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
 }) => {
   const extracted = useMemo(() => buildWorldBookCharacters(blocks), [blocks]);
   const storageKey = projectId ? `dr_screenplay_worldbook_v1:${projectId}` : null;
+  const customKey = projectId ? CUSTOM_CHARS_KEY(projectId) : null;
 
-  const [overrides, setOverrides] = useState<Record<string, Partial<CharacterProfile>>>(() => {
+  const [overrides, setOverrides] = useState<Record<string, Partial<CustomCharacterRecord>>>(() => {
     if (!storageKey || typeof window === "undefined") return {};
     try {
       const raw = window.localStorage.getItem(storageKey);
-      return raw ? (JSON.parse(raw) as Record<string, Partial<CharacterProfile>>) : {};
+      return raw ? (JSON.parse(raw) as Record<string, Partial<CustomCharacterRecord>>) : {};
     } catch {
       return {};
     }
   });
+  const [customChars, setCustomChars] = useState<CustomCharacterRecord[]>(() => {
+    if (!customKey || typeof window === "undefined") return [];
+    try {
+      const raw = window.localStorage.getItem(customKey);
+      return raw ? (JSON.parse(raw) as CustomCharacterRecord[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [createOpen, setCreateOpen] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [draftRole, setDraftRole] = useState<CharacterProfile["role"]>("Supporting");
+  const [draftAge, setDraftAge] = useState("");
+  const [draftObjective, setDraftObjective] = useState("");
+  const [draftFlaw, setDraftFlaw] = useState("");
+  const [draftBackstory, setDraftBackstory] = useState("");
+  const [draftVoice, setDraftVoice] = useState("");
+  const [draftCasting, setDraftCasting] = useState("");
   const [view, setView] = useState<"characters" | "timeline" | "continuity">("characters");
 
-  const characters = useMemo(
-    () => extracted.map((c) => ({ ...c, ...(overrides[c.id] ?? {}) })),
-    [extracted, overrides]
-  );
+  const characters = useMemo<CustomCharacterRecord[]>(() => {
+    const merged: CustomCharacterRecord[] = extracted.map((c) => ({
+      ...c,
+      ...(overrides[c.id] ?? {}),
+    }));
+    const existingNames = new Set(merged.map((c) => c.name.toUpperCase()));
+    for (const cc of customChars) {
+      if (!existingNames.has(cc.name.toUpperCase())) {
+        merged.unshift({ ...cc, ...(overrides[cc.id] ?? {}), isCustom: true });
+      }
+    }
+    return merged;
+  }, [extracted, customChars, overrides]);
 
   useEffect(() => {
     if (storageKey && typeof window !== "undefined") {
@@ -47,12 +85,56 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
     onProfilesChange?.(characters);
   }, [characters, overrides, storageKey, onProfilesChange]);
 
+  useEffect(() => {
+    if (!customKey || typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(customKey, JSON.stringify(customChars));
+      window.dispatchEvent(new CustomEvent("dr-screenplay-chars-updated"));
+    } catch {
+      // ignore
+    }
+  }, [customChars, customKey]);
+
+  const handleCreateCharacter = () => {
+    const cleanName = draftName.trim().toUpperCase();
+    if (!cleanName) return;
+    const id = `custom-${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
+    const newChar: CustomCharacterRecord = {
+      id,
+      name: cleanName,
+      role: draftRole,
+      dialogueCount: 0,
+      scenesAppeared: [],
+      sampleLine: draftVoice.trim() || "Created in WorldBook — click in DraftRoom to add dialogue.",
+      objective: draftObjective.trim(),
+      flawOrSecret: draftFlaw.trim(),
+      castingNote: draftCasting.trim(),
+      ageOrLook: draftAge.trim(),
+      backstory: draftBackstory.trim(),
+      voiceTone: draftVoice.trim(),
+      isCustom: true,
+    };
+    setCustomChars((prev) => [newChar, ...prev]);
+    setDraftName("");
+    setDraftAge("");
+    setDraftObjective("");
+    setDraftFlaw("");
+    setDraftBackstory("");
+    setDraftVoice("");
+    setDraftCasting("");
+    setCreateOpen(false);
+  };
+
+  const handleDeleteCustom = (id: string) => {
+    setCustomChars((prev) => prev.filter((c) => c.id !== id));
+  };
+
   const continuity = useMemo(
     () => buildContinuityMatrix(blocks, annotations),
     [blocks, annotations]
   );
 
-  const updateField = (id: string, field: keyof CharacterProfile, value: string) => {
+  const updateField = (id: string, field: keyof CustomCharacterRecord, value: string) => {
     setOverrides((prev) => ({
       ...prev,
       [id]: { ...(prev[id] ?? {}), [field]: value },
@@ -105,8 +187,98 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
           >
             <ShieldCheck className="h-3.5 w-3.5" /> Continuity Matrix ({continuity.rows.length})
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setView("characters");
+              setCreateOpen((v) => !v);
+            }}
+            className="ml-1 inline-flex items-center gap-1 rounded bg-[#FDB833] px-3 py-1.5 text-xs font-bold text-[#0A0A0A] transition hover:brightness-105"
+          >
+            <Plus className="h-3.5 w-3.5" /> New Character
+          </button>
         </div>
       </header>
+
+      {createOpen && (
+        <div className="space-y-3 rounded-xl border border-[#FDB833]/50 bg-[#161618] p-4 text-xs shadow-xl">
+          <div className="flex items-center justify-between border-b border-[#2C2C2E] pb-2">
+            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#FDB833]">
+              Build New Character Profile (Syncs Live to DraftRoom)
+            </span>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className="text-[11px] text-[#A1A1AA] hover:text-[#F5F5F7]"
+            >
+              Cancel
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <input
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              placeholder="Character Name (e.g. VIKRAM)"
+              className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 font-mono uppercase text-[#F5F5F7] placeholder:normal-case focus:border-[#FDB833] focus:outline-none"
+            />
+            <select
+              value={draftRole}
+              onChange={(e) => setDraftRole(e.target.value as CharacterProfile["role"])}
+              className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none"
+            >
+              {(["Protagonist", "Antagonist", "Supporting", "Ensemble"] as const).map((r) => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+            <input
+              value={draftAge}
+              onChange={(e) => setDraftAge(e.target.value)}
+              placeholder="Age & Physical Look"
+              className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none"
+            />
+            <input
+              value={draftObjective}
+              onChange={(e) => setDraftObjective(e.target.value)}
+              placeholder="Core Objective (What do they want?)"
+              className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none"
+            />
+            <input
+              value={draftFlaw}
+              onChange={(e) => setDraftFlaw(e.target.value)}
+              placeholder="Flaw / Hidden Secret"
+              className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none"
+            />
+            <input
+              value={draftVoice}
+              onChange={(e) => setDraftVoice(e.target.value)}
+              placeholder="Voice / Dialogue Tone (e.g. Dry Tanglish)"
+              className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none"
+            />
+            <input
+              value={draftBackstory}
+              onChange={(e) => setDraftBackstory(e.target.value)}
+              placeholder="Backstory & Character Arc Summary..."
+              className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none sm:col-span-2"
+            />
+            <input
+              value={draftCasting}
+              onChange={(e) => setDraftCasting(e.target.value)}
+              placeholder="Casting / Actor Reference"
+              className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={!draftName.trim()}
+              onClick={handleCreateCharacter}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FDB833] px-4 py-1.5 text-xs font-bold text-[#0A0A0A] transition hover:brightness-105 disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" /> Save to Bible &amp; Sync DraftRoom
+            </button>
+          </div>
+        </div>
+      )}
 
       {view === "timeline" ? (
         <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
@@ -166,11 +338,21 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
               >
                 <div className="flex items-start justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
                   <div>
-                    <h3 className="font-mono text-base font-bold text-[#FDB833]">{c.name}</h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-mono text-base font-bold text-[#FDB833]">{c.name}</h3>
+                      {c.isCustom && (
+                        <span className="rounded-full border border-[#FDB833]/40 bg-[#FDB833]/10 px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#FDB833]">
+                          Custom
+                        </span>
+                      )}
+                    </div>
                     <div className="mt-0.5 font-mono text-[11px] text-[#8E98A8]">
-                      {c.dialogueCount} lines · Scenes: {c.scenesAppeared.map((s) => `SC ${s}`).join(", ")}
+                      {c.isCustom
+                        ? `${c.ageOrLook ? `${c.ageOrLook} · ` : ""}Ready in DraftRoom`
+                        : `${c.dialogueCount} lines · Scenes: ${c.scenesAppeared.map((s) => `SC ${s}`).join(", ")}`}
                     </div>
                   </div>
+                  <div className="flex items-center gap-1.5">
                   <select
                     value={c.role}
                     onChange={(e) => updateField(c.id, "role", e.target.value)}
@@ -182,6 +364,17 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
                       </option>
                     ))}
                   </select>
+                  {c.isCustom && (
+                    <button
+                      type="button"
+                      aria-label="Delete custom character"
+                      onClick={() => handleDeleteCustom(c.id)}
+                      className="rounded border border-[#2C2C2E] p-1 text-[#71717A] transition hover:border-[#FF453A] hover:text-[#FF453A]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  </div>
                 </div>
 
                 <p className="rounded bg-[var(--bg-canvas)] px-3 py-2 font-mono text-[11px] italic text-[#CBD5E1]">

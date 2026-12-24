@@ -109,6 +109,26 @@ export function WriterAndBeatStudio({
   const [subTab, setSubTab] = useState<"writer" | "beats" | "craft" | "bible" | "breakdown" | "schedule" | "budget" | "director" | "quick">("writer");
   const [activePage, setActivePage] = useState(1);
   const [pageDir, setPageDir] = useState<"next" | "prev">("next");
+  const [customWbChars, setCustomWbChars] = useState<Array<{ id: string; name: string }>>(() => {
+    try {
+      const raw = window.localStorage.getItem(`dr_screenplay_custom_chars_v1:${projectId}`);
+      return raw ? (JSON.parse(raw) as Array<{ id: string; name: string }>) : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    const syncChars = () => {
+      try {
+        const raw = window.localStorage.getItem(`dr_screenplay_custom_chars_v1:${projectId}`);
+        setCustomWbChars(raw ? (JSON.parse(raw) as Array<{ id: string; name: string }>) : []);
+      } catch {
+        setCustomWbChars([]);
+      }
+    };
+    window.addEventListener("dr-screenplay-chars-updated", syncChars);
+    return () => window.removeEventListener("dr-screenplay-chars-updated", syncChars);
+  }, [projectId]);
   const exportWrapRef = useRef<HTMLDivElement | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
@@ -1284,7 +1304,7 @@ export function WriterAndBeatStudio({
                 {/* Auto-Populated Characters (filtered & OCR-deduplicated) */}
                 {(() => {
                   const seenChars = new Set<string>();
-                  const cleanChars = characters
+                  const cleanChars = [...customWbChars, ...characters]
                     .map((c) => {
                       let name = (c.name || "").trim().toUpperCase();
                       if (/^(?:[A-Z0-9]\s+){2,}[A-Z0-9]$/.test(name)) {
