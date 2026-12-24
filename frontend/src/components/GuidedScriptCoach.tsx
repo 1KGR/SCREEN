@@ -238,7 +238,33 @@ export function GuidedScriptCoach({
 
       {/* Step 5: AI Co-Write Next */}
       {step === 5 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              {
+                label: "Noir Thriller Opening",
+                prompt: "Rainy midnight street opening where a quiet detective discovers a ringing burner phone inside a locked car.",
+              },
+              {
+                label: "Rom-Com First Meet",
+                prompt: "Two strangers accidentally swap phones at a crowded morning coffee shop and start arguing over a text notification.",
+              },
+              {
+                label: "Tanglish Drama Scene",
+                prompt: "Two old friends meet after 5 years outside a night tea stall in Chennai. Nostalgic yet tense Tanglish dialogue.",
+              },
+            ].map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                onClick={() => setAiIdea(chip.prompt)}
+                className="rounded-full border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 text-[10.5px] font-medium text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+              >
+                + {chip.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
           <input
             value={aiIdea}
             onChange={(e) => setAiIdea(e.target.value)}
@@ -271,6 +297,7 @@ export function GuidedScriptCoach({
             <Sparkles className="h-3.5 w-3.5" />
             {busy ? "Writing Scene..." : "Write & Format with AI"}
           </button>
+          </div>
         </div>
       )}
     </div>

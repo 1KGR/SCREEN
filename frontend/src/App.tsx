@@ -131,6 +131,7 @@ export function App() {
   const [vaultBindOpen, setVaultBindOpen] = useState(false);
   const [topPrefsOpen, setTopPrefsOpen] = useState(false);
   const [studioSessionSecs, setStudioSessionSecs] = useState(0);
+  const [studioTimerPaused, setStudioTimerPaused] = useState(false);
   const [folioPatch, setFolioPatch] = useState<{
     title?: string;
     writer?: string;
@@ -185,11 +186,43 @@ export function App() {
   useEffect(() => {
     if (!activeProjectId) {
       setStudioSessionSecs(0);
+      setStudioTimerPaused(false);
       return;
     }
-    const id = window.setInterval(() => setStudioSessionSecs((s) => s + 1), 1000);
-    return () => window.clearInterval(id);
+    const key = `dr_screenplay_project_time_v1:${activeProjectId}`;
+    let saved = 0;
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw) saved = Math.max(0, Number(raw) || 0);
+    } catch {
+      // ignore
+    }
+    setStudioSessionSecs(saved);
+    setStudioTimerPaused(false);
   }, [activeProjectId]);
+
+  useEffect(() => {
+    if (!activeProjectId || studioTimerPaused) return;
+    const key = `dr_screenplay_project_time_v1:${activeProjectId}`;
+    const id = window.setInterval(() => {
+      setStudioSessionSecs((prev) => {
+        const next = prev + 1;
+        try {
+          window.localStorage.setItem(key, String(next));
+          if (next % 5 === 0) {
+            const raw = window.localStorage.getItem("dr_screenplay_studio_prefs_v1");
+            const prefs = raw ? JSON.parse(raw) : {};
+            prefs.sessionSeconds = next;
+            window.localStorage.setItem("dr_screenplay_studio_prefs_v1", JSON.stringify(prefs));
+          }
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [activeProjectId, studioTimerPaused]);
   const [activeTab, setActiveTab] = useState<TabId>("scriptation");
 
   const [versions, setVersions] = useState<ScreenplayVersion[]>([]);
@@ -470,17 +503,36 @@ export function App() {
                   {t("app.title")}
                 </span>
               </button>
-              <span
-                title={`Active script: ${activeProject?.title ?? "Untitled"}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#F5F5F7]"
+              <button
+                type="button"
+                onClick={() => setStudioTimerPaused((p) => !p)}
+                title={
+                  studioTimerPaused
+                    ? `Timer paused for ${activeProject?.title ?? "Untitled"} — click to resume`
+                    : `Tracking ${activeProject?.title ?? "Untitled"} — click to pause`
+                }
+                aria-label={studioTimerPaused ? "Resume ON AIR project timer" : "Pause ON AIR project timer"}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] tracking-wider transition ${
+                  studioTimerPaused
+                    ? "border-[#2C2C2E] bg-[#0A0A0A] text-[#71717A] hover:border-[#FDB833]/60"
+                    : "border-[#2C2C2E] bg-[#161618] text-[#F5F5F7] hover:border-[#FDB833]/60"
+                }`}
               >
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FF453A] shadow-[0_0_6px_#FF453A]" />
-                <span className="text-[#FF453A]">ON AIR</span>
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    studioTimerPaused
+                      ? "bg-[#52525B]"
+                      : "animate-pulse bg-[#FF453A] shadow-[0_0_6px_#FF453A]"
+                  }`}
+                />
+                <span className={studioTimerPaused ? "text-[#71717A]" : "text-[#FF453A]"}>
+                  {studioTimerPaused ? "PAUSED" : "ON AIR"}
+                </span>
                 <span className="tabular-nums text-[#A1A1AA]">
                   {String(Math.floor(studioSessionSecs / 60)).padStart(2, "0")}:
                   {String(studioSessionSecs % 60).padStart(2, "0")}
                 </span>
-              </span>
+              </button>
             </div>
 
             {/* Center: Exact Center Parallel Above Row 2 Annotate Bar */}

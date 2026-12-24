@@ -175,7 +175,9 @@ export function WriterAndBeatStudio({
   const [rightAiTab, setRightAiTab] = useState<"director" | "tools">("director");
   const [splitScreenAi, setSplitScreenAi] = useState(false);
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<string | null>(null);
-  const [guidedCoachOpen, setGuidedCoachOpen] = useState(() => version.raw_text.trim().split(/\s+/).length < 80);
+  const [guidedCoachOpen, setGuidedCoachOpen] = useState(
+    () => version.raw_text.trim().length === 0 || version.raw_text.trim().split(/\s+/).length < 25
+  );
   const [atmosphereMode, setAtmosphereMode] = useState<SceneMood>("auto");
   const [editorMode, setEditorMode] = useState<"blocks" | "beginner" | "raw">(() => {
     if (typeof window !== "undefined" && window.localStorage.getItem("dr_screenplay_editor_mode") === "beginner") {

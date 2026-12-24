@@ -177,17 +177,14 @@ export function ProjectHub({
         });
         createdId = res.id;
       } else {
-        const guidedStarter =
-          freshGuideMode === "guided"
-            ? `INT. OPENING LOCATION - DAY\n\nDescribe only what the camera sees and hears in present tense.${logline.trim() ? ` (Premise: ${logline.trim()})` : ""}\n\nPROTAGONIST\n(quietly)\nYour first line of dialogue goes here — use the + pills below or Tab to switch elements.`
-            : "";
+        // Start Fresh opens truly blank unless the writer explicitly picks a starter template
         const created = await api.createProject({
           title,
           director,
           logline,
           language: projectLang,
           cinema_style: projectStyle,
-          initial_screenplay: initialScript.trim() || guidedStarter,
+          initial_screenplay: initialScript.trim(),
         });
         createdId = created.id;
       }

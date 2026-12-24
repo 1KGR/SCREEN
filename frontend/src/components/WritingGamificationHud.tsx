@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Award, Flame, Pause, Play, RotateCcw, Sparkles, Timer, Zap } from "lucide-react";
+import { Award, Flame, Sparkles, Timer, Zap } from "lucide-react";
 import { usePetReaction } from "./DrScreenplayPetDock";
 import { playReelChime } from "../lib/cinemaSfx";
 import {
   computeRetentionSummary,
   loadStudioPrefs,
   pickDirectorsSpark,
-  saveStudioPrefs,
   subscribeStudioPrefs,
 } from "../studio/retentionStore";
 
@@ -24,10 +23,7 @@ export function WritingGamificationHud({
   streakDays = 0,
 }: Props) {
   const { triggerReaction } = usePetReaction();
-  // Never auto-start stopwatch on page load — user explicitly starts/resumes a real writing session
-  const [running, setRunning] = useState(false);
   const [prefs, setPrefs] = useState(() => loadStudioPrefs());
-  const [seconds, setSeconds] = useState<number>(0);
   const [sparkText, setSparkText] = useState<string | null>(null);
   const [sparkSeed, setSparkSeed] = useState(0);
   const [milestoneBanner, setMilestoneBanner] = useState<string | null>(null);
@@ -59,35 +55,18 @@ export function WritingGamificationHud({
     return () => window.clearTimeout(t);
   }, [wordCount, sceneCount]);
 
+  // Single source of truth: mirrored from the top ● ON AIR project clock
+  const seconds = prefs.sessionSeconds || 0;
   useEffect(() => {
-    if (!running) return;
-    const id = window.setInterval(() => {
-      setSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [running]);
-
-  useEffect(() => {
-    if (!running || seconds <= 0) return;
-    try {
-      window.localStorage.setItem("dr_writing_session_sec_v1", String(seconds));
-      if (seconds % 10 === 0) {
-        saveStudioPrefs({ sessionSeconds: seconds });
-      }
-    } catch {
-      // ignore
-    }
-    if (seconds === 1800 && !fired30Ref.current) {
+    if (seconds >= 1800 && !fired30Ref.current) {
       fired30Ref.current = true;
       playReelChime();
       triggerReaction("celebrate", "30-Minute Fire Mode unlocked! +150 XP!", 3500);
     }
-  }, [running, seconds, triggerReaction]);
+  }, [seconds, triggerReaction]);
 
   const isFireMode = seconds >= 1800;
   const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  const formattedTime = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 
   const summary = computeRetentionSummary({
     projectCount,
@@ -109,48 +88,23 @@ export function WritingGamificationHud({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/80 px-3 py-1.5 text-[11px]">
-        {/* Live Writing Stopwatch + 30-Min Fire Animation */}
+        {/* Synced with top ● ON AIR project clock */}
         <div className="flex items-center gap-2">
           <div
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold ${
               isFireMode
-                ? "animate-pulse border-[var(--accent-coral)] bg-[var(--accent-coral)]/20 text-[var(--accent-coral)] shadow-[0_0_16px_rgba(224,90,79,0.45)]"
-                : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--accent-gold)]"
+                ? "border-[var(--accent-coral)] bg-[var(--accent-coral)]/15 text-[var(--accent-coral)]"
+                : "border-[#2C2C2E] bg-[#0A0A0A] text-[#A1A1AA]"
             }`}
-            title="Write 30+ mins to ignite Fire Mode (+150 XP)"
+            title="Synced to the top ● ON AIR project clock — click ON AIR to pause or resume"
           >
             {isFireMode ? (
-              <Flame className="h-3.5 w-3.5 animate-bounce text-[var(--accent-coral)]" />
+              <Flame className="h-3 w-3 animate-bounce text-[var(--accent-coral)]" />
             ) : (
-              <Timer className="h-3.5 w-3.5" />
+              <Timer className="h-3 w-3 text-[#FDB833]" />
             )}
-            <span>{formattedTime}</span>
-            {isFireMode && <span className="font-sans text-[10px] uppercase">ON FIRE!</span>}
+            <span>{isFireMode ? "ON FIRE!" : "ON AIR Synced"}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setRunning((v) => !v)}
-            aria-label={running ? "Pause Writing Timer" : "Start Writing Timer"}
-            title={running ? "Pause session timer" : "Start session timer"}
-            className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-          </button>
-          {seconds > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setRunning(false);
-                setSeconds(0);
-                fired30Ref.current = false;
-              }}
-              aria-label="Reset Writing Timer"
-              title="Reset session timer"
-              className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-            >
-              <RotateCcw className="h-3 w-3" />
-            </button>
-          )}
         </div>
 
         {/* Unified Writer Rank & XP Progress + Live Scene Rhythm Ring */}
