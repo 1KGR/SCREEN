@@ -4,8 +4,8 @@
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#06080B",
-  "theme_color": "#06080B",
+  "background_color": "#0A0A0A",
+  "theme_color": "#0A0A0A",
   "description": "Screenwriting, Director's Archive Desk, 3D camera blocking, stripboard, and 6-part bound script studio.",
   "icons": [
     {
