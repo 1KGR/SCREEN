@@ -21,6 +21,8 @@ const LANGUAGES: WriterLanguage[] = ["English", "Tamil", "Tanglish"];
 interface WriterProfileModalProps {
   open: boolean;
   profile: WriterProfile;
+  cloudConnected?: boolean;
+  onSignOutCloud?: () => void;
   onSave: (patch: Partial<WriterProfile>) => void;
   onClose: () => void;
 }
@@ -28,6 +30,8 @@ interface WriterProfileModalProps {
 export const WriterProfileModal: React.FC<WriterProfileModalProps> = ({
   open,
   profile,
+  cloudConnected = false,
+  onSignOutCloud,
   onSave,
   onClose,
 }) => {
@@ -106,31 +110,48 @@ export const WriterProfileModal: React.FC<WriterProfileModalProps> = ({
 
         {/* Google Sign-In (Honest OAuth wiring) */}
         <div className="space-y-2">
-          <button
-            type="button"
-            onClick={handleGoogleClick}
-            className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-4 py-2.5 text-xs font-medium text-[#F5F5F7] transition hover:border-[#FDB833]"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-              <path
-                fill="#EA4335"
-                d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.04l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.42-.19-2.09H12z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.3-2.56c-.9.61-2.05.97-3.32.97-2.55 0-4.72-1.72-5.49-4.04H3.1v2.64C4.75 19.86 8.11 22 12 22z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M6.51 13.94A5.99 5.99 0 0 1 6.2 12c0-.67.12-1.33.31-1.94V7.42H3.1A10 10 0 0 0 2 12c0 1.61.39 3.14 1.1 4.58l3.41-2.64z"
-              />
-              <path
-                fill="#4285F4"
-                d="M12 6.02c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 3.02 14.7 2 12 2 8.11 2 4.75 4.14 3.1 7.42l3.41 2.64C7.28 7.74 9.45 6.02 12 6.02z"
-              />
-            </svg>
-            {googleReady ? "Continue with Google" : "Sign in with Google (Setup Required)"}
-          </button>
+          {cloudConnected ? (
+            <div className="flex items-center justify-between rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-xs">
+              <span className="font-mono text-[10.5px] text-[#34D399]">
+                ● Google Cloud Connected
+              </span>
+              {onSignOutCloud && (
+                <button
+                  type="button"
+                  onClick={onSignOutCloud}
+                  className="rounded border border-[#2C2C2E] px-2 py-0.5 text-[10px] text-[#A1A1AA] hover:border-[#FF453A] hover:text-[#FF453A]"
+                >
+                  Sign Out
+                </button>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleGoogleClick}
+              className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-4 py-2.5 text-xs font-medium text-[#F5F5F7] transition hover:border-[#FDB833]"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                <path
+                  fill="#EA4335"
+                  d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.04l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.42-.19-2.09H12z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.3-2.56c-.9.61-2.05.97-3.32.97-2.55 0-4.72-1.72-5.49-4.04H3.1v2.64C4.75 19.86 8.11 22 12 22z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M6.51 13.94A5.99 5.99 0 0 1 6.2 12c0-.67.12-1.33.31-1.94V7.42H3.1A10 10 0 0 0 2 12c0 1.61.39 3.14 1.1 4.58l3.41-2.64z"
+                />
+                <path
+                  fill="#4285F4"
+                  d="M12 6.02c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 3.02 14.7 2 12 2 8.11 2 4.75 4.14 3.1 7.42l3.41 2.64C7.28 7.74 9.45 6.02 12 6.02z"
+                />
+              </svg>
+              {googleReady ? "Continue with Google" : "Sign in with Google (Setup Required)"}
+            </button>
+          )}
           {googleHint && (
             <p className="rounded-md border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[11px] leading-relaxed text-[#A1A1AA]">
               {googleHint}

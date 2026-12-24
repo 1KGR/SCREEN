@@ -526,7 +526,7 @@ export function ScriptationLab({
             </div>
 
             {/* Zone 2 (Exact Center — 8 Icons Equal & Parallel to Row 1 Tabs!) */}
-            <div className="relative flex items-center justify-self-center gap-1 rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-1">
+            <div className="relative flex max-w-full items-center justify-self-center gap-1 overflow-x-auto rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-1">
               <button
                 type="button"
                 title={t("scriptation.fileBrowser")}

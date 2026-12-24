@@ -18,6 +18,11 @@ import {
   saveWriterProfile,
   type WriterProfile,
 } from "../studio/writerProfileStore";
+import {
+  captureSupabaseOAuthSession,
+  signOutSupabaseSession,
+  upsertCloudProfile,
+} from "../lib/supabaseCloudSync";
 
 interface Props {
   projects: ProjectSummary[];
@@ -99,7 +104,13 @@ export function ProjectHub({
   const [customDailyGoal, setCustomDailyGoal] = useState(() => loadWriterProfile().dailyWordGoal || 500);
   const [writerProfile, setWriterProfile] = useState<WriterProfile>(() => loadWriterProfile());
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState<"local" | "connected" | "synced">("local");
+  const cloudTokenRef = useState<string | null>(() => captureSupabaseOAuthSession()?.accessToken ?? null)[0];
   const dailyGreeting = getDailyWriterGreeting(writerProfile.displayName);
+
+  useEffect(() => {
+    if (cloudTokenRef) setCloudStatus("connected");
+  }, [cloudTokenRef]);
   const [slateCols, setSlateCols] = useState<2 | 3>(3);
 
   useEffect(() => {
@@ -357,11 +368,34 @@ export function ProjectHub({
       <WriterProfileModal
         open={profileModalOpen}
         profile={writerProfile}
+        cloudConnected={Boolean(cloudTokenRef)}
+        onSignOutCloud={() => {
+          signOutSupabaseSession();
+          setCloudStatus("local");
+          window.location.reload();
+        }}
         onClose={() => setProfileModalOpen(false)}
-        onSave={(patch) => {
+        onSave={async (patch) => {
           const updated = saveWriterProfile(patch);
           setWriterProfile(updated);
           setCustomDailyGoal(updated.dailyWordGoal);
+          if (cloudTokenRef) {
+            try {
+              const payload = JSON.parse(atob(cloudTokenRef.split(".")[1] || "{}")) as { sub?: string };
+              if (payload.sub) {
+                const ok = await upsertCloudProfile(cloudTokenRef, {
+                  id: payload.sub,
+                  display_name: updated.displayName,
+                  role: updated.role,
+                  preferred_language: updated.preferredLanguage,
+                  daily_word_goal: updated.dailyWordGoal,
+                });
+                if (ok) setCloudStatus("synced");
+              }
+            } catch {
+              // Keep local save intact if token expired or offline
+            }
+          }
         }}
       />
 
@@ -421,6 +455,11 @@ export function ProjectHub({
             <span className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-0.5 font-mono text-[10px] uppercase text-[#FDB833]">
               {writerProfile.role}
             </span>
+            {cloudStatus !== "local" && (
+              <span className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-0.5 font-mono text-[10px] text-[#34D399]">
+                {cloudStatus === "synced" ? "Cloud Synced ✓" : "Google Connected"}
+              </span>
+            )}
           </div>
           <p className="font-script text-xs text-[#D4D4D8]">“{dailyGreeting.quote}”</p>
           <p className="font-mono text-[9.5px] uppercase tracking-wider text-[#A1A1AA]">

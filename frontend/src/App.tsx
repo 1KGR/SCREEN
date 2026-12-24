@@ -449,7 +449,7 @@ export function App() {
       {/* Sleek SINGLE-ROW Top Studio Bar (zero wrapping, zero duplicates, hover-expand labels) */}
       {activeProjectId && versionDetail && (
         <header className="sticky top-0 z-40 border-b border-[#2C2C2E] bg-[#0F0F10]/95 backdrop-blur">
-          <div className="mx-auto grid h-12 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4">
+          <div className="mx-auto grid min-h-12 max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-2 px-3 sm:px-4 lg:grid-cols-[1fr_auto_1fr]">
             {/* Left: Logo (click = Home) + Single ON AIR Timer */}
             <div className="flex shrink-0 items-center justify-self-start gap-2.5">
               <button
