@@ -1464,9 +1464,9 @@ export function WriterAndBeatStudio({
                 : "Add Title Page"}
             </button>
 
-            {/* Tactile 3D Stacked Paper Screenplay Sheet + Climatic Atmosphere + Viewfinder Brackets */}
+            {/* Tactile 3D Stacked Paper Screenplay Sheet (True A4: 210×297mm ≈ 794×1123px) */}
             <SceneAtmosphereStage mode={atmosphereMode} sceneText={scriptText}>
-            <div className="relative pt-1 pr-3 pb-3">
+            <div className="relative mx-auto w-full max-w-[794px] pt-1 pr-3 pb-3">
               {/* 2 Subtle Offset Stacked Revision Sheets */}
               <div
                 aria-hidden="true"
@@ -1477,8 +1477,15 @@ export function WriterAndBeatStudio({
                 className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-script-stack)] opacity-90 shadow-md"
               />
 
-              {/* Active Screenplay Sheet */}
-              <div className="relative overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-script-sheet)] shadow-2xl">
+              {/* Active Screenplay Sheet — True A4 Dimensions with Page Guide Lines */}
+              <div
+                id="draftroom-a4-sheet"
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(to bottom, transparent 0, transparent 1121px, rgba(253,184,51,0.28) 1121px, rgba(253,184,51,0.28) 1122px, transparent 1122px)",
+                }}
+                className="relative min-h-[1123px] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-script-sheet)] shadow-2xl"
+              >
                 {/* 4 Champagne Gold Viewfinder Corner Brackets */}
                 <span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-4 w-4 border-l-2 border-t-2 border-[var(--accent-gold)]" />
                 <span aria-hidden="true" className="pointer-events-none absolute right-3 top-3 h-4 w-4 border-r-2 border-t-2 border-[var(--accent-gold)]" />
@@ -1500,8 +1507,8 @@ export function WriterAndBeatStudio({
                   />
                 </svg>
 
-                {/* Visual Blocks / Raw Fountain Switcher (Clean top row — zero overlap) */}
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5 font-sans text-[10px]">
+                {/* Visual Blocks / Raw Fountain Switcher (Clean inset below brackets) */}
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-8 pt-6 pb-2.5 font-sans text-[10px]">
                   <span className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-[#A1A1AA]">
                     Editor Mode
                   </span>
@@ -1763,7 +1770,11 @@ export function WriterAndBeatStudio({
                   onClick={() => {
                     const next = Math.max(1, activePage - 1);
                     setActivePage(next);
-                    editorRef.current?.scrollTo({ top: (next - 1) * 860, behavior: "smooth" });
+                    const sheet = document.getElementById("draftroom-a4-sheet");
+                    if (sheet) {
+                      const top = sheet.getBoundingClientRect().top + window.scrollY + (next - 1) * 1123 - 90;
+                      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+                    }
                   }}
                   className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-0.5 text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-35"
                 >
@@ -1779,7 +1790,11 @@ export function WriterAndBeatStudio({
                   onClick={() => {
                     const next = Math.min(Math.max(1, metrics.estPages), activePage + 1);
                     setActivePage(next);
-                    editorRef.current?.scrollTo({ top: (next - 1) * 860, behavior: "smooth" });
+                    const sheet = document.getElementById("draftroom-a4-sheet");
+                    if (sheet) {
+                      const top = sheet.getBoundingClientRect().top + window.scrollY + (next - 1) * 1123 - 90;
+                      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+                    }
                   }}
                   className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-0.5 text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-35"
                 >
