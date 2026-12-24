@@ -14,10 +14,11 @@ interface Props {
 
 const STEPS = [
   { id: 1, title: "1. Title Page", hint: "Page 1 is always your Movie Title & Director credit." },
-  { id: 2, title: "2. Scene 1 Heading", hint: "Every scene starts with INT./EXT. LOCATION - DAY/NIGHT." },
-  { id: 3, title: "3. Visual Action", hint: "Write only what the camera sees & mic hears in present tense." },
-  { id: 4, title: "4. Character & Dialogue", hint: "ALL-CAPS CHARACTER on its own line, then spoken dialogue." },
-  { id: 5, title: "5. AI Co-Write Next", hint: "Describe your next idea in plain EN/Tamil/Tanglish — AI formats it!" },
+  { id: 2, title: "2. Scene", hint: "Start every scene with INT./EXT. LOCATION - DAY/NIGHT." },
+  { id: 3, title: "3. Action", hint: "Write only what the camera sees & mic hears in present tense." },
+  { id: 4, title: "4. Dialogue", hint: "ALL-CAPS CHARACTER on its own line, then spoken dialogue." },
+  { id: 5, title: "5. Transition", hint: "Optional — right-aligned cue only when a cut changes mood or time." },
+  { id: 6, title: "6. AI Co-Write", hint: "Describe your next idea in plain EN/Tamil/Tanglish — AI formats it!" },
 ];
 
 export function GuidedScriptCoach({
@@ -236,8 +237,51 @@ export function GuidedScriptCoach({
         </div>
       )}
 
-      {/* Step 5: AI Co-Write Next */}
+      {/* Step 5: Transition Guide (Optional) */}
       {step === 5 && (
+        <div className="space-y-2.5">
+          <p className="text-[11px] leading-relaxed text-[#D4D4D8]">
+            You do <span className="font-semibold text-[#FDB833]">not</span> need a transition after every scene — only place one at the <span className="font-semibold text-[#F5F5F7]">end of a scene</span> when the cut carries story meaning (shock, time jump, or visual match).
+          </p>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {[
+              { cue: "CUT TO:", note: "Crisp jump to the next location or beat." },
+              { cue: "SMASH CUT TO:", note: "Sudden loud/shock contrast (silence → chaos)." },
+              { cue: "MATCH CUT TO:", note: "Link two similar shapes, sounds, or actions." },
+              { cue: "DISSOLVE TO:", note: "Soft transition showing passage of time." },
+            ].map((t) => (
+              <button
+                key={t.cue}
+                type="button"
+                onClick={() => {
+                  onInsertSnippet(`\n${t.cue}\n\n`);
+                  triggerReaction("focus", `Added ${t.cue} — ready for the next scene!`, 2000);
+                  setStep(6);
+                }}
+                className="flex items-start justify-between gap-2 rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] p-2.5 text-left transition hover:border-[#FDB833]"
+              >
+                <div>
+                  <span className="block font-mono text-[11px] font-bold text-[#FDB833]">{t.cue}</span>
+                  <span className="text-[10.5px] text-[#A1A1AA]">{t.note}</span>
+                </div>
+                <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#71717A]" />
+              </button>
+            ))}
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setStep(6)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#2C2C2E] px-3 py-1.5 text-[11px] font-semibold text-[#D4D4D8] hover:border-[#FDB833] hover:text-[#FDB833]"
+            >
+              Skip Transition &amp; Co-Write with AI <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Step 6: AI Co-Write Next */}
+      {step === 6 && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-1.5">
             {[

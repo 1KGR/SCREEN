@@ -1101,62 +1101,25 @@ export function ProjectHub({
                   </div>
                   <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
                     {freshGuideMode === "guided"
-                      ? "Opens DraftRoom with a ready Scene 1 starter, CraftGuide Tips, clickable format pills (+ Scene Heading, + Action, + Character, + Dialogue), and Kino AI to help turn a 1-line idea into beats and full scenes."
-                      : "Opens a clean blank screenplay canvas with Tab/Enter WGA formatting and Kino AI ready whenever you ask."}
+                      ? "Opens a truly blank DraftRoom page with a step-by-step coach guiding you from Title → Scene Heading → Action → Dialogue → Transition → AI Co-Write."
+                      : "Opens a clean blank screenplay canvas with Tab/Enter WGA formatting and AI ready whenever you ask."}
                   </p>
-                  <div className="grid grid-cols-3 gap-2 pt-0.5 text-[10px]">
-                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2">
-                      <span className="block font-bold text-[var(--accent-gold)]">1. SLUGLINE</span>
-                      <span className="text-[var(--text-muted)]">INT. ROOM - NIGHT</span>
+                  <div className="grid grid-cols-4 gap-1.5 pt-0.5 text-[10px]">
+                    <div className="rounded-lg border border-[#2C2C2E] bg-[#161618] p-2">
+                      <span className="block font-bold text-[#FDB833]">1. SCENE</span>
+                      <span className="text-[#A1A1AA]">INT./EXT.</span>
                     </div>
-                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2">
-                      <span className="block font-bold text-[var(--accent-teal)]">2. ACTION</span>
-                      <span className="text-[var(--text-muted)]">What camera sees now</span>
+                    <div className="rounded-lg border border-[#2C2C2E] bg-[#161618] p-2">
+                      <span className="block font-bold text-[#F5F5F7]">2. ACTION</span>
+                      <span className="text-[#A1A1AA]">Camera sees</span>
                     </div>
-                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2">
-                      <span className="block font-bold text-[var(--text-primary)]">3. DIALOGUE</span>
-                      <span className="text-[var(--text-muted)]">NAME + spoken lines</span>
+                    <div className="rounded-lg border border-[#2C2C2E] bg-[#161618] p-2">
+                      <span className="block font-bold text-[#F5F5F7]">3. DIALOGUE</span>
+                      <span className="text-[#A1A1AA]">NAME + line</span>
                     </div>
-                  </div>
-                  <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-2">
-                    <span className="block font-mono text-[9.5px] uppercase tracking-wider text-[#A1A1AA]">
-                      1-Click Writer Starter Templates
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        {
-                          label: "Short Film (Sample)",
-                          style: "Indie Short",
-                          script:
-                            "INT. TEA STALL - MORNING\n\nSteam rises from two brass tumblers. ARJUN (26) taps a folded envelope against the table.\n\nARJUN\nNee solra maari idhu simple illa.\n\nEXT. BUS STAND - DAY\n\nA bus horn cuts through the silence. Arjun watches the envelope slip into his pocket.\n\nCUT TO:\n\nINT. ROOM - NIGHT\n\nHe opens the envelope under a single hanging bulb. Empty — save for a bus ticket dated tomorrow.",
-                        },
-                        {
-                          label: "Feature Outline (Sample)",
-                          style: "Feature Film",
-                          script:
-                            "INT. COURTROOM - DAY\n\nA gavel cracks. The prosecutor slides a blurred photograph across the bench.\n\nEXT. HARBOR - NIGHT\n\nRain hammers the shipping crates. Two shadows exchange a steel case.\n\nINT. MANDAPAM HALL - NIGHT\n\nThe generator dies. When the floodlights snap back on, the key witness is gone.\n\nINTERVAL\n\nEXT. HIGHWAY - DAWN\n\nSirens close in from both ends. One road left — straight through the fog.",
-                        },
-                        {
-                          label: "Vertical Reel (Sample)",
-                          style: "Reel / Vertical",
-                          script:
-                            "INT. ELEVATOR - NIGHT\n\nThe mirror flickers. Floor 7... Floor 6... then jumps back to 7.\n\nMAYA\nWho pressed that?\n\nShe stares at the reflection. The reflection blinks a second late.\n\nCUT TO BLACK.",
-                        },
-                      ].map((tpl) => (
-                        <button
-                          key={tpl.label}
-                          type="button"
-                          onClick={() => {
-                            setProjectStyle(tpl.style);
-                            setInitialScript(tpl.script);
-                            setFreshGuideMode("guided");
-                            setFieldCoach(`Loaded ${tpl.label} template — add your title and click Create!`);
-                          }}
-                          className="rounded-md border border-[#2C2C2E] bg-[#161618] px-2.5 py-1 text-[10px] font-medium text-[#F5F5F7] transition hover:border-[#FDB833] hover:text-[#FDB833]"
-                        >
-                          {tpl.label}
-                        </button>
-                      ))}
+                    <div className="rounded-lg border border-[#2C2C2E] bg-[#161618] p-2">
+                      <span className="block font-bold text-[#D4D4D8]">4. TRANSITION</span>
+                      <span className="text-[#A1A1AA]">CUT TO:</span>
                     </div>
                   </div>
                 </div>

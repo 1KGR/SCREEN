@@ -31,7 +31,6 @@ import { api } from "../lib/api";
 import { StoryCanvasBeats } from "./StoryCanvasBeats";
 import { CodeFirstDoctorPanel } from "./CodeFirstDoctorPanel";
 import { runCodeFirstScriptDoctor } from "../studio/codeFirstScriptDoctor";
-import { auditScriptCompleteness } from "../ai/hybridStudioRouter";
 import { SCRIPT_LANG_OPTIONS, transliterateLastWord, type ScriptLangMode } from "../lib/phonetic";
 import type { BeatCard, BreakdownElement, CharacterItem, SceneItem, ScreenplayVersion } from "../lib/types";
 import { AiCopilotPanel } from "./AiCopilotPanel";
@@ -440,20 +439,6 @@ export function WriterAndBeatStudio({
     return { lines: lines.length, words, estPages, runtimeMin: Math.max(1, Math.round(estPages)), actionPct, dialoguePct };
   }, [scriptText]);
 
-  const completenessAudit = useMemo(
-    () =>
-      auditScriptCompleteness(
-        scenes.map((sc) => ({
-          id: String(sc.id),
-          sceneNumber: sc.scene_number,
-          slugline: sc.heading,
-          summary: sc.body_text,
-          scriptText: sc.body_text,
-        }))
-      ),
-    [scenes]
-  );
-
   function wrapSelection(prefix: string, suffix: string, fallback: string) {
     const el = editorRef.current;
     if (!el) {
@@ -690,68 +675,53 @@ export function WriterAndBeatStudio({
     <div className="space-y-4">
       {/* Studio Sub-Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1">
           {(
             [
-              ["writer", t("writer.tabWriter"), PenLine],
-              ["beats", t("writer.tabBeats"), LayoutGrid],
-              ["craft", "Craft & Structure Lab", Sparkles],
-              ["bible", "Story Bible", BookOpen],
-              ["breakdown", t("writer.tabBreakdown"), Tag],
-              ["schedule", t("writer.tabSchedule"), CalendarDays],
-              ["budget", "Shoot Budget", Wallet],
+              ["writer", "Write", PenLine],
+              ["beats", "Beats", LayoutGrid],
+              ["craft", "Craft", Sparkles],
+              ["bible", "Bible", BookOpen],
+              ["breakdown", "Tags", Tag],
+              ["schedule", "Schedule", CalendarDays],
+              ["budget", "Budget", Wallet],
             ] as const
           )
-            .filter(([id]) => !beginnerMode || !["breakdown", "schedule", "budget"].includes(id))
-            .map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setSubTab(id);
-                if (id === "bible") {
-                  api.getStoryBible(projectId).then((b) => {
-                    setBibleLogline(b.logline ?? "");
-                    setBibleSynopsis(b.synopsis ?? "");
-                    setBibleNotes(b.writers_notes ?? "");
-                    setBibleChars(b.characters ?? []);
-                    setBibleLocs(b.locations ?? []);
-                  }).catch(() => {});
-                }
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
-                subTab === id ? "pc-btn-primary" : "border border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
+            .map(([id, label, Icon]) => {
+              const active = subTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  title={label}
+                  onClick={() => {
+                    setSubTab(id);
+                    if (id === "bible") {
+                      api.getStoryBible(projectId).then((b) => {
+                        setBibleLogline(b.logline ?? "");
+                        setBibleSynopsis(b.synopsis ?? "");
+                        setBibleNotes(b.writers_notes ?? "");
+                        setBibleChars(b.characters ?? []);
+                        setBibleLocs(b.locations ?? []);
+                      }).catch(() => {});
+                    }
+                  }}
+                  className={`group inline-flex shrink-0 items-center rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors duration-150 ${
+                    active
+                      ? "border-[#FDB833]/50 bg-[#FDB833]/12 text-[#FDB833]"
+                      : "border-transparent text-[#A1A1AA] hover:border-[#2C2C2E] hover:bg-[#161618] hover:text-[#F5F5F7]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="nav-slide-wrap" data-active={active ? "true" : "false"}>
+                    <span className="nav-slide-inner">{label}</span>
+                  </span>
+                </button>
+              );
+            })}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
-          <button
-            type="button"
-            onClick={() => {
-              const next = !beginnerMode;
-              setBeginnerMode(next);
-              saveStudioPrefs({ guidedMode: next });
-              if (next && ["breakdown", "schedule", "budget"].includes(subTab)) {
-                setSubTab("writer");
-              }
-              try {
-                localStorage.setItem("dr_screenplay_beginner_mode", next ? "1" : "0");
-              } catch { /* ignore */ }
-            }}
-            title="Beginner Mode hides heavy production crew tabs so new writers can focus cleanly"
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition ${
-              beginnerMode
-                ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
-                : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:border-[var(--accent-gold)]"
-            }`}
-          >
-            {beginnerMode ? "🌱 Beginner Mode: ON" : "Beginner Mode"}
-          </button>
           <button
             type="button"
             onClick={() => setDoctorOpen(true)}
@@ -759,74 +729,48 @@ export function WriterAndBeatStudio({
             className="inline-flex items-center gap-1 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#FDB833] transition hover:border-[#FDB833]"
           >
             Craft {liveDoctor.craftScore}
-            {liveDoctor.unfilmableCount > 0 ? ` · ${liveDoctor.unfilmableCount} Unfilmable` : ""}
+            {liveDoctor.unfilmableCount > 0 ? ` · ${liveDoctor.unfilmableCount}!` : ""}
           </button>
           <button
             type="button"
             onClick={() => setAcademyOpen(true)}
-            title="Open Interactive Film-School Practice Lessons"
-            className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-gold)]/40 bg-[var(--accent-gold)]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent-gold)] hover:bg-[var(--accent-gold)]/20"
+            title="Practice Lessons"
+            className="inline-flex items-center gap-1 rounded-full border border-[#2C2C2E] bg-[#161618] px-2 py-0.5 text-[10px] font-semibold text-[#FDB833] hover:border-[#FDB833]"
           >
-            <GraduationCap className="h-3 w-3" /> Practice
+            <GraduationCap className="h-3 w-3" />
           </button>
-          <span
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-              autosaveState === "saving"
-                ? "border-[var(--accent-gold)]/50 text-[var(--accent-gold)]"
-                : "border-[var(--accent-teal)]/40 text-[var(--accent-teal)]"
-            }`}
-          >
+          <span className="font-mono text-[10px] text-[#A1A1AA]">
             {autosaveState === "saving" ? "Saving…" : "Saved ✓"}
           </span>
-          <span>{metrics.estPages} pages · ~{metrics.runtimeMin} min</span>
-          <span
-            title="Table-Read Pacing Estimator (~150 words/min)"
-            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-teal)]"
-          >
-            Table-Read: {Math.floor((metrics.words * 60) / 150 / 60)}m {Math.round(((metrics.words * 60) / 150) % 60)}s
+          <span className="font-mono text-[10px] text-[#A1A1AA]">
+            {metrics.estPages}p · ~{metrics.runtimeMin}m
           </span>
           <button
             type="button"
             onClick={toggleTableReadAudio}
-            title="Play/Stop AI Voice Table-Read"
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+            title={`Table-Read (~${Math.floor((metrics.words * 60) / 150 / 60)}m ${Math.round(((metrics.words * 60) / 150) % 60)}s)`}
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
               tableReading
                 ? "border-[var(--accent-coral)] bg-[var(--accent-coral)]/15 text-[var(--accent-coral)]"
-                : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--accent-teal)] hover:border-[var(--accent-gold)]"
+                : "border-[#2C2C2E] bg-[#161618] text-[#D4D4D8] hover:border-[#FDB833]"
             }`}
           >
             {tableReading ? <Square className="h-2.5 w-2.5" /> : <Play className="h-2.5 w-2.5" />}
-            {tableReading ? "Stop Audio" : "Play Table-Read"}
+            <span>Read</span>
           </button>
-          <span>Action {metrics.actionPct}% / Dialogue {metrics.dialoguePct}%</span>
-          <span
-            title={
-              completenessAudit.isHalfDone
-                ? `Half-done draft (${completenessAudit.emptyOrStubScenes.length} stub, ${completenessAudit.missingSluglineScenes.length} missing slugline)`
-                : "All scenes formatted with headings & dialogue"
-            }
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-              completenessAudit.readinessScore >= 80
-                ? "border-emerald-500/40 text-emerald-400"
-                : "border-[var(--accent-amber-mid)]/50 text-[var(--accent-gold)]"
-            }`}
-          >
-            Readiness {completenessAudit.readinessScore}%
-          </span>
-          <label className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-0.5 font-semibold text-[var(--accent-gold)]">
-            <span>Streak: {metrics.words} /</span>
+          <label className="inline-flex items-center gap-1 rounded-full border border-[#2C2C2E] bg-[#161618] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FDB833]">
+            <span>{metrics.words}/</span>
             <select
               aria-label="Daily Word Goal"
               value={dailyGoal}
               onChange={(e) => setDailyGoal(Number(e.target.value))}
-              className="bg-transparent font-semibold text-[var(--accent-gold)] outline-none"
+              className="bg-transparent font-semibold text-[#FDB833] outline-none"
             >
               <option value={250}>250</option>
               <option value={500}>500</option>
               <option value={1000}>1000</option>
               <option value={1500}>1500</option>
             </select>
-            <span>words</span>
           </label>
           {subTab === "writer" && (
             <div className="relative">

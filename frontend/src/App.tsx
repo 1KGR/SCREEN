@@ -184,6 +184,7 @@ export function App() {
   const [activeProjectId, setActiveProjectId] = useState<number | null>(null);
 
   useEffect(() => {
+    setLiveDraftText("");
     if (!activeProjectId) {
       setStudioSessionSecs(0);
       setStudioTimerPaused(false);
@@ -987,6 +988,7 @@ export function App() {
 
             {activeTab === "writer" && (
               <WriterAndBeatStudio
+                key={`${activeProjectId}-${versionDetail.version.id}`}
                 projectId={activeProjectId}
                 projectTitle={activeProject?.title}
                 version={
