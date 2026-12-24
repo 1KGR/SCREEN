@@ -22,7 +22,9 @@ export interface ContinuityRow {
 
 // Strict filter so sluglines, camera cues, transitions, or scene headers NEVER leak into WorldBook
 const NON_CHARACTER_RX =
-  /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\b|NIGHT\b|MORNING\b|EVENING\b|MONTAGE|FLASHBACK|CUT\b|FADE\b|SMASH\b|MATCH\b|TITLE\b|LOGLINE\b|SYNOPSIS\b|AUTHOR\b|NOTE\b|WRITTEN BY|DIRECTED BY|MEAN\s*WHILE|BGM\d*|SUPER:|INTERCUT|POLICE STATION|HOTEL|WIDE\b|HIT\b|POV\b|CLOSE\s*UP\b|ANGLE\s*ON\b|ORU\s+SINGLE|SONG\s+START|MUSIC\b|SFX\b|VFX\b|INSERT\b|LATER\b|CONTINUOUS\b)/i;
+  /^(INT\.?|EXT\.?|I\/E\.?|SC(?:ENE)?\s*\d+|DAY\b|NIGHT\b|MORNING\b|EVENING\b|MONTAGE|FLASHBACK|CUT\b|FADE\b|SMASH\b|MATCH\b|TITLE\b|LOGLINE\b|SYNOPSIS\b|AUTHOR\b|NOTE\b|NOTES\b|WRITTEN BY|DIRECTED BY|MEAN\s*WHILE|BGM\d*|SUPER:|INTERCUT|POLICE STATION|HOTEL|WIDE\b|HIT\b|POV\b|CLOSE\s*UP\b|ANGLE\s*ON\b|ORU\s+SINGLE|SONG\s+START|MUSIC\b|SFX\b|VFX\b|INSERT\b|LATER\b|CONTINUOUS\b|ELLORUM\b|TEAMS?\b|APRAM\b|CALENDAR\b|GAG\b|PLANT\b|REVEAL\b)/i;
+const INLINE_NON_SPEAKER_CUE =
+  /\b(shot|pov|wide|angle|zoom|pan|tilt|cut|gag|plant|payoff|song|bgm|sfx|start|aagum|aagura\w*|pannura\w*|panna\w*|alugurathu|yosikkuraa\w*|izhukkuraa\w*|kuminja|odi|family|veedu|naal|spot|ellorum|apram|oru|keela|pinnaadi|reveal|flashback|montage|teams?)\b/i;
 const TRAILING_TOD_RX = /\b(DAY|NIGHT|MORNING|EVENING|DUSK|DAWN|CONTINUOUS|SHOT)\s*$/i;
 
 function normalizeCharName(raw: string): string | null {
@@ -42,7 +44,9 @@ function normalizeCharName(raw: string): string | null {
   }
 
   if (cleaned.length < 2 || cleaned.length > 28) return null;
+  if (cleaned.split(/\s+/).length > 2) return null;
   if (NON_CHARACTER_RX.test(cleaned)) return null;
+  if (INLINE_NON_SPEAKER_CUE.test(cleaned)) return null;
   if (TRAILING_TOD_RX.test(cleaned)) return null;
   if (/[()[\].]/.test(cleaned)) return null;
   if (/^\d+$/.test(cleaned)) return null;
