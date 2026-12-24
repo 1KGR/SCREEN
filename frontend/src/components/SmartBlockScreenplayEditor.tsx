@@ -37,6 +37,15 @@ interface Props {
   onSlashAiCommand?: (command: string, contextText: string, blockIndex: number) => Promise<string | null>;
 }
 
+const BLOCK_HELP: Record<string, string> = {
+  slugline: "Starts a new scene heading: INT./EXT. LOCATION - DAY/NIGHT.",
+  action: "Visual action — only what the camera sees & mic hears now.",
+  character: "ALL-CAPS speaker cue placed right above dialogue.",
+  parenthetical: "Short delivery tone inside brackets, e.g. (quietly).",
+  dialogue: "Spoken line delivered by the character above.",
+  transition: "Optional cut cue at scene end, e.g. CUT TO: or SMASH CUT TO:.",
+};
+
 const BLOCK_ORDER: ScreenplayBlockType[] = [
   "slugline",
   "action",
@@ -148,6 +157,13 @@ export function SmartBlockScreenplayEditor({
     blockIdx: number;
     sceneIndex: number;
   } | null>(null);
+  const [tipDismissed, setTipDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem("dr_screenplay_crew_tip_dismissed_v1") === "1";
+    } catch {
+      return false;
+    }
+  });
   const lastEmittedRef = useRef<string>(value);
   const inputRefs = useRef<Record<number, HTMLTextAreaElement | null>>({});
 
@@ -302,26 +318,33 @@ export function SmartBlockScreenplayEditor({
           {BLOCK_ORDER.map((bt) => {
             const isActive = blocks[activeIdx]?.type === bt;
             return (
-              <button
-                key={bt}
-                type="button"
-                disabled={disabled}
-                onClick={() => {
-                  const cur = blocks[activeIdx];
-                  if (!cur) return;
-                  commit(
-                    blocks.map((b, i) => (i === activeIdx ? { ...b, type: bt } : b)),
-                    activeIdx,
-                  );
-                }}
-                className={`rounded px-2 py-0.5 text-[10px] font-bold tracking-wider transition ${
-                  isActive
-                    ? "bg-[var(--accent-gold)] text-[#06080B]"
-                    : "bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {BLOCK_LABELS[bt]}
-              </button>
+              <div key={bt} className="group/tip relative">
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => {
+                    const cur = blocks[activeIdx];
+                    if (!cur) return;
+                    commit(
+                      blocks.map((b, i) => (i === activeIdx ? { ...b, type: bt } : b)),
+                      activeIdx,
+                    );
+                  }}
+                  className={`rounded-lg px-2 py-0.5 text-[10px] font-bold tracking-wider transition-all duration-150 ${
+                    isActive
+                      ? "bg-[#FDB833] text-[#0A0A0A]"
+                      : "bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:text-[#F5F5F7]"
+                  }`}
+                >
+                  {BLOCK_LABELS[bt]}
+                </button>
+                <div className="pointer-events-none absolute left-0 top-full z-40 mt-1.5 w-52 translate-y-1 rounded-xl border border-[#2C2C2E] bg-[#161618]/96 px-2.5 py-1.5 text-[10px] leading-snug text-[#D4D4D8] opacity-0 shadow-2xl backdrop-blur transition-all duration-150 group-hover/tip:translate-y-0 group-hover/tip:opacity-100">
+                  <span className="block font-mono text-[9.5px] font-bold text-[#FDB833]">
+                    {BLOCK_LABELS[bt]}
+                  </span>
+                  {BLOCK_HELP[bt] || "Screenplay block element."}
+                </div>
+              </div>
             );
           })}
         </div>
@@ -363,8 +386,8 @@ export function SmartBlockScreenplayEditor({
       </div>
 
       {/* Scriptation-Style Selection -> Color Highlight -> Auto Breakdown Bar */}
-      {onTagSelection && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-2.5 py-1.5 font-sans text-[11px]">
+      {onTagSelection && (selectedHighlight || !tipDismissed) && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2C2C2E] bg-[#0A0A0A]/80 px-2.5 py-1.5 font-sans text-[11px]">
           {selectedHighlight ? (
             <>
               <span className="text-[var(--text-primary)]">
@@ -405,9 +428,26 @@ export function SmartBlockScreenplayEditor({
               </div>
             </>
           ) : (
-            <span className="text-[10px] text-[var(--text-muted)]">
-              <strong className="text-[var(--accent-teal)]">Crew Tag Tip:</strong> Highlight any word (e.g. a prop, vehicle, or costume) to color-tag it straight into your <strong>SceneBreakdown</strong> list.
-            </span>
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="text-[10px] text-[#A1A1AA]">
+                <strong className="text-[#FDB833]">Crew Tag Tip:</strong> Highlight any word (e.g. a prop, vehicle, or costume) to color-tag it straight into your <strong>SceneBreakdown</strong> list.
+              </span>
+              <button
+                type="button"
+                aria-label="Dismiss Crew Tag Tip"
+                onClick={() => {
+                  setTipDismissed(true);
+                  try {
+                    window.localStorage.setItem("dr_screenplay_crew_tip_dismissed_v1", "1");
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold text-[#71717A] transition hover:bg-[#161618] hover:text-[#F5F5F7]"
+              >
+                ×
+              </button>
+            </div>
           )}
         </div>
       )}

@@ -1136,8 +1136,70 @@ export function WriterAndBeatStudio({
           {/* Left Rail: Scenes + Characters + AI Director / Quick Tools */}
           {!focusMode && (
             <aside className="space-y-3 lg:col-span-3">
-              <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3 text-xs">
-                <div className="grid grid-cols-2 gap-1">
+              <div className="space-y-3 rounded-2xl border border-[#2C2C2E] bg-[#161618]/90 p-3.5 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+                {/* Format + Language + Atmosphere compactly at TOP of left rail */}
+                <div className="space-y-2 border-b border-[#2C2C2E] pb-3">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      title="Bold (**text**)"
+                      disabled={onSetLock}
+                      onClick={() => wrapSelection("**", "**", "bold")}
+                      className="rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 font-bold transition-all duration-150 hover:-translate-y-[1px] hover:border-[#FDB833] active:scale-[0.96] disabled:opacity-40"
+                    >
+                      B
+                    </button>
+                    <button
+                      type="button"
+                      title="Italic (*text*)"
+                      disabled={onSetLock}
+                      onClick={() => wrapSelection("*", "*", "italic")}
+                      className="rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 italic transition-all duration-150 hover:-translate-y-[1px] hover:border-[#FDB833] active:scale-[0.96] disabled:opacity-40"
+                    >
+                      I
+                    </button>
+                    <button
+                      type="button"
+                      title="Underline (_text_)"
+                      disabled={onSetLock}
+                      onClick={() => wrapSelection("_", "_", "underline")}
+                      className="rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 underline transition-all duration-150 hover:-translate-y-[1px] hover:border-[#FDB833] active:scale-[0.96] disabled:opacity-40"
+                    >
+                      U
+                    </button>
+                    <button
+                      type="button"
+                      title="Center (>text<)"
+                      disabled={onSetLock}
+                      onClick={() => wrapSelection(">", "<", "CENTERED TITLE")}
+                      className="flex-1 rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-1 text-[10.5px] transition-all duration-150 hover:-translate-y-[1px] hover:border-[#FDB833] active:scale-[0.96] disabled:opacity-40"
+                    >
+                      Center
+                    </button>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <select
+                      aria-label="Phonetic Script Language"
+                      value={scriptLang}
+                      onChange={(e) => setScriptLang(e.target.value as ScriptLangMode)}
+                      className="w-full rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 text-[11px] text-[#F5F5F7] transition hover:border-[#FDB833]/60 focus:border-[#FDB833] focus:outline-none"
+                    >
+                      {SCRIPT_LANG_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <AtmospherePill
+                      mode={atmosphereMode}
+                      sceneText={scriptText}
+                      onChange={setAtmosphereMode}
+                    />
+                  </div>
+                </div>
+
+                {/* Soft Rounded Element Quick-Insert Pills */}
+                <div className="grid grid-cols-2 gap-1.5">
                   {[
                     { label: "+ Scene", snippet: "\nINT. LOCATION - DAY\n\n" },
                     { label: "+ Action", snippet: "\nDescribe what the camera sees now.\n" },
@@ -1157,7 +1219,7 @@ export function WriterAndBeatStudio({
                       type="button"
                       disabled={onSetLock}
                       onClick={() => insertAtCursor(el.snippet)}
-                      className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-1 text-left text-[10px] font-medium text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-40"
+                      className="rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 text-left text-[10.5px] font-medium text-[#D4D4D8] transition-all duration-150 hover:-translate-y-[1px] hover:border-[#FDB833]/70 hover:bg-[#1C1C1F] hover:text-[#FDB833] hover:shadow-[0_4px_12px_rgba(253,184,51,0.12)] active:scale-[0.97] disabled:opacity-40"
                     >
                       {el.label}
                     </button>
@@ -1217,67 +1279,6 @@ export function WriterAndBeatStudio({
           )}
 
           <div className={`space-y-3 ${focusMode ? "lg:col-span-12" : "lg:col-span-9"}`}>
-            {/* Top Compact Utility Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2 text-xs">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  title="Bold (**text**)"
-                  disabled={onSetLock}
-                  onClick={() => wrapSelection("**", "**", "bold")}
-                  className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 font-bold hover:border-[var(--accent-gold)] disabled:opacity-40"
-                >
-                  B
-                </button>
-                <button
-                  type="button"
-                  title="Italic (*text*)"
-                  disabled={onSetLock}
-                  onClick={() => wrapSelection("*", "*", "italic")}
-                  className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 italic hover:border-[var(--accent-gold)] disabled:opacity-40"
-                >
-                  I
-                </button>
-                <button
-                  type="button"
-                  title="Underline (_text_)"
-                  disabled={onSetLock}
-                  onClick={() => wrapSelection("_", "_", "underline")}
-                  className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 underline hover:border-[var(--accent-gold)] disabled:opacity-40"
-                >
-                  U
-                </button>
-                <button
-                  type="button"
-                  title="Center (>text<)"
-                  disabled={onSetLock}
-                  onClick={() => wrapSelection(">", "<", "CENTERED TITLE")}
-                  className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 text-[11px] hover:border-[var(--accent-gold)] disabled:opacity-40"
-                >
-                  Center
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="Phonetic Script Language"
-                  value={scriptLang}
-                  onChange={(e) => setScriptLang(e.target.value as ScriptLangMode)}
-                  className="rounded border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2 py-1 text-[11px]"
-                >
-                  {SCRIPT_LANG_OPTIONS.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <AtmospherePill
-                  mode={atmosphereMode}
-                  sceneText={scriptText}
-                  onChange={setAtmosphereMode}
-                />
-              </div>
-            </div>
-
             {guidedCoachOpen && (
               <GuidedScriptCoach
                 projectId={projectId}
