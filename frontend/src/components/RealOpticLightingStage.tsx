@@ -675,7 +675,7 @@ export const RealOpticLightingStage: React.FC<Props> = ({
             }}
           >
             <div ref={mountRef} className="h-full w-full" />
-            <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 font-hud text-[9px] text-[#A1A1AA]">
+            <div className="pointer-events-none absolute bottom-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-black/75 px-2.5 py-0.5 font-hud text-[9px] text-[#D4D4D8] backdrop-blur-sm">
               Drag to Rotate Hero · {Math.round((heroYaw * 180) / Math.PI)}°
             </div>
 

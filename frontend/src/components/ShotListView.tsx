@@ -62,7 +62,7 @@ export function ShotListView({ versionId, scenes, shots, onRefresh, onSetLock, i
               <select
                 value={aiSceneId || scenes[0]?.id || ""}
                 onChange={(e) => setAiSceneId(Number(e.target.value))}
-                className="max-w-[220px] truncate rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[var(--text-xs)]"
+                className="min-w-[230px] max-w-[320px] truncate rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 pr-6 text-[var(--text-xs)]"
               >
                 {scenes.map((sc) => (
                   <option key={sc.id} value={sc.id}>
