@@ -171,7 +171,7 @@ export function WritingGamificationHud({
                     cy="9"
                     r="7"
                     fill="none"
-                    stroke={rhythmStage === "Peak" ? "#E5A93B" : "#38B2AC"}
+                    stroke={rhythmStage === "Peak" ? "#FDB833" : "#A1A1AA"}
                     strokeWidth="2.2"
                     strokeDasharray={dash}
                     strokeLinecap="round"
@@ -215,7 +215,7 @@ export function WritingGamificationHud({
       </div>
 
       {milestoneBanner && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-[#38B2AC]/40 bg-[#38B2AC]/12 px-3 py-1.5 text-[11px] font-semibold text-[#38B2AC]">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-[#FDB833]/40 bg-[#FDB833]/10 px-3 py-1.5 text-[11px] font-semibold text-[#FDB833]">
           <span>
             <Sparkles className="mr-1.5 inline h-3.5 w-3.5" />
             {milestoneBanner}

@@ -99,4 +99,24 @@ Karthi
     expect(blocks.some((b) => b.type === "action" && b.text.includes("sirikkuraanga"))).toBe(true);
     expect(blocks.some((b) => b.type === "character" && b.text === "KARTHI")).toBe(true);
   });
+
+  it("keeps camera, music, and Tanglish action cues out of character list (MANDAPAM false-positive guard)", () => {
+    const sample = `SC 12. INT. KALYANA MANDAPAM - NIGHT
+Wide: Ellorum hall-la ukkaarnthu irukkaanga.
+Oru single POV shot: Nikitha vaasalai paarkkuraa.
+Song start aagum: Slow acoustic track fades in.
+Hit: Appo munnaadi nikkuradhu yaaru?
+Joshua gag: Avan glass-a thaduvuraan.
+Calendar plant: Date clearly visible on wall.
+Saravana yosikkuraan: Inga oru vishayam thappaa irukku.
+Ellorum: Bayathoda veliya oduraanga.
+SARAVANA: Wait pannunga da, naan paakkuren.`;
+
+    const blocks = parseFountainToBlocks(sample);
+    const charNames = blocks.filter((b) => b.type === "character").map((b) => b.text);
+    expect(charNames).toEqual(["SARAVANA"]);
+    expect(blocks.some((b) => b.type === "action" && b.text.startsWith("Wide:"))).toBe(true);
+    expect(blocks.some((b) => b.type === "action" && b.text.startsWith("Song start aagum:"))).toBe(true);
+    expect(blocks.some((b) => b.type === "action" && b.text.startsWith("Calendar plant:"))).toBe(true);
+  });
 });

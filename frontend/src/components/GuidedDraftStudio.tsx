@@ -173,7 +173,7 @@ export const GuidedDraftStudio: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowBasics((v) => !v)}
-            className="inline-flex items-center gap-1 rounded border border-[#1E2530] px-2.5 py-1.5 text-xs text-[#38B2AC]"
+            className="inline-flex items-center gap-1 rounded border border-[#2C2C2E] px-2.5 py-1.5 text-xs text-[#FDB833]"
           >
             <HelpCircle className="h-3.5 w-3.5" /> Basics
           </button>
@@ -212,9 +212,9 @@ export const GuidedDraftStudio: React.FC = () => {
         </div>
       )}
 
-      <div className="flex items-center justify-between rounded-lg border border-[#38B2AC]/35 bg-[#38B2AC]/10 px-4 py-2 text-xs text-[#E2E8F0]">
+      <div className="flex items-center justify-between rounded-lg border border-[#FDB833]/35 bg-[#FDB833]/10 px-4 py-2 text-xs text-[#F5F5F7]">
         <span>{liveCoachPrompt}</span>
-        <span className="hidden font-mono text-[10px] text-[#38B2AC] sm:inline">
+        <span className="hidden font-mono text-[10px] text-[#FDB833] sm:inline">
           {blocks.length} blocks · Ctrl+Z Undo Ready
         </span>
       </div>
@@ -269,7 +269,7 @@ export const GuidedDraftStudio: React.FC = () => {
                     key={loc}
                     type="button"
                     onClick={() => setQuickInput(loc)}
-                    className="rounded border border-[#1E2530] bg-[#0C0F14] px-2 py-0.5 text-[#38B2AC]"
+                    className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-0.5 text-[#FDB833]"
                   >
                     + {loc}
                   </button>
@@ -325,7 +325,7 @@ export const GuidedDraftStudio: React.FC = () => {
               <p className="mt-2 text-sm text-[#F2EFE9]">{criticReport.overallVerdict}</p>
               <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                 <div>
-                  <div className="font-semibold text-[#38B2AC]">Where It&apos;s Strong</div>
+                  <div className="font-semibold text-[#FDB833]">Where It&apos;s Strong</div>
                   <ul className="mt-1 list-disc space-y-1 pl-4 text-[#CBD5E1]">
                     {criticReport.strongSpots.map((s, i) => (
                       <li key={i}>{s}</li>
@@ -352,7 +352,7 @@ export const GuidedDraftStudio: React.FC = () => {
               </div>
               <div>
                 <div className="text-[11px] text-[#8E98A8]">Screenplay Craft</div>
-                <div className="font-mono text-2xl font-bold text-[#38B2AC]">
+                <div className="font-mono text-2xl font-bold text-[#FDB833]">
                   {criticReport.craftScore}/100
                 </div>
               </div>
@@ -374,7 +374,7 @@ export const GuidedDraftStudio: React.FC = () => {
                   <span className="font-mono text-sm font-bold text-[#E5A93B]">{st.score}/100</span>
                 </div>
                 <p className="text-[11px] text-[#8E98A8]">{st.bestFor}</p>
-                <div className="text-xs text-[#38B2AC]">Matched: {st.matchedBeats.join(" · ")}</div>
+                <div className="text-xs text-[#D4D4D8]">Matched: {st.matchedBeats.join(" · ")}</div>
                 {st.missingBeats.length > 0 && (
                   <div className="text-xs text-[#E05A4F]">
                     Missing: {st.missingBeats.join(" · ")}

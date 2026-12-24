@@ -104,7 +104,7 @@ function buildSeedCards(project: FolioProjectMeta): DeskCard[] {
       x: 280 + idx * 215,
       y: 34 + (idx % 2) * 34,
       rot: idx % 2 === 0 ? 1.2 : -1.1,
-      accent: '#38B2AC',
+      accent: '#D4D4D8',
     });
   });
 
@@ -235,7 +235,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
 
   const folders: Array<{ id: FolderId; code: string; label: string; color: string }> = [
     { id: 'credits', code: '01', label: 'Title & Credits', color: '#E5A93B' },
-    { id: 'treatment', code: '02', label: 'Logline & Treatment', color: '#38B2AC' },
+    { id: 'treatment', code: '02', label: 'Logline & Treatment', color: '#D4D4D8' },
     { id: 'pinboard', code: '03', label: "Director's Desk Pinboard", color: '#D97757' },
   ];
 
@@ -260,7 +260,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-hud text-[10px] text-[#38B2AC]">
+          <span className="inline-flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-hud text-[10px] text-[#D4D4D8]">
             <Check className="h-3 w-3" /> Auto-Synced to VaultBind
           </span>
           {onOpenDraftRoom && (
@@ -343,7 +343,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
               </aside>
 
               <section className="lg:col-span-7 space-y-4">
-                <div className="flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-wider text-[#38B2AC]">
+                <div className="flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-wider text-[#FDB833]">
                   <Film className="h-3.5 w-3.5" /> Credits &amp; Classification
                 </div>
 
@@ -419,7 +419,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
           {/* Folder 02: Logline & Treatment */}
           {activeFolder === 'treatment' && (
             <div className="space-y-4 text-xs">
-              <div className="flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-wider text-[#38B2AC]">
+              <div className="flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-wider text-[#FDB833]">
                 <BookMarked className="h-3.5 w-3.5" /> Logline, Synopsis &amp; Treatment
               </div>
 

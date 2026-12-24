@@ -58,7 +58,7 @@ const STUDIO_STEPS: TourStep[] = [
     code: "01",
     title: "Inside Your Production Studio",
     body: "Everything for your active film lives right here—from archival dossiers and guided drafting to pacing analytics and 3D camera blocking.",
-    tip: "Follow the spotlight down the left rail to learn each studio tool.",
+    tip: "Follow the spotlight across the top Studio bar to learn each tool.",
   },
   {
     code: "02",
@@ -90,10 +90,10 @@ const STUDIO_STEPS: TourStep[] = [
   },
   {
     code: "06",
-    target: "rail-unlock",
-    title: "Unlock Director Tools",
-    body: "Ready for production? Toggle Director Mode to reveal DraftLedger (SHA-256 Seal), Report File, OpticStage 3D, ShotDeck & Kit, SlateMarks, and VaultBind PDF.",
-    tip: "Switch back to Guided Mode anytime for a calmer writing workspace.",
+    target: "rail-optics3d",
+    title: "OpticStage 3D & Production Kit",
+    body: "Jump right into 3D lens & lighting pre-vis, DraftLedger (SHA-256 Seal), Report File, ShotDeck & Kit, and bound PDF export from the top bar.",
+    tip: "Hover over any icon on the top bar to smoothly reveal its full label.",
   },
 ];
 
@@ -203,7 +203,7 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose, mode = "h
             width: rect.width,
             height: rect.height,
           }}
-          className="pointer-events-none fixed z-[96] rounded-xl border-2 border-[#E5A93B] shadow-[0_0_0_9999px_rgba(0,0,0,0.52),0_0_24px_rgba(229,169,59,0.45)] transition-all duration-300 ease-out"
+          className="pointer-events-none fixed z-[96] rounded-xl border-2 border-[#FDB833] shadow-[0_0_0_9999px_rgba(0,0,0,0.52),0_0_24px_rgba(253,184,51,0.4)] transition-all duration-300 ease-out"
         />
       )}
 
@@ -211,32 +211,32 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose, mode = "h
       <div
         onClick={(e) => e.stopPropagation()}
         style={rect ? tooltipStyle : undefined}
-        className={`apple-rim z-[97] rounded-2xl border border-[#E5A93B]/60 bg-[var(--bg-surface)] p-5 text-[#F2EFE9] shadow-2xl transition-all duration-300 ease-out ${
+        className={`apple-rim z-[97] rounded-2xl border border-[#FDB833]/55 bg-[var(--bg-surface)] p-5 text-[#F5F5F7] shadow-2xl transition-all duration-300 ease-out ${
           rect
             ? "fixed"
             : "fixed left-1/2 top-1/2 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2"
         }`}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#E5A93B]">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#FDB833]">
             Guided Tour · {step.code} / 0{steps.length}
           </span>
           <button
             type="button"
             onClick={complete}
             aria-label="Skip tour"
-            className="rounded p-1 text-[#8E98A8] transition hover:text-[#F2EFE9]"
+            className="rounded p-1 text-[#8E98A8] transition hover:text-[#F5F5F7]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="py-3.5 space-y-2">
-          <h3 className="font-cinema text-base font-bold tracking-tight text-[#F2EFE9]">
+          <h3 className="font-cinema text-base font-bold tracking-tight text-[#F5F5F7]">
             {step.title}
           </h3>
-          <p className="text-xs leading-relaxed text-[#CBD5E1]">{step.body}</p>
-          <p className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] text-[#45A29E]">
+          <p className="text-xs leading-relaxed text-[#D4D4D8]">{step.body}</p>
+          <p className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 text-[11px] text-[#FDB833]">
             {step.tip}
           </p>
         </div>
@@ -245,7 +245,7 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose, mode = "h
           <button
             type="button"
             onClick={complete}
-            className="text-[#8E98A8] transition hover:text-[#F2EFE9]"
+            className="text-[#A1A1AA] transition hover:text-[#F5F5F7]"
           >
             Skip
           </button>
@@ -254,7 +254,7 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose, mode = "h
               <span
                 key={s.code}
                 className={`h-1.5 rounded-full transition-all duration-200 ${
-                  idx === stepIdx ? "w-4 bg-[#E5A93B]" : "w-1.5 bg-[#252D3A]"
+                  idx === stepIdx ? "w-4 bg-[#FDB833]" : "w-1.5 bg-[#2C2C2E]"
                 }`}
               />
             ))}
@@ -264,7 +264,7 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose, mode = "h
               <button
                 type="button"
                 onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[#CBD5E1] hover:border-[#2C3545]"
+                className="inline-flex items-center gap-1 rounded-md border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 text-[#D4D4D8] hover:border-[#FDB833]/50"
               >
                 <ArrowLeft className="h-3 w-3" /> Back
               </button>
@@ -275,7 +275,7 @@ export const StudioTour: React.FC<StudioTourProps> = ({ open, onClose, mode = "h
                 if (isLast) complete();
                 else setStepIdx((i) => i + 1);
               }}
-              className="inline-flex items-center gap-1 rounded-md bg-[#E5A93B] px-3 py-1 font-semibold text-[#06080B] transition hover:brightness-105"
+              className="inline-flex items-center gap-1 rounded-md bg-[#FDB833] px-3 py-1 font-semibold text-[#0A0A0A] transition hover:brightness-105"
             >
               {isLast ? (
                 <>

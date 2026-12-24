@@ -212,9 +212,9 @@ export const BeginnerHighlightEditor: React.FC<Props> = ({
                     : line.type === "parenthetical"
                     ? "ml-[24%] italic text-[#8E98A8]"
                     : line.type === "dialogue"
-                    ? "ml-[18%] mr-[14%] border-l-2 border-[#38B2AC]/40 pl-3 text-[#DCE2EC]"
+                    ? "ml-[18%] mr-[14%] border-l-2 border-[#FDB833]/40 pl-3 text-[#F5F5F7]"
                     : line.type === "transition"
-                    ? "text-right font-bold text-[#38B2AC]"
+                    ? "text-right font-bold text-[#FDB833]"
                     : "text-[#C6CEDB]"
                 }
               >
@@ -256,7 +256,7 @@ export const BeginnerHighlightEditor: React.FC<Props> = ({
             type="button"
             disabled={busyTag}
             onClick={() => void handleAutoScanCrew()}
-            className="shrink-0 rounded border border-[#38B2AC]/60 bg-[#38B2AC]/15 px-2 py-1 text-[10px] font-semibold text-[#38B2AC] hover:brightness-110 disabled:opacity-50"
+            className="shrink-0 rounded border border-[#FDB833]/55 bg-[#FDB833]/12 px-2 py-1 text-[10px] font-semibold text-[#FDB833] hover:brightness-110 disabled:opacity-50"
           >
             ⚡ Auto-Scan
           </button>

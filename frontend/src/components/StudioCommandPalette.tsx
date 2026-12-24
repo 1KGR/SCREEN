@@ -106,7 +106,7 @@ export const StudioCommandPalette: React.FC<StudioCommandPaletteProps> = ({ acti
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#38B2AC]">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#FDB833]">
                     {item.group}
                   </span>
                   <span>{item.label}</span>

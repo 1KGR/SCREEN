@@ -813,7 +813,7 @@ export function ProjectHub({
                             <h2 className="font-cinema text-[var(--text-base)] font-semibold leading-snug tracking-tight group-hover:text-[var(--accent-gold)]">
                               {p.title}
                             </h2>
-                            <span className="rounded border border-[#2C3545] bg-[#06080B] px-2 py-0.5 font-mono text-[10px] text-[#38B2AC]">
+                            <span className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-0.5 font-mono text-[10px] text-[#FDB833]">
                               {p.scene_count} SCENES
                             </span>
                           </div>

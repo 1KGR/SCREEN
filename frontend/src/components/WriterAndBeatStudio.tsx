@@ -1868,8 +1868,8 @@ export function WriterAndBeatStudio({
             </div>
 
             {beginnerMode && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#38B2AC]/30 bg-[#38B2AC]/8 px-3 py-2 text-[11px]">
-                <span className="font-medium text-[#38B2AC]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FDB833]/30 bg-[#FDB833]/8 px-3 py-2 text-[11px]">
+                <span className="font-medium text-[#FDB833]">
                   Zero-to-Scene Starters (1-click WGA beat):
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1881,7 +1881,7 @@ export function WriterAndBeatStudio({
                         "\nEXT. BUS STAND - NIGHT\n\nRain hammers the tin roof. ARJUN (25) checks a cracked phone screen, hiding a brass key inside his jacket.\n\nARJUN\nFive minutes late. Still no signal.\n"
                       )
                     }
-                    className="rounded-md border border-[#38B2AC]/40 bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#38B2AC] disabled:opacity-40"
+                    className="rounded-md border border-[#FDB833]/35 bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#FDB833] disabled:opacity-40"
                   >
                     + Opening Hook
                   </button>
@@ -1893,7 +1893,7 @@ export function WriterAndBeatStudio({
                         "\nINT. TEA STALL - NIGHT\n\nSteam rises between them. MEERA slides a folded envelope across the wet table.\n\nMEERA\nYou promised nobody would trace this.\n\nARJUN\n(quietly)\nThen leave before the last bus.\n"
                       )
                     }
-                    className="rounded-md border border-[#38B2AC]/40 bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#38B2AC] disabled:opacity-40"
+                    className="rounded-md border border-[#FDB833]/35 bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#FDB833] disabled:opacity-40"
                   >
                     + Conflict Dialogue
                   </button>
@@ -1905,7 +1905,7 @@ export function WriterAndBeatStudio({
                         "\nINT. CORRIDOR - CONTINUOUS\n\nFootsteps stop outside the door. The brass key drops from Arjun's pocket—clattering across the stone floor.\n\nCUT TO:\n"
                       )
                     }
-                    className="rounded-md border border-[#38B2AC]/40 bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#38B2AC] disabled:opacity-40"
+                    className="rounded-md border border-[#FDB833]/35 bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#FDB833] disabled:opacity-40"
                   >
                     + Twist Beat
                   </button>
@@ -1975,7 +1975,7 @@ export function WriterAndBeatStudio({
             {/* ScriptPad-Style Bottom Status Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3.5 py-2 text-[11px] text-[var(--text-muted)]">
               <div className="flex items-center gap-2">
-                <span className={scriptText === version.raw_text ? "text-[#38B2AC] font-medium" : "text-[var(--accent-gold)] font-medium"}>
+                <span className={scriptText === version.raw_text ? "text-[#A1A1AA] font-medium" : "text-[var(--accent-gold)] font-medium"}>
                   {scriptText === version.raw_text ? "✓ Saved" : "● Unsaved edits"}
                 </span>
                 <span className="hidden sm:inline text-[var(--border-strong)]">|</span>
