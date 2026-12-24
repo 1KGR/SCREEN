@@ -929,6 +929,7 @@ export function App() {
                           },
                         }}
                         onUpdateMeta={(patch) => setFolioPatch((prev) => ({ ...prev, ...patch }))}
+                        onUpdateScript={(nextRawText) => setLiveDraftText(nextRawText)}
                         onOpenDraftRoom={() => setActiveTab("writer")}
                         onOpenVaultBind={() => setVaultBindOpen(true)}
                       />

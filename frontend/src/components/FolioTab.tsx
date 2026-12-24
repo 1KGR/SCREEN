@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, Check, Film, FolderOpen, Plus, RotateCcw, StickyNote, Trash2 } from 'lucide-react';
+import { BookMarked, Check, Download, Film, FolderOpen, Plus, RotateCcw, StickyNote, Trash2 } from 'lucide-react';
 import type { DraftBlock } from '../studio/scriptCraftEngine';
 
 export interface FolioProjectMeta {
@@ -20,11 +20,39 @@ export interface FolioProjectMeta {
 interface FolioTabProps {
   project: FolioProjectMeta;
   onUpdateMeta: (patch: Partial<FolioProjectMeta>) => void;
+  onUpdateScript?: (nextRawText: string) => void;
   onOpenDraftRoom?: () => void;
   onOpenVaultBind?: () => void;
 }
 
-type FolderId = 'credits' | 'treatment' | 'pinboard';
+type FolderId = 'credits' | 'treatment' | 'pinboard' | 'sceneboard';
+
+interface SceneBoardRow {
+  scNo: string;
+  intExt: 'INT.' | 'EXT.' | 'INT./EXT.';
+  name: string;
+  tod: 'DAY' | 'NIGHT' | 'DAWN' | 'DUSK' | 'EVENING' | 'CONTINUOUS';
+  description: string;
+}
+
+function parseSluglineParts(slug: string): Pick<SceneBoardRow, 'intExt' | 'name' | 'tod'> {
+  const clean = slug.replace(/^\d+[A-Za-z]?[\s.)-]+/, '').trim();
+  const ieMatch = clean.match(/^(INT\.?\/EXT\.?|I\/E\.?|INT\.?|EXT\.?)\s*/i);
+  const rawIe = (ieMatch?.[1] || 'INT.').toUpperCase();
+  const intExt: SceneBoardRow['intExt'] = rawIe.includes('/') || rawIe === 'I/E'
+    ? 'INT./EXT.'
+    : rawIe.startsWith('EXT')
+      ? 'EXT.'
+      : 'INT.';
+  const rest = ieMatch ? clean.slice(ieMatch[0].length) : clean;
+  const parts = rest.split(/\s*-\s*/);
+  const last = (parts[parts.length - 1] || '').toUpperCase().trim();
+  const todOptions: SceneBoardRow['tod'][] = ['DAY', 'NIGHT', 'DAWN', 'DUSK', 'EVENING', 'CONTINUOUS'];
+  const matchedTod = todOptions.find((t) => last.startsWith(t));
+  const tod: SceneBoardRow['tod'] = matchedTod || 'DAY';
+  const name = matchedTod && parts.length > 1 ? parts.slice(0, -1).join(' - ').trim() : rest.trim();
+  return { intExt, name: name || 'LOCATION', tod };
+}
 
 interface DeskCard {
   id: string;
@@ -127,6 +155,7 @@ function buildSeedCards(project: FolioProjectMeta): DeskCard[] {
 export const FolioTab: React.FC<FolioTabProps> = ({
   project,
   onUpdateMeta,
+  onUpdateScript,
   onOpenDraftRoom,
   onOpenVaultBind,
 }) => {
@@ -234,10 +263,58 @@ export const FolioTab: React.FC<FolioTabProps> = ({
   };
 
   const folders: Array<{ id: FolderId; code: string; label: string; color: string }> = [
-    { id: 'credits', code: '01', label: 'Title & Credits', color: '#E5A93B' },
+    { id: 'credits', code: '01', label: 'Title & Credits', color: '#FDB833' },
     { id: 'treatment', code: '02', label: 'Logline & Treatment', color: '#D4D4D8' },
     { id: 'pinboard', code: '03', label: "Director's Desk Pinboard", color: '#D97757' },
+    { id: 'sceneboard', code: '04', label: 'Scene Board', color: '#FDB833' },
   ];
+
+  // Editable Scene Board rows derived from live script blocks
+  const [sceneRows, setSceneRows] = useState<SceneBoardRow[]>([]);
+  useEffect(() => {
+    const rows: SceneBoardRow[] = [];
+    const blocks = project.history.present;
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b.kind !== 'slugline') continue;
+      const parts = parseSluglineParts(b.text);
+      const next = blocks[i + 1];
+      const desc = next && next.kind === 'action' ? next.text.trim() : '';
+      rows.push({
+        scNo: b.sceneNumber || String(rows.length + 1),
+        intExt: parts.intExt,
+        name: parts.name,
+        tod: parts.tod,
+        description: desc,
+      });
+    }
+    setSceneRows(rows);
+  }, [project.history.present]);
+
+  const commitSceneRows = (nextRows: SceneBoardRow[]) => {
+    setSceneRows(nextRows);
+    if (!onUpdateScript) return;
+    const rebuilt = nextRows
+      .map((r) => `${r.scNo} ${r.intExt} ${r.name.toUpperCase()} - ${r.tod}\n${r.description.trim()}`)
+      .join('\n\n');
+    onUpdateScript(rebuilt);
+  };
+
+  const downloadSceneBoardCsv = () => {
+    const header = ['SC.NO', 'INT/EXT', 'SCENE_NAME', 'DAY/NIGHT', 'DESCRIPTION'];
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const csv = [
+      header.join(','),
+      ...sceneRows.map((r) => [r.scNo, r.intExt, r.name, r.tod, r.description].map(esc).join(',')),
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(project.title || 'script').toLowerCase().replace(/\s+/g, '-')}-scene-board.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] p-6 text-[#F2EFE9] space-y-5">
@@ -561,6 +638,150 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {/* FOLDER 04: EDITABLE SCENE BOARD INDEX */}
+          {activeFolder === 'sceneboard' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2C2E] pb-3">
+                <div>
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FDB833]">
+                    04 · Editable Scene Index ({sceneRows.length} Scenes)
+                  </span>
+                  <p className="mt-0.5 text-[11px] text-[#A1A1AA]">
+                    Edit any cell below — changes sync automatically into your screenplay draft.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextNo = String(sceneRows.length + 1);
+                      commitSceneRows([
+                        ...sceneRows,
+                        { scNo: nextNo, intExt: 'INT.', name: 'NEW LOCATION', tod: 'DAY', description: '' },
+                      ]);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 text-[11px] font-semibold text-[#F5F5F7] hover:border-[#FDB833]"
+                  >
+                    <Plus className="h-3.5 w-3.5 text-[#FDB833]" /> Add Scene
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadSceneBoardCsv}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#FDB833] px-3 py-1.5 text-[11px] font-bold text-[#0A0A0A] hover:brightness-105"
+                  >
+                    <Download className="h-3.5 w-3.5" /> Download CSV
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-lg border border-[#2C2C2E]">
+                <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                  <thead className="bg-[#0A0A0A] font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+                    <tr>
+                      <th className="w-16 border-b border-[#2C2C2E] px-2.5 py-2">SC.NO</th>
+                      <th className="w-28 border-b border-[#2C2C2E] px-2.5 py-2">INT/EXT</th>
+                      <th className="w-48 border-b border-[#2C2C2E] px-2.5 py-2">SCENE NAME</th>
+                      <th className="w-28 border-b border-[#2C2C2E] px-2.5 py-2">DAY/NIGHT</th>
+                      <th className="border-b border-[#2C2C2E] px-2.5 py-2">DESCRIPTION</th>
+                      <th className="w-10 border-b border-[#2C2C2E] px-2 py-2" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#2C2C2E] bg-[#161618]">
+                    {sceneRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-8 text-center text-[#A1A1AA]">
+                          No scenes yet — click <strong className="text-[#FDB833]">+ Add Scene</strong> or write your first scene in DraftRoom.
+                        </td>
+                      </tr>
+                    ) : (
+                      sceneRows.map((row, idx) => (
+                        <tr key={`${row.scNo}-${idx}`} className="hover:bg-[#1C1C1F]">
+                          <td className="px-2 py-1.5">
+                            <input
+                              value={row.scNo}
+                              onChange={(e) => {
+                                const copy = [...sceneRows];
+                                copy[idx] = { ...row, scNo: e.target.value };
+                                commitSceneRows(copy);
+                              }}
+                              className="w-12 rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-[#FDB833] focus:border-[#FDB833] focus:bg-[#0A0A0A] focus:outline-none"
+                            />
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <select
+                              value={row.intExt}
+                              onChange={(e) => {
+                                const copy = [...sceneRows];
+                                copy[idx] = { ...row, intExt: e.target.value as SceneBoardRow['intExt'] };
+                                commitSceneRows(copy);
+                              }}
+                              className="w-full rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-1 text-[11px] text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none"
+                            >
+                              <option value="INT.">INT.</option>
+                              <option value="EXT.">EXT.</option>
+                              <option value="INT./EXT.">INT./EXT.</option>
+                            </select>
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <input
+                              value={row.name}
+                              onChange={(e) => {
+                                const copy = [...sceneRows];
+                                copy[idx] = { ...row, name: e.target.value };
+                                commitSceneRows(copy);
+                              }}
+                              className="w-full rounded border border-transparent bg-transparent px-1.5 py-1 font-script uppercase text-[#F5F5F7] focus:border-[#FDB833] focus:bg-[#0A0A0A] focus:outline-none"
+                            />
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <select
+                              value={row.tod}
+                              onChange={(e) => {
+                                const copy = [...sceneRows];
+                                copy[idx] = { ...row, tod: e.target.value as SceneBoardRow['tod'] };
+                                commitSceneRows(copy);
+                              }}
+                              className="w-full rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-1 text-[11px] text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none"
+                            >
+                              <option value="DAY">DAY</option>
+                              <option value="NIGHT">NIGHT</option>
+                              <option value="DAWN">DAWN</option>
+                              <option value="DUSK">DUSK</option>
+                              <option value="EVENING">EVENING</option>
+                              <option value="CONTINUOUS">CONTINUOUS</option>
+                            </select>
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <input
+                              value={row.description}
+                              onChange={(e) => {
+                                const copy = [...sceneRows];
+                                copy[idx] = { ...row, description: e.target.value };
+                                commitSceneRows(copy);
+                              }}
+                              placeholder="One-line scene beat / action..."
+                              className="w-full rounded border border-transparent bg-transparent px-1.5 py-1 text-[#D4D4D8] focus:border-[#FDB833] focus:bg-[#0A0A0A] focus:outline-none"
+                            />
+                          </td>
+                          <td className="px-2 py-1.5 text-center">
+                            <button
+                              type="button"
+                              aria-label="Delete scene row"
+                              onClick={() => commitSceneRows(sceneRows.filter((_, i) => i !== idx))}
+                              className="text-[#71717A] transition hover:text-[#FF453A]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}

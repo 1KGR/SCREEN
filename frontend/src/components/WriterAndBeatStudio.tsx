@@ -51,6 +51,7 @@ import { scanCrewElements, type ScriptBlockItem } from "../studio/slateMarksEngi
 import { loadStudioPrefs, saveStudioPrefs, subscribeStudioPrefs } from "../studio/retentionStore";
 import { buildAutoStripboard } from "../studio/stripboardEngine";
 import { WritingGamificationHud } from "./WritingGamificationHud";
+import { DraftRoomTaskTour, DRAFTROOM_TOUR_KEY } from "./DraftRoomTaskTour";
 import { ScreenplayAcademyModal } from "./ScreenplayAcademyModal";
 import { playTypewriterTick } from "../lib/cinemaSfx";
 import { usePetReaction } from "./DrScreenplayPetDock";
@@ -142,6 +143,14 @@ export function WriterAndBeatStudio({
   const [genre, setGenre] = useState("Thriller Drama");
   const [framework, setFramework] = useState<"3_act" | "5_act" | "15_beat" | "hero_12" | "seven_point">("3_act");
   const [focusMode, setFocusMode] = useState(false);
+  const [visitedHelper, setVisitedHelper] = useState(false);
+  const [draftTourOpen, setDraftTourOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(DRAFTROOM_TOUR_KEY(projectId)) !== "1";
+    } catch {
+      return true;
+    }
+  });
   const [zoomPct, setZoomPct] = useState<number>(100);
   const [dailyGoal, setDailyGoal] = useState<number>(500);
   const [titleModalOpen, setTitleModalOpen] = useState(false);
@@ -239,7 +248,12 @@ export function WriterAndBeatStudio({
 
     tableReadStopRef.current = false;
     setTableReading(true);
-    window.speechSynthesis.cancel();
+    try {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
+    } catch {
+      // ignore
+    }
 
     let idx = 0;
     let currentSpeaker = "";
@@ -256,26 +270,33 @@ export function WriterAndBeatStudio({
         return;
       }
       const utt = new SpeechSynthesisUtterance(line);
-      // Vary pitch slightly per character so dialogue sounds distinct from narration
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      if (voices.length > 0) {
+        const preferred = voices.find((v) => /en-IN|en-US|en-GB/i.test(v.lang)) || voices[0];
+        utt.voice = preferred;
+      }
       if (currentSpeaker) {
         let hash = 0;
         for (let c = 0; c < currentSpeaker.length; c++) hash += currentSpeaker.charCodeAt(c);
         utt.pitch = 0.85 + (hash % 5) * 0.1;
-        utt.rate = 1.03;
+        utt.rate = 1.02;
       } else {
         utt.pitch = 0.95;
         utt.rate = 1.0;
       }
       utt.onend = () => {
         if (!line.trim()) currentSpeaker = "";
-        speakNext();
+        window.setTimeout(speakNext, 40);
       };
-      utt.onerror = () => setTableReading(false);
+      utt.onerror = (ev) => {
+        if (ev.error === "interrupted" || ev.error === "canceled") return;
+        setTableReading(false);
+      };
       window.speechSynthesis.speak(utt);
     };
-    speakNext();
+    window.setTimeout(speakNext, 80);
   }
-  const [autosaveState, setAutosaveState] = useState<"saved" | "saving">("saved");
+  const [, setAutosaveState] = useState<"saved" | "saving">("saved");
   const { triggerReaction } = usePetReaction();
   const [arenaGoal, setArenaGoal] = useState("Sharpen visual subtext and pacing without exposition");
   const [arenaResult, setArenaResult] = useState<Awaited<ReturnType<typeof api.runModelArena>> | null>(null);
@@ -673,9 +694,9 @@ export function WriterAndBeatStudio({
 
   return (
     <div className="space-y-4">
-      {/* Studio Sub-Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
-        <div className="flex flex-wrap gap-1">
+      {/* Studio Sub-Navigation — Single Unified Row */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1">
           {(
             [
               ["writer", "Write", PenLine],
@@ -696,6 +717,7 @@ export function WriterAndBeatStudio({
                   title={label}
                   onClick={() => {
                     setSubTab(id);
+                    if (id === "craft") setVisitedHelper(true);
                     if (id === "bible") {
                       api.getStoryBible(projectId).then((b) => {
                         setBibleLogline(b.logline ?? "");
@@ -719,46 +741,50 @@ export function WriterAndBeatStudio({
                 </button>
               );
             })}
+          {subTab === "writer" && (
+            <button
+              type="button"
+              onClick={toggleTableReadAudio}
+              title={`Table-Read (~${Math.floor((metrics.words * 60) / 150 / 60)}m ${Math.round(((metrics.words * 60) / 150) % 60)}s)`}
+              className={`group inline-flex shrink-0 items-center rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                tableReading
+                  ? "border-[var(--accent-coral)]/60 bg-[var(--accent-coral)]/15 text-[var(--accent-coral)]"
+                  : "border-transparent text-[#A1A1AA] hover:border-[#2C2C2E] hover:bg-[#161618] hover:text-[#FDB833]"
+              }`}
+            >
+              {tableReading ? <Square className="h-3.5 w-3.5 shrink-0" /> : <Play className="h-3.5 w-3.5 shrink-0" />}
+              <span className="nav-slide-wrap" data-active={tableReading ? "true" : "false"}>
+                <span className="nav-slide-inner">{tableReading ? "Stop" : "Read"}</span>
+              </span>
+            </button>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
           <button
             type="button"
-            onClick={() => setDoctorOpen(true)}
-            title="Live Code-First Script Doctor (Zero AI)"
-            className="inline-flex items-center gap-1 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#FDB833] transition hover:border-[#FDB833]"
+            onClick={() => setDraftTourOpen((v) => !v)}
+            title="DraftRoom Guided Task Tour"
+            className={`group inline-flex items-center rounded-lg border px-2 py-1.5 text-[10.5px] font-semibold transition ${
+              draftTourOpen
+                ? "border-[#FDB833]/50 bg-[#FDB833]/12 text-[#FDB833]"
+                : "border-[#2C2C2E] bg-[#161618] text-[#A1A1AA] hover:border-[#FDB833] hover:text-[#FDB833]"
+            }`}
           >
-            Craft {liveDoctor.craftScore}
-            {liveDoctor.unfilmableCount > 0 ? ` · ${liveDoctor.unfilmableCount}!` : ""}
+            <HelpCircle className="h-3.5 w-3.5 shrink-0" />
+            <span className="nav-slide-wrap" data-active="false">
+              <span className="nav-slide-inner">Tour</span>
+            </span>
           </button>
           <button
             type="button"
             onClick={() => setAcademyOpen(true)}
             title="Practice Lessons"
-            className="inline-flex items-center gap-1 rounded-full border border-[#2C2C2E] bg-[#161618] px-2 py-0.5 text-[10px] font-semibold text-[#FDB833] hover:border-[#FDB833]"
+            className="inline-flex items-center rounded-lg border border-[#2C2C2E] bg-[#161618] p-1.5 text-[#FDB833] transition hover:border-[#FDB833]"
           >
-            <GraduationCap className="h-3 w-3" />
+            <GraduationCap className="h-3.5 w-3.5" />
           </button>
-          <span className="font-mono text-[10px] text-[#A1A1AA]">
-            {autosaveState === "saving" ? "Saving…" : "Saved ✓"}
-          </span>
-          <span className="font-mono text-[10px] text-[#A1A1AA]">
-            {metrics.estPages}p · ~{metrics.runtimeMin}m
-          </span>
-          <button
-            type="button"
-            onClick={toggleTableReadAudio}
-            title={`Table-Read (~${Math.floor((metrics.words * 60) / 150 / 60)}m ${Math.round(((metrics.words * 60) / 150) % 60)}s)`}
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
-              tableReading
-                ? "border-[var(--accent-coral)] bg-[var(--accent-coral)]/15 text-[var(--accent-coral)]"
-                : "border-[#2C2C2E] bg-[#161618] text-[#D4D4D8] hover:border-[#FDB833]"
-            }`}
-          >
-            {tableReading ? <Square className="h-2.5 w-2.5" /> : <Play className="h-2.5 w-2.5" />}
-            <span>Read</span>
-          </button>
-          <label className="inline-flex items-center gap-1 rounded-full border border-[#2C2C2E] bg-[#161618] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FDB833]">
+          <label className="hidden items-center gap-1 rounded-full border border-[#2C2C2E] bg-[#161618] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FDB833] sm:inline-flex">
             <span>{metrics.words}/</span>
             <select
               aria-label="Daily Word Goal"
@@ -777,11 +803,14 @@ export function WriterAndBeatStudio({
               <button
                 type="button"
                 aria-label="Export Menu"
+                title="Export"
                 onClick={() => setExportMenuOpen((v) => !v)}
-                className="pc-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold"
+                className="group pc-btn-primary inline-flex items-center rounded-lg px-2 py-1.5 text-[11px] font-bold"
               >
-                <FileDown className="h-3.5 w-3.5" />
-                Export ▾
+                <FileDown className="h-3.5 w-3.5 shrink-0" />
+                <span className="nav-slide-wrap" data-active="false">
+                  <span className="nav-slide-inner">Export</span>
+                </span>
               </button>
               {exportMenuOpen && (
                 <div className="absolute right-0 z-30 mt-1.5 w-56 space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5 text-xs shadow-2xl">
@@ -843,11 +872,14 @@ export function WriterAndBeatStudio({
               <div className="relative">
                 <button
                   type="button"
+                  title="Studio Tools"
                   onClick={() => setToolsMenuOpen((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pill)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
+                  className="group inline-flex items-center rounded-lg border border-[#2C2C2E] bg-[#161618] px-2 py-1.5 text-[11px] font-semibold text-[#F5F5F7] transition hover:border-[#FDB833]"
                 >
-                  <Wand2 className="h-3.5 w-3.5 text-[var(--accent-teal)]" />
-                  Studio Tools ▾
+                  <Wand2 className="h-3.5 w-3.5 shrink-0 text-[#FDB833]" />
+                  <span className="nav-slide-wrap" data-active="false">
+                    <span className="nav-slide-inner">Tools</span>
+                  </span>
                 </button>
                 {toolsMenuOpen && (
                   <div className="absolute right-0 z-30 mt-1.5 w-56 space-y-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2 text-xs shadow-2xl">
@@ -1034,24 +1066,49 @@ export function WriterAndBeatStudio({
               <button
                 type="button"
                 onClick={() => setFocusMode((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                title={focusMode ? "Exit Focus" : "Focus"}
+                className={`group inline-flex items-center rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
                   focusMode
-                    ? "border-[var(--accent-gold)] bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"
-                    : "border-[var(--border-hairline)] bg-[var(--bg-pill)] text-[var(--text-primary)] hover:border-[var(--accent-gold)]"
+                    ? "border-[#FDB833]/50 bg-[#FDB833]/12 text-[#FDB833]"
+                    : "border-[#2C2C2E] bg-[#161618] text-[#F5F5F7] hover:border-[#FDB833]"
                 }`}
               >
-                {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-                {focusMode ? "Exit Focus" : "Focus"}
+                {focusMode ? <Minimize2 className="h-3.5 w-3.5 shrink-0" /> : <Maximize2 className="h-3.5 w-3.5 shrink-0" />}
+                <span className="nav-slide-wrap" data-active={focusMode ? "true" : "false"}>
+                  <span className="nav-slide-inner">{focusMode ? "Exit" : "Focus"}</span>
+                </span>
               </button>
             </>
           )}
-          {statusMsg && <span className="font-semibold text-emerald-300">{statusMsg}</span>}
+          <button
+            type="button"
+            onClick={() => {
+              setDoctorOpen(true);
+              setVisitedHelper(true);
+            }}
+            title="Live Code-First Script Doctor (Zero AI)"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FDB833]/40 bg-[#FDB833]/10 px-2.5 py-1 font-mono text-[10.5px] font-bold text-[#FDB833] transition hover:border-[#FDB833] hover:bg-[#FDB833]/18"
+          >
+            Craft {liveDoctor.craftScore}
+            {liveDoctor.unfilmableCount > 0 ? ` · ${liveDoctor.unfilmableCount}!` : ""}
+          </button>
+          {statusMsg && <span className="font-semibold text-[#FDB833]">{statusMsg}</span>}
         </div>
       </div>
 
       {/* Duolingo-Style Gamification HUD (30m Fire Timer, XP Rank & Micro-Quest) */}
       {subTab === "writer" && !focusMode && (
-        <WritingGamificationHud wordCount={metrics.words} sceneCount={scenes.length} />
+        <>
+          <WritingGamificationHud wordCount={metrics.words} sceneCount={scenes.length} />
+          <DraftRoomTaskTour
+            projectId={projectId}
+            scriptText={scriptText}
+            hasTitlePage={tpTitle !== "UNTITLED SCREENPLAY" || /^Title:/im.test(scriptText)}
+            visitedHelper={visitedHelper}
+            open={draftTourOpen}
+            onClose={() => setDraftTourOpen(false)}
+          />
+        </>
       )}
 
       {recoverableDraft && subTab === "writer" && (
@@ -1310,6 +1367,32 @@ export function WriterAndBeatStudio({
                       ))}
                     </div>
                   )}
+                  <div className="grid grid-cols-2 gap-1 border-t border-[#2C2C2E] pt-2">
+                    {[
+                      { label: "+ Scene", snippet: "\nINT. LOCATION - DAY\n\n" },
+                      { label: "+ Action", snippet: "\nDescribe what the camera sees now.\n" },
+                      { label: "+ Character", snippet: "\nCHARACTER\n" },
+                      { label: "+ Tone", snippet: "(quietly)\n" },
+                      { label: "+ Dialogue", snippet: "Spoken line goes here.\n" },
+                      { label: "+ Transition", snippet: "\nCUT TO:\n\n" },
+                      { label: "+ Shot", snippet: "\nCLOSE ON - \n" },
+                      { label: "+ Act", snippet: "\n# ACT II\n\n" },
+                      { label: "+ Note", snippet: "\n[[Note: ]]\n" },
+                      { label: "+ Synopsis", snippet: "\n= Synopsis: \n" },
+                      { label: "+ Page Break", snippet: "\n===\n" },
+                      { label: "+ New Page", snippet: "\n===\nINT. LOCATION - NIGHT\n\n" },
+                    ].map((el) => (
+                      <button
+                        key={el.label}
+                        type="button"
+                        disabled={onSetLock}
+                        onClick={() => insertAtCursor(el.snippet)}
+                        className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-1 text-left text-[10px] font-medium text-[#D4D4D8] transition hover:border-[#FDB833] hover:text-[#FDB833] disabled:opacity-40"
+                      >
+                        {el.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Auto-Populated Characters (filtered & OCR-deduplicated) */}
