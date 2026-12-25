@@ -897,7 +897,7 @@ export function App() {
                 </div>
               </div>
               {/* Compact Mobile Hub Nav Bar (< md) */}
-              <nav className="mx-auto mt-2 flex max-w-6xl items-center gap-2 overflow-x-auto pb-1 text-xs md:hidden">
+              <nav className="mx-auto mt-2.5 flex max-w-6xl flex-wrap items-center justify-center gap-1.5 text-xs md:hidden">
                 {[
                   ["showcase", "Reports"],
                   ["lab", "StoryLab"],
@@ -911,7 +911,7 @@ export function App() {
                       setHubKinoOpen(false);
                       setHubTool(id as HubToolTab);
                     }}
-                    className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium transition ${
+                    className={`rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition ${
                       !hubKinoOpen && hubTool === id
                         ? "border-[#E6B098] bg-[#E6B098]/15 text-[#F3C9B6]"
                         : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[#E6B098]"
@@ -923,7 +923,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setHubKinoOpen((v) => !v)}
-                  className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                  className={`rounded-full border px-2.5 py-1 text-[10.5px] font-semibold transition ${
                     hubKinoOpen
                       ? "border-[#E6B098] bg-[#E6B098]/15 text-[#F3C9B6]"
                       : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[#E6B098]"
