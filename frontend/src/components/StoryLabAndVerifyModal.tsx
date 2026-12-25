@@ -22,6 +22,88 @@ const LAB_TOOLS = [
 
 const INDUSTRIES = ["Tamil", "Hindi", "Telugu", "Malayalam", "Kannada", "Bengali", "Marathi", "English & International"];
 
+const OFFLINE_SHOWCASE_SAMPLES: Array<{
+  slug: string;
+  title: string;
+  subtitle: string;
+  tier: string;
+  craft_score: number;
+  market_score: number;
+  logline: string;
+  report: StoryMentorReport;
+}> = [
+  {
+    slug: "midnight-convoy",
+    title: "MIDNIGHT CONVOY",
+    subtitle: "Neo-Noir Action Thriller · Sample Coverage Showcase",
+    tier: "Theatrical + Pan-Indian OTT",
+    craft_score: 91,
+    market_score: 88,
+    logline: "A disgraced highway inspector intercepts an unmarked ambulance before dawn and uncovers the district collector's forged manifest.",
+    report: {
+      structure_match: {
+        framework: "Two-Half Indian Feature / Save the Cat",
+        match_pct: 92,
+        why: "Strong inciting trap by 11%, sharp Interval turn at the 50% toll plaza standoff, and escalating ticking clock.",
+        how_to_elevate: ["Trim Scene 14 exposition by 2 lines", "Deepen antagonist counter-offer in Act II-B"],
+      },
+      craft_tier: {
+        badge: "GREENLIGHT READY",
+        craft_score: 91,
+        market_score: 88,
+        commercial_note: "High visual propulsion with tight single-night containment budget.",
+      },
+      conflict_ecosystem: {
+        core_goal: "Deliver the recovered black-box ledger to the magistrate before sunrise.",
+        ticking_clock: "6 hours until the border checkpoint seals at 05:30 AM.",
+        opposition_layers: ["Corrupt Highway Patrol", "Cartel Fixer", "Inspector's Own Suspension Record"],
+        payoff_earned_note: "The wet-paper carbon transfer planted in Scene 3 resolves the finale ambush.",
+      },
+      pacing_curve: [
+        { scene_number: "1", heading: "EXT. NH-48 TOLL GATE - NIGHT", tension: 58, note: "Moody setup + forged seal plant" },
+        { scene_number: "8", heading: "INT. AMBULANCE CAB - NIGHT", tension: 74, note: "First irreversible discovery" },
+        { scene_number: "18", heading: "EXT. CHECKPOST BRIDGE - MIDNIGHT", tension: 89, note: "Interval reversal under rain" },
+        { scene_number: "32", heading: "INT. MAGISTRATE BUNKER - DAWN", tension: 95, note: "All-is-lost turn & ledger reveal" },
+      ],
+      strengths: [
+        { area: "Visual Action", detail: "Minimal dialogue; tension carried by headlights, rain, and radio static." },
+        { area: "Character Agency", detail: "Protagonist drives every turn through tactical choices." },
+      ],
+      needs_work: [
+        { area: "Mid-Act Breathing Room", finding: "Scenes 21–23 stay at constant high volume.", how_to_fix: "Insert a quiet character confession before the bridge ambush." },
+      ],
+      beat_coaching: [
+        { beat: "Opening Image", current_scene: "Sc. 1", status: "Strong", lesson: "Establishes rain-soaked highway isolation immediately." },
+        { beat: "Interval / Midpoint", current_scene: "Sc. 18", status: "Peak", lesson: "Raises personal stakes with the decoy ambulance twist." },
+      ],
+      critic_report: {
+        headline: "Lean, kinetic nocturnal thriller with strong OTT & theatrical legs.",
+        verdict_stars: "4.5 / 5",
+        theme_note: "Institutional complicity vs. one stubborner witness.",
+        audience_hook: "Relentless one-night countdown.",
+        visual_potential: "High — wet asphalt reflections, tungsten cab interiors, rain chiaroscuro.",
+        review_body: "Tightly engineered genre piece built for high visual tension and low location sprawl.",
+        engine: "Dr.Screenplay Offline Showcase",
+      },
+      action_plan: [
+        "Tighten Scene 14 radio monologue into a 2-line exchange.",
+        "Highlight the broken taillight motif before Act III.",
+      ],
+      radar_9: [
+        { axis: "Hook", score: 92 },
+        { axis: "Theme", score: 89 },
+        { axis: "Character", score: 93 },
+        { axis: "Conflict", score: 90 },
+        { axis: "Structure", score: 91 },
+        { axis: "Pacing", score: 88 },
+        { axis: "Dialogue", score: 87 },
+        { axis: "Visuals", score: 94 },
+        { axis: "Market", score: 88 },
+      ],
+    },
+  },
+];
+
 async function sha256Hex(textOrBuffer: string | ArrayBuffer): Promise<string> {
   const data = typeof textOrBuffer === "string" ? new TextEncoder().encode(textOrBuffer) : new Uint8Array(textOrBuffer);
   const digest = await crypto.subtle.digest("SHA-256", data);
@@ -62,7 +144,10 @@ export function StoryLabAndVerifyModal({ activeTab, onClose }: Props) {
 
   useEffect(() => {
     if (tab === "showcase" && samples.length === 0) {
-      api.listSampleReports().then(setSamples).catch(() => {});
+      api
+        .listSampleReports()
+        .then((res) => setSamples(res.length > 0 ? res : OFFLINE_SHOWCASE_SAMPLES))
+        .catch(() => setSamples(OFFLINE_SHOWCASE_SAMPLES));
     }
   }, [tab, samples.length]);
 
