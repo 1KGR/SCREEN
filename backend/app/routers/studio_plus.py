@@ -60,8 +60,25 @@ def _compute_writing_stats(conn, user_id: int) -> dict:
     by_date = {r["log_date"]: int(r["words_written"]) for r in rows}
 
     today_key = today.isoformat()
+
+    # Fallback: include real word counts from all current screenplay versions so
+    # ALL-TIME WORDS, THIS WEEK, and the 12-week heatmap reflect actual scripts immediately.
+    ver_rows = conn.execute(
+        "SELECT raw_text, created_at FROM screenplay_versions WHERE is_current = 1"
+    ).fetchall()
+    real_total_words = 0
+    for vr in ver_rows:
+        txt = (vr["raw_text"] or "").strip()
+        if not txt:
+            continue
+        wc = len(txt.split())
+        real_total_words += wc
+        c_date = (vr["created_at"] or "")[:10]
+        if len(c_date) == 10 and c_date not in by_date:
+            by_date[c_date] = by_date.get(c_date, 0) + wc
+
     today_words = by_date.get(today_key, 0)
-    all_time_words = sum(by_date.values())
+    all_time_words = max(sum(by_date.values()), real_total_words)
 
     week_start = today - timedelta(days=6)
     week_words = sum(

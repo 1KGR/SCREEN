@@ -443,23 +443,23 @@ export function ProjectHub({
       </div>
 
       {/* Personalized Time-of-Day Writer Welcome & Daily Craft Quote */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2C2C2E] bg-[#161618] px-5 py-3.5">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3.5 shadow-sm">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold tracking-tight text-[#F5F5F7]">
+            <h2 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
               {dailyGreeting.headline}
             </h2>
-            <span className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-0.5 font-mono text-[10px] uppercase text-[#FDB833]">
+            <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--accent-gold)]">
               {writerProfile.role}
             </span>
             {cloudStatus !== "local" && (
-              <span className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-0.5 font-mono text-[10px] text-[#34D399]">
+              <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[10px] text-emerald-500">
                 {cloudStatus === "synced" ? "Cloud Synced ✓" : "Google Connected"}
               </span>
             )}
           </div>
-          <p className="font-script text-xs text-[#D4D4D8]">“{dailyGreeting.quote}”</p>
-          <p className="font-mono text-[9.5px] uppercase tracking-wider text-[#A1A1AA]">
+          <p className="font-script text-xs text-[var(--text-secondary)]">“{dailyGreeting.quote}”</p>
+          <p className="font-mono text-[9.5px] uppercase tracking-wider text-[var(--text-muted)]">
             {dailyGreeting.craftNote}
           </p>
         </div>
@@ -467,7 +467,7 @@ export function ProjectHub({
         <button
           type="button"
           onClick={() => setProfileModalOpen(true)}
-          className="rounded-md border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[#F5F5F7] transition hover:border-[#FDB833] hover:text-[#FDB833]"
+          className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-primary)] transition hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
         >
           {writerProfile.displayName ? "Edit Profile" : "Set Your Name"}
         </button>
@@ -1031,7 +1031,7 @@ export function ProjectHub({
                     {(
                       [
                         ["paste", "Paste Story / Treatment / Fountain"],
-                        ["upload", "Upload Docs (.pdf/.docx/.txt)"],
+                        ["upload", "Upload Docs (.pdf/.docx/.fdx/.fountain/.txt)"],
                       ] as const
                     ).map(([mode, label]) => (
                       <button
@@ -1065,7 +1065,7 @@ export function ProjectHub({
                   <select
                     aria-label="Cinema Style"
                     value={projectStyle}
-                    onFocus={() => setFieldCoach("Cinema Style: Tunes Kino, StoryCanvas & StoryPulse to Tamil Commercial, Indie Noir, Hollywood, or Pan-Indian pacing.")}
+                    onFocus={() => setFieldCoach("Cinema Style: Tunes Kino, Folio & StoryPulse to Tamil Commercial, Indie Noir, Hollywood, or Pan-Indian pacing.")}
                     onChange={(e) => setProjectStyle(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-sm)]"
                   >

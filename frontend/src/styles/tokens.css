@@ -97,6 +97,62 @@
   --btn-danger-fg: #FFFFFF;
 }
 
+/* Automatic Light Mode harmonization for hardcoded dark-noir utility classes */
+:root[data-theme="light"] [class*="bg-[#0A0A0A]"],
+:root[data-theme="light"] [class*="bg-[#0F0F10]"],
+:root[data-theme="light"] [class*="bg-[#06080B]"],
+:root[data-theme="light"] [class*="bg-[#0C0F14]"] {
+  background-color: #F4F1EA !important;
+}
+
+:root[data-theme="light"] [class*="bg-[#161618]"],
+:root[data-theme="light"] [class*="bg-[#1C1C1F]"],
+:root[data-theme="light"] [class*="bg-[#10141C]"],
+:root[data-theme="light"] [class*="bg-[#0E1219]"] {
+  background-color: #FFFFFF !important;
+}
+
+:root[data-theme="light"] [class*="text-[#F5F5F7]"],
+:root[data-theme="light"] [class*="text-[#F2EFE9]"],
+:root[data-theme="light"] [class*="text-[#E2E8F0]"] {
+  color: #181B20 !important;
+}
+
+:root[data-theme="light"] [class*="text-[#D4D4D8]"],
+:root[data-theme="light"] [class*="text-[#CBD5E1]"] {
+  color: #374151 !important;
+}
+
+:root[data-theme="light"] [class*="text-[#A1A1AA]"],
+:root[data-theme="light"] [class*="text-[#8E98A8]"],
+:root[data-theme="light"] [class*="text-[#71717A]"] {
+  color: #5C6470 !important;
+}
+
+:root[data-theme="light"] [class*="border-[#2C2C2E]"],
+:root[data-theme="light"] [class*="border-[#1C222B]"],
+:root[data-theme="light"] [class*="border-[#262F3D]"],
+:root[data-theme="light"] [class*="border-[#2C3545]"] {
+  border-color: #DCD6C8 !important;
+}
+
+:root[data-theme="light"] [class*="text-[#FDB833]"] {
+  color: #A16207 !important;
+}
+
+:root[data-theme="light"] [class*="text-[#E6B098]"] {
+  color: #9A5B47 !important;
+}
+
+/* Keep gold & rose-gold solid buttons high-contrast in Light Mode */
+:root[data-theme="light"] [class*="bg-[#FDB833]"] {
+  color: #0A0A0A !important;
+}
+
+:root[data-theme="light"] [class*="bg-[#E6B098]"] {
+  color: #181B20 !important;
+}
+
 body {
   margin: 0;
   background-color: var(--bg-canvas);
