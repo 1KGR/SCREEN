@@ -117,6 +117,15 @@ export function WriterAndBeatStudio({
       return [];
     }
   });
+  const [customWbLocs, setCustomWbLocs] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(`dr_screenplay_custom_locs_v1:${projectId}`);
+      const arr = raw ? (JSON.parse(raw) as Array<{ name: string }>) : [];
+      return arr.map((l) => l.name).filter(Boolean);
+    } catch {
+      return [];
+    }
+  });
   useEffect(() => {
     const syncChars = () => {
       try {
@@ -126,8 +135,21 @@ export function WriterAndBeatStudio({
         setCustomWbChars([]);
       }
     };
+    const syncLocs = () => {
+      try {
+        const raw = window.localStorage.getItem(`dr_screenplay_custom_locs_v1:${projectId}`);
+        const arr = raw ? (JSON.parse(raw) as Array<{ name: string }>) : [];
+        setCustomWbLocs(arr.map((l) => l.name).filter(Boolean));
+      } catch {
+        setCustomWbLocs([]);
+      }
+    };
     window.addEventListener("dr-screenplay-chars-updated", syncChars);
-    return () => window.removeEventListener("dr-screenplay-chars-updated", syncChars);
+    window.addEventListener("dr-screenplay-locs-updated", syncLocs);
+    return () => {
+      window.removeEventListener("dr-screenplay-chars-updated", syncChars);
+      window.removeEventListener("dr-screenplay-locs-updated", syncLocs);
+    };
   }, [projectId]);
   const exportWrapRef = useRef<HTMLDivElement | null>(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -1674,8 +1696,10 @@ export function WriterAndBeatStudio({
                       markTyping();
                       updateActivePage(next);
                     }}
-                    characters={characters.map((c) => c.name)}
-                    locations={scenes.map((s) => s.location || "").filter(Boolean)}
+                    characters={[...customWbChars, ...characters].map((c) => c.name)}
+                    locations={Array.from(
+                      new Set([...customWbLocs, ...scenes.map((s) => s.location || "").filter(Boolean)])
+                    )}
                     zoomPct={zoomPct}
                     disabled={onSetLock}
                     breakdownTags={elements}

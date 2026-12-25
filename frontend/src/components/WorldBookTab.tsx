@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Plus, ShieldCheck, Trash2, Users } from "lucide-react";
+import { MapPin, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
 import type { DraftBlock } from "../studio/scriptCraftEngine";
 import type { SlateAnnotation } from "../studio/slateMarksEngine";
 import {
@@ -17,6 +17,16 @@ interface WorldBookTabProps {
 
 export const CUSTOM_CHARS_KEY = (projectId: number) =>
   `dr_screenplay_custom_chars_v1:${projectId}`;
+export const CUSTOM_LOCS_KEY = (projectId: number) =>
+  `dr_screenplay_custom_locs_v1:${projectId}`;
+
+export interface CustomLocationRecord {
+  id: string;
+  name: string;
+  intExt: "INT." | "EXT." | "INT./EXT.";
+  mood: string;
+  notes: string;
+}
 
 export interface CustomCharacterRecord extends CharacterProfile {
   isCustom?: boolean;
@@ -62,7 +72,51 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
   const [draftBackstory, setDraftBackstory] = useState("");
   const [draftVoice, setDraftVoice] = useState("");
   const [draftCasting, setDraftCasting] = useState("");
-  const [view, setView] = useState<"characters" | "timeline" | "continuity">("characters");
+  const customLocKey = projectId ? CUSTOM_LOCS_KEY(projectId) : null;
+  const [customLocs, setCustomLocs] = useState<CustomLocationRecord[]>(() => {
+    if (!customLocKey || typeof window === "undefined") return [];
+    try {
+      const raw = window.localStorage.getItem(customLocKey);
+      return raw ? (JSON.parse(raw) as CustomLocationRecord[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [locCreateOpen, setLocCreateOpen] = useState(false);
+  const [locName, setLocName] = useState("");
+  const [locIntExt, setLocIntExt] = useState<CustomLocationRecord["intExt"]>("INT.");
+  const [locMood, setLocMood] = useState("");
+  const [locNotes, setLocNotes] = useState("");
+  const [view, setView] = useState<"characters" | "locations" | "timeline" | "continuity">("characters");
+
+  useEffect(() => {
+    if (!customLocKey || typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(customLocKey, JSON.stringify(customLocs));
+      window.dispatchEvent(new CustomEvent("dr-screenplay-locs-updated"));
+    } catch {
+      // ignore
+    }
+  }, [customLocs, customLocKey]);
+
+  const handleCreateLocation = () => {
+    const clean = locName.trim().toUpperCase();
+    if (!clean) return;
+    setCustomLocs((prev) => [
+      {
+        id: `loc-${clean.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`,
+        name: clean,
+        intExt: locIntExt,
+        mood: locMood.trim(),
+        notes: locNotes.trim(),
+      },
+      ...prev,
+    ]);
+    setLocName("");
+    setLocMood("");
+    setLocNotes("");
+    setLocCreateOpen(false);
+  };
 
   const characters = useMemo<CustomCharacterRecord[]>(() => {
     const merged: CustomCharacterRecord[] = extracted.map((c) => ({
@@ -164,6 +218,17 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
             }`}
           >
             <Users className="h-3.5 w-3.5" /> Character Bible
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("locations")}
+            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 ${
+              view === "locations"
+                ? "bg-[#FDB833] font-semibold text-[#0A0A0A]"
+                : "text-[#8E98A8]"
+            }`}
+          >
+            <MapPin className="h-3.5 w-3.5" /> Locations ({customLocs.length})
           </button>
           <button
             type="button"
@@ -383,6 +448,12 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
 
                 <div className="grid grid-cols-1 gap-2 text-xs">
                   <input
+                    value={c.ageOrLook ?? ""}
+                    onChange={(e) => updateField(c.id, "ageOrLook", e.target.value)}
+                    placeholder="Age / Physical Look"
+                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#FDB833]"
+                  />
+                  <input
                     value={c.objective}
                     onChange={(e) => updateField(c.id, "objective", e.target.value)}
                     placeholder="Core Objective (What do they desperately want?)"
@@ -395,6 +466,19 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
                     className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#FDB833]"
                   />
                   <input
+                    value={c.voiceTone ?? ""}
+                    onChange={(e) => updateField(c.id, "voiceTone", e.target.value)}
+                    placeholder="Voice / Dialogue Tone (e.g. Crisp Tanglish, measured)"
+                    className="w-full rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#FDB833]"
+                  />
+                  <textarea
+                    rows={2}
+                    value={c.backstory ?? ""}
+                    onChange={(e) => updateField(c.id, "backstory", e.target.value)}
+                    placeholder="Backstory & Character Arc Summary..."
+                    className="w-full resize-none rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 outline-none focus:border-[#FDB833]"
+                  />
+                  <input
                     value={c.castingNote}
                     onChange={(e) => updateField(c.id, "castingNote", e.target.value)}
                     placeholder="Casting / Look / Voice Reference"
@@ -405,6 +489,109 @@ export const WorldBookTab: React.FC<WorldBookTabProps> = ({
             ))}
           </div>
         )
+      ) : view === "locations" ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3">
+            <div>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FDB833]">
+                Location Bible · Syncs Live to DraftRoom Chips
+              </span>
+              <p className="mt-0.5 text-[11px] text-[#A1A1AA]">
+                Save recurring sets once here — they appear as clickable location chips on every scene heading.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLocCreateOpen((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#FDB833] px-3 py-1.5 text-xs font-bold text-[#0A0A0A] transition hover:brightness-105"
+            >
+              <Plus className="h-3.5 w-3.5" /> New Location
+            </button>
+          </div>
+
+          {locCreateOpen && (
+            <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-[#FDB833]/50 bg-[#161618] p-4 text-xs sm:grid-cols-3">
+              <input
+                value={locName}
+                onChange={(e) => setLocName(e.target.value)}
+                placeholder="Location Name (e.g. KOVIL MANDAPAM)"
+                className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 font-mono uppercase text-[#F5F5F7] placeholder:normal-case focus:border-[#FDB833] focus:outline-none"
+              />
+              <select
+                value={locIntExt}
+                onChange={(e) => setLocIntExt(e.target.value as CustomLocationRecord["intExt"])}
+                className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none"
+              >
+                <option value="INT.">INT.</option>
+                <option value="EXT.">EXT.</option>
+                <option value="INT./EXT.">INT./EXT.</option>
+              </select>
+              <input
+                value={locMood}
+                onChange={(e) => setLocMood(e.target.value)}
+                placeholder="Lighting / Mood (e.g. Wet Sodium Night)"
+                className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none"
+              />
+              <input
+                value={locNotes}
+                onChange={(e) => setLocNotes(e.target.value)}
+                placeholder="Key Props, Sound & Production Notes..."
+                className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-3 py-2 text-[#F5F5F7] focus:border-[#FDB833] focus:outline-none sm:col-span-2"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLocCreateOpen(false)}
+                  className="rounded-lg border border-[#2C2C2E] px-3 py-1.5 text-[#A1A1AA] hover:text-[#F5F5F7]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!locName.trim()}
+                  onClick={handleCreateLocation}
+                  className="rounded-lg bg-[#FDB833] px-4 py-1.5 font-bold text-[#0A0A0A] hover:brightness-105 disabled:opacity-40"
+                >
+                  Save Location
+                </button>
+              </div>
+            </div>
+          )}
+
+          {customLocs.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--border-hairline)] p-8 text-center text-xs text-[#667085]">
+              No custom locations saved yet — click <strong className="text-[#FDB833]">+ New Location</strong> to add one.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {customLocs.map((loc) => (
+                <div
+                  key={loc.id}
+                  className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 text-xs"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded border border-[#2C2C2E] bg-[#0A0A0A] px-1.5 py-0.5 font-mono text-[9.5px] text-[#A1A1AA]">
+                        {loc.intExt}
+                      </span>
+                      <h4 className="font-mono text-sm font-bold text-[#FDB833]">{loc.name}</h4>
+                    </div>
+                    {loc.mood && <p className="text-[11px] text-[#D4D4D8]">{loc.mood}</p>}
+                    {loc.notes && <p className="text-[11px] text-[#8E98A8]">{loc.notes}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Delete location"
+                    onClick={() => setCustomLocs((prev) => prev.filter((l) => l.id !== loc.id))}
+                    className="rounded border border-[#2C2C2E] p-1 text-[#71717A] transition hover:border-[#FF453A] hover:text-[#FF453A]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
           {continuity.rows.length === 0 ? (
