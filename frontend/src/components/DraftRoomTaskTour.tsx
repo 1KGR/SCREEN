@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { CheckCircle2, Compass, X } from "lucide-react";
 
 interface DraftRoomTaskTourProps {
@@ -119,7 +120,6 @@ export function DraftRoomTaskTour({
         setRect(null);
         return;
       }
-      el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
       const r = el.getBoundingClientRect();
       setRect({
         top: r.top - 5,
@@ -128,7 +128,14 @@ export function DraftRoomTaskTour({
         height: r.height + 10,
       });
     };
-    const t = window.setTimeout(measure, 120);
+    const scrollToTarget = () => {
+      const el = document.querySelector(`[data-draft-tour="${task.target}"]`) as HTMLElement | null;
+      if (el) {
+        el.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "center", inline: "nearest" });
+      }
+      measure();
+    };
+    const t = window.setTimeout(scrollToTarget, 60);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
     return () => {
@@ -199,7 +206,7 @@ export function DraftRoomTaskTour({
       })()
     : {};
 
-  return (
+  return createPortal(
     <>
       {/* Live Spotlight Ring (pointer-events-none so you can click & type right inside it!) */}
       {rect && (
@@ -282,6 +289,7 @@ export function DraftRoomTaskTour({
           <span className="font-mono text-[#71717A]">{doneCount}/{tasks.length}</span>
         </div>
       </aside>
-    </>
+    </>,
+    document.body
   );
 }

@@ -201,7 +201,7 @@ export const StudioCustomizerAndGamification: React.FC<Props> = ({
           {prefs.lastScene && onResumeProject ? (
             <div className="flex items-center gap-2.5">
               <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent-gold)]">
-                Continue Scene {prefs.lastScene.sceneNumber}
+                Continue Scene {Math.max(1, Number(prefs.lastScene.sceneNumber) || 1)}
               </span>
               <span className="font-medium text-[var(--text-primary)] truncate max-w-[320px]">
                 {prefs.lastScene.projectTitle} — {prefs.lastScene.slugline}

@@ -910,6 +910,20 @@ export function ProjectHub({
                           <span className="inline-flex items-center gap-1">
                             <Lock className="h-3 w-3" /> {p.locked_count}
                           </span>
+                          {(() => {
+                            try {
+                              const secs = Number(window.localStorage.getItem(`dr_screenplay_project_time_v1:${p.id}`) || 0);
+                              if (secs >= 60) {
+                                return <span className="font-mono text-[10px] text-[#E6B098]">· {Math.floor(secs / 60)}m</span>;
+                              }
+                              if (secs > 0) {
+                                return <span className="font-mono text-[10px] text-[#E6B098]">· {secs}s</span>;
+                              }
+                            } catch {
+                              // ignore
+                            }
+                            return null;
+                          })()}
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button

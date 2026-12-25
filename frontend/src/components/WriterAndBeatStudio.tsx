@@ -1012,7 +1012,7 @@ export function WriterAndBeatStudio({
             scriptText={scriptText}
             hasTitlePage={tpTitle !== "UNTITLED SCREENPLAY" || /^Title:/im.test(scriptText)}
             visitedHelper={visitedHelper}
-            open={draftTourOpen}
+            open={draftTourOpen && !guidedCoachOpen}
             onClose={() => setDraftTourOpen(false)}
           />
         </>
