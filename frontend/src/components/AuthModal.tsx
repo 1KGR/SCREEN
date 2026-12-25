@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { UserCheck, X } from "lucide-react";
 import { api, type AuthUser } from "../lib/api";
+import { isGoogleOAuthConfigured } from "../studio/writerProfileStore";
 
 interface Props {
   open: boolean;
@@ -123,6 +124,36 @@ export function AuthModal({ open, onClose, onAuthenticated }: Props) {
 
         <button type="submit" disabled={busy} className="pc-btn-primary w-full rounded-lg py-2 text-xs font-semibold">
           {busy ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
+        </button>
+
+        <div className="flex items-center gap-2 py-0.5 text-[10px] uppercase tracking-wider text-[#71717A]">
+          <span className="h-px flex-1 bg-[#2C2C2E]" />
+          <span>or</span>
+          <span className="h-px flex-1 bg-[#2C2C2E]" />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (!isGoogleOAuthConfigured()) {
+              setErr("Google OAuth isn't configured yet in this build (see DEPLOY.md).");
+              return;
+            }
+            const env = import.meta.env as Record<string, string | undefined>;
+            const base = env.VITE_SUPABASE_URL?.trim().replace(/\/$/, "");
+            if (!base) {
+              setErr("Missing VITE_SUPABASE_URL in environment.");
+              return;
+            }
+            const redirectTo = encodeURIComponent(window.location.origin);
+            window.location.href = `${base}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+          }}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] py-2 text-xs font-semibold text-[#F5F5F7] transition hover:border-[#FDB833]"
+        >
+          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-bold text-[#0A0A0A]">
+            G
+          </span>
+          {isGoogleOAuthConfigured() ? "Continue with Google" : "Continue with Google (Setup Required)"}
         </button>
       </form>
     </div>

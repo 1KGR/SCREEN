@@ -827,6 +827,16 @@ export function ProjectHub({
                         <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
                           <span className="font-mono text-[10px] text-[var(--text-muted)]">
                             {p.current_color || "White"} Stock · {p.locked_count} Locked
+                            {(() => {
+                              try {
+                                const secs = Number(window.localStorage.getItem(`dr_screenplay_project_time_v1:${p.id}`) || 0);
+                                if (secs >= 60) return ` · ${Math.floor(secs / 60)}m`;
+                                if (secs > 0) return ` · ${secs}s`;
+                              } catch {
+                                // ignore
+                              }
+                              return "";
+                            })()}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <button

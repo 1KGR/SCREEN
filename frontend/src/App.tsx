@@ -132,6 +132,7 @@ export function App() {
   const [topPrefsOpen, setTopPrefsOpen] = useState(false);
   const [studioSessionSecs, setStudioSessionSecs] = useState(0);
   const [studioTimerPaused, setStudioTimerPaused] = useState(false);
+  const [slateFlashTitle, setSlateFlashTitle] = useState<string | null>(null);
   const [folioPatch, setFolioPatch] = useState<{
     title?: string;
     writer?: string;
@@ -183,11 +184,13 @@ export function App() {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<number | null>(null);
 
+  // Strict per-project GitHub-style time tracking (resets cleanly per project, logs daily map, pauses when tab hidden)
   useEffect(() => {
     setLiveDraftText("");
     if (!activeProjectId) {
       setStudioSessionSecs(0);
       setStudioTimerPaused(false);
+      setSlateFlashTitle(null);
       return;
     }
     const key = `dr_screenplay_project_time_v1:${activeProjectId}`;
@@ -200,21 +203,31 @@ export function App() {
     }
     setStudioSessionSecs(saved);
     setStudioTimerPaused(false);
+
+    // Subtle 1.1s cinematic slate welcome wipe on opening a project
+    const found = projects.find((p) => p.id === activeProjectId);
+    setSlateFlashTitle(found?.title || "UNTITLED SLATE");
+    const t = window.setTimeout(() => setSlateFlashTitle(null), 1150);
+    return () => window.clearTimeout(t);
   }, [activeProjectId]);
 
   useEffect(() => {
     if (!activeProjectId || studioTimerPaused) return;
     const key = `dr_screenplay_project_time_v1:${activeProjectId}`;
     const id = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       setStudioSessionSecs((prev) => {
         const next = prev + 1;
         try {
           window.localStorage.setItem(key, String(next));
-          if (next % 5 === 0) {
-            const raw = window.localStorage.getItem("dr_screenplay_studio_prefs_v1");
-            const prefs = raw ? JSON.parse(raw) : {};
-            prefs.sessionSeconds = next;
-            window.localStorage.setItem("dr_screenplay_studio_prefs_v1", JSON.stringify(prefs));
+          // Log real daily per-project activity (GitHub contribution style)
+          if (next % 10 === 0) {
+            const today = new Date().toISOString().slice(0, 10);
+            const actRaw = window.localStorage.getItem("dr_screenplay_activity_log_v1");
+            const act = actRaw ? (JSON.parse(actRaw) as Record<string, Record<string, number>>) : {};
+            if (!act[today]) act[today] = {};
+            act[today][String(activeProjectId)] = (act[today][String(activeProjectId)] || 0) + 10;
+            window.localStorage.setItem("dr_screenplay_activity_log_v1", JSON.stringify(act));
           }
         } catch {
           // ignore
@@ -771,7 +784,7 @@ export function App() {
                   <span className="font-display text-base font-bold tracking-tight">{t("app.title")}</span>
                 </div>
 
-                <nav className="hidden flex-wrap items-center gap-1 text-xs md:flex">
+                <nav className="hidden flex-wrap items-center gap-1.5 text-xs md:flex">
                   {[
                     ["showcase", "Reports"],
                     ["lab", "StoryLab"],
@@ -785,10 +798,10 @@ export function App() {
                         setHubKinoOpen(false);
                         setHubTool(id as HubToolTab);
                       }}
-                      className={`rounded-full px-3 py-1 font-medium transition ${
+                      className={`rounded-full border px-3 py-1 font-medium transition-all duration-200 hover:-translate-y-[1px] ${
                         !hubKinoOpen && hubTool === id
-                          ? "pc-btn-primary"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                          ? "border-[#E6B098] bg-[#E6B098] font-semibold text-[#0A0A0A] shadow-[0_0_16px_rgba(230,176,152,0.35)]"
+                          : "border-[#E6B098]/30 bg-[#E6B098]/8 text-[#E6B098] hover:border-[#E6B098] hover:bg-[#E6B098]/16"
                       }`}
                     >
                       {label}
@@ -797,10 +810,10 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setHubKinoOpen((v) => !v)}
-                    className={`rounded-full px-3 py-1 font-semibold transition ${
+                    className={`rounded-full border px-3 py-1 font-semibold transition-all duration-200 hover:-translate-y-[1px] ${
                       hubKinoOpen
-                        ? "pc-btn-primary"
-                        : "text-[var(--accent-amber)] hover:bg-[var(--bg-elevated)]"
+                        ? "border-[#E6B098] bg-[#E6B098] text-[#0A0A0A] shadow-[0_0_16px_rgba(230,176,152,0.35)]"
+                        : "border-[#E6B098]/45 bg-[#E6B098]/12 text-[#E6B098] hover:border-[#E6B098] hover:bg-[#E6B098]/22"
                     }`}
                   >
                     Kino AI
@@ -890,6 +903,34 @@ export function App() {
           </>
         ) : (
           <main key={activeTab} className={`pc-aperture-enter ${activeTab === "scriptation" ? "min-h-screen" : "mx-auto max-w-7xl px-5 py-5"}`}>
+            {slateFlashTitle && (
+              <>
+                <style>{`
+                  @keyframes slateWelcome {
+                    0% { opacity: 0; transform: translateY(-10px) scale(0.98); }
+                    18% { opacity: 1; transform: translateY(0) scale(1); }
+                    78% { opacity: 1; transform: translateY(0) scale(1); }
+                    100% { opacity: 0; transform: translateY(-8px) scale(0.98); }
+                  }
+                `}</style>
+                <div
+                  aria-live="polite"
+                  style={{ animation: "slateWelcome 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards" }}
+                  className="pointer-events-none fixed top-16 left-1/2 z-[60] -translate-x-1/2 rounded-full border border-[#FDB833]/55 bg-[#161618]/95 px-5 py-2 shadow-[0_12px_40px_rgba(0,0,0,0.65),0_0_24px_rgba(253,184,51,0.2)] backdrop-blur-md"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-2 w-2 rounded-full bg-[#FDB833] shadow-[0_0_8px_#FDB833]" />
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#FDB833]">
+                      Slate Open
+                    </span>
+                    <span className="h-3 w-px bg-[#2C2C2E]" />
+                    <span className="font-cinema text-xs font-semibold text-[#F5F5F7]">
+                      {slateFlashTitle}
+                    </span>
+                  </div>
+                </div>
+              </>
+            )}
             <StudioErrorBoundary key={activeTab}>
             <Suspense
               fallback={
