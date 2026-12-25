@@ -57,18 +57,14 @@ def create_project(payload: ProjectCreate, user: dict | None = Depends(get_optio
         )
         project_id = int(cur.lastrowid)
 
-        if payload.initial_screenplay.strip():
-            create_version_with_migration(
-                conn,
-                project_id,
-                payload.initial_screenplay,
-                label="Initial Draft",
-                source_filename="initial_draft.fountain",
-            )
-        else:
-            # Ensure default annotation layers exist even for an empty project
-            from app.services.version_migration import _ensure_default_layers
-            _ensure_default_layers(conn, project_id)
+        # Always create v1 White draft (even for truly blank Start Fresh projects) so Open Studio always works
+        create_version_with_migration(
+            conn,
+            project_id,
+            payload.initial_screenplay or "",
+            label="Initial Draft",
+            source_filename="initial_draft.fountain",
+        )
 
         row = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
         return dict(row)

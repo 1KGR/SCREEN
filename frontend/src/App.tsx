@@ -784,7 +784,7 @@ export function App() {
                   <span className="font-display text-base font-bold tracking-tight">{t("app.title")}</span>
                 </div>
 
-                <nav className="hidden flex-wrap items-center gap-1.5 text-xs md:flex">
+                <nav className="hidden flex-wrap items-center gap-4 text-xs md:flex">
                   {[
                     ["showcase", "Reports"],
                     ["lab", "StoryLab"],
@@ -798,10 +798,10 @@ export function App() {
                         setHubKinoOpen(false);
                         setHubTool(id as HubToolTab);
                       }}
-                      className={`rounded-full border px-3 py-1 font-medium transition-all duration-200 hover:-translate-y-[1px] ${
+                      className={`relative py-1 font-medium transition-colors duration-200 ${
                         !hubKinoOpen && hubTool === id
-                          ? "border-[#E6B098] bg-[#E6B098] font-semibold text-[#0A0A0A] shadow-[0_0_16px_rgba(230,176,152,0.35)]"
-                          : "border-[#E6B098]/30 bg-[#E6B098]/8 text-[#E6B098] hover:border-[#E6B098] hover:bg-[#E6B098]/16"
+                          ? "text-[#F3C9B6] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[1.5px] after:bg-[#E6B098]"
+                          : "text-[#E6B098]/85 hover:text-[#F3C9B6]"
                       }`}
                     >
                       {label}
@@ -810,10 +810,10 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setHubKinoOpen((v) => !v)}
-                    className={`rounded-full border px-3 py-1 font-semibold transition-all duration-200 hover:-translate-y-[1px] ${
+                    className={`relative py-1 font-semibold transition-colors duration-200 ${
                       hubKinoOpen
-                        ? "border-[#E6B098] bg-[#E6B098] text-[#0A0A0A] shadow-[0_0_16px_rgba(230,176,152,0.35)]"
-                        : "border-[#E6B098]/45 bg-[#E6B098]/12 text-[#E6B098] hover:border-[#E6B098] hover:bg-[#E6B098]/22"
+                        ? "text-[#F3C9B6] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[1.5px] after:bg-[#E6B098]"
+                        : "text-[#E6B098] hover:text-[#F3C9B6]"
                     }`}
                   >
                     Kino AI
