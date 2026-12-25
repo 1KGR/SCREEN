@@ -988,6 +988,7 @@ export function WriterAndBeatStudio({
           )}
           <button
             type="button"
+            data-draft-tour="helper"
             onClick={() => {
               setDoctorOpen(true);
               setVisitedHelper(true);
@@ -1233,16 +1234,16 @@ export function WriterAndBeatStudio({
           {/* Left Rail: Scenes + Characters + AI Director / Quick Tools */}
           {!focusMode && (
             <aside className="space-y-3 lg:col-span-3">
-              <div className="space-y-3 rounded-2xl border border-[#2C2C2E] bg-[#161618]/90 p-3.5 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+              <div className="space-y-3 rounded-xl border border-[#2C2C2E] bg-[#161618]/90 p-3 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
                 {/* Format + Language + Atmosphere compactly at TOP of left rail */}
-                <div className="space-y-2 border-b border-[#2C2C2E] pb-3">
-                  <div className="flex items-center gap-1.5">
+                <div className="space-y-2 border-b border-[#2C2C2E] pb-2.5">
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
                       title="Bold (**text**)"
                       disabled={onSetLock}
                       onClick={() => wrapSelection("**", "**", "bold")}
-                      className="rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 font-bold transition-all duration-150 hover:-translate-y-[1px] hover:border-[#FDB833] active:scale-[0.96] disabled:opacity-40"
+                      className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 font-bold transition-all duration-150 hover:border-[#FDB833] active:scale-[0.97] disabled:opacity-40"
                     >
                       B
                     </button>
@@ -1251,7 +1252,7 @@ export function WriterAndBeatStudio({
                       title="Italic (*text*)"
                       disabled={onSetLock}
                       onClick={() => wrapSelection("*", "*", "italic")}
-                      className="rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 italic transition-all duration-150 hover:-translate-y-[1px] hover:border-[#FDB833] active:scale-[0.96] disabled:opacity-40"
+                      className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 italic transition-all duration-150 hover:border-[#FDB833] active:scale-[0.97] disabled:opacity-40"
                     >
                       I
                     </button>
@@ -1260,7 +1261,7 @@ export function WriterAndBeatStudio({
                       title="Underline (_text_)"
                       disabled={onSetLock}
                       onClick={() => wrapSelection("_", "_", "underline")}
-                      className="rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 underline transition-all duration-150 hover:-translate-y-[1px] hover:border-[#FDB833] active:scale-[0.96] disabled:opacity-40"
+                      className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1 underline transition-all duration-150 hover:border-[#FDB833] active:scale-[0.97] disabled:opacity-40"
                     >
                       U
                     </button>
@@ -1269,7 +1270,7 @@ export function WriterAndBeatStudio({
                       title="Center (>text<)"
                       disabled={onSetLock}
                       onClick={() => wrapSelection(">", "<", "CENTERED TITLE")}
-                      className="flex-1 rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-1 text-[10.5px] transition-all duration-150 hover:-translate-y-[1px] hover:border-[#FDB833] active:scale-[0.96] disabled:opacity-40"
+                      className="flex-1 rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-1 text-[10.5px] transition-all duration-150 hover:border-[#FDB833] active:scale-[0.97] disabled:opacity-40"
                     >
                       Center
                     </button>
@@ -1279,7 +1280,7 @@ export function WriterAndBeatStudio({
                       aria-label="Phonetic Script Language"
                       value={scriptLang}
                       onChange={(e) => setScriptLang(e.target.value as ScriptLangMode)}
-                      className="w-full rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 text-[11px] text-[#F5F5F7] transition hover:border-[#FDB833]/60 focus:border-[#FDB833] focus:outline-none"
+                      className="w-full rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 text-[11px] text-[#F5F5F7] transition hover:border-[#FDB833]/60 focus:border-[#FDB833] focus:outline-none"
                     >
                       {SCRIPT_LANG_OPTIONS.map((opt) => (
                         <option key={opt.id} value={opt.id}>
@@ -1295,12 +1296,12 @@ export function WriterAndBeatStudio({
                   </div>
                 </div>
 
-                {/* Soft Rounded Element Quick-Insert Pills */}
-                <div className="grid grid-cols-2 gap-1.5">
+                {/* Refined Crisp Element Quick-Insert Pills (with live DraftRoom tour anchors) */}
+                <div className="grid grid-cols-2 gap-1">
                   {[
-                    { label: "+ Scene", snippet: "\nINT. LOCATION - DAY\n\n" },
-                    { label: "+ Action", snippet: "\nDescribe what the camera sees now.\n" },
-                    { label: "+ Character", snippet: "\nCHARACTER\n" },
+                    { label: "+ Scene", snippet: "\nINT. LOCATION - DAY\n\n", tour: "scene" },
+                    { label: "+ Action", snippet: "\nDescribe what the camera sees now.\n", tour: "action" },
+                    { label: "+ Character", snippet: "\nCHARACTER\n", tour: "dialogue" },
                     { label: "+ Tone", snippet: "(quietly)\n" },
                     { label: "+ Dialogue", snippet: "Spoken line goes here.\n" },
                     { label: "+ Transition", snippet: "\nCUT TO:\n\n" },
@@ -1314,9 +1315,10 @@ export function WriterAndBeatStudio({
                     <button
                       key={el.label}
                       type="button"
+                      data-draft-tour={el.tour}
                       disabled={onSetLock}
                       onClick={() => insertAtCursor(el.snippet)}
-                      className="rounded-xl border border-[#2C2C2E] bg-[#0A0A0A] px-2.5 py-1.5 text-left text-[10.5px] font-medium text-[#D4D4D8] transition-all duration-150 hover:-translate-y-[1px] hover:border-[#FDB833]/70 hover:bg-[#1C1C1F] hover:text-[#FDB833] hover:shadow-[0_4px_12px_rgba(253,184,51,0.12)] active:scale-[0.97] disabled:opacity-40"
+                      className="rounded-lg border border-[#2C2C2E] bg-[#0A0A0A] px-2 py-1 text-left text-[10.5px] font-medium text-[#D4D4D8] transition-all duration-150 hover:border-[#E6B098]/70 hover:bg-[#1C1C1F] hover:text-[#E6B098] active:scale-[0.97] disabled:opacity-40"
                     >
                       {el.label}
                     </button>
@@ -1345,7 +1347,7 @@ export function WriterAndBeatStudio({
                     });
                   return (
                     <div className="space-y-2 border-t border-[var(--border-hairline)] pt-3">
-                      <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#E6B098]">
                         CHARACTERS ({cleanChars.length})
                       </span>
                       {cleanChars.length === 0 ? (
@@ -1552,8 +1554,9 @@ export function WriterAndBeatStudio({
             {/* ScriptPad-Style Title Page Strip Above Paper */}
             <button
               type="button"
+              data-draft-tour="title"
               onClick={() => setTitleModalOpen(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-panel)]/60 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-panel)]/60 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[#E6B098] hover:text-[#E6B098]"
             >
               <Plus className="h-3.5 w-3.5" />
               {projectTitle || (tpTitle && tpTitle !== "UNTITLED SCREENPLAY")
@@ -1755,7 +1758,7 @@ export function WriterAndBeatStudio({
                   />
                 )}
                 </div>
-                <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-panel)]/40 px-8 py-2 font-mono text-[10px] text-[#A1A1AA]">
+                <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-panel)]/40 px-8 py-2 font-mono text-[10px] text-[#E6B098]/80">
                   <span>A4 · 210 × 297 mm</span>
                   <span className="text-[#FDB833]">Page {safePage} of {totalA4Pages}</span>
                   <button
