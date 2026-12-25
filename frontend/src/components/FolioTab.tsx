@@ -331,7 +331,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
           <p className="font-hud text-[10px] uppercase tracking-[0.22em] text-[#E5A93B]">
             Folio · Director&apos;s Archive Desk
           </p>
-          <h2 className="mt-1 font-cinema-serif text-xl font-semibold text-[#F2EFE9]">
+          <h2 className="mt-1 font-cinema text-xl font-semibold text-[#F2EFE9]">
             {project.title || 'UNTITLED FILM'}
           </h2>
         </div>
@@ -401,7 +401,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                   </div>
 
                   <div className="space-y-3 py-8">
-                    <h1 className="font-cinema-serif text-3xl font-semibold tracking-wider text-[#E5A93B]">
+                    <h1 className="font-cinema text-3xl font-semibold tracking-wider text-[#E5A93B]">
                       {(project.title || 'UNTITLED FILM').toUpperCase()}
                     </h1>
                     <p className="font-script text-xs text-[#CBD5E1]">
@@ -430,7 +430,7 @@ export const FolioTab: React.FC<FolioTabProps> = ({
                     <input
                       value={project.title}
                       onChange={(e) => onUpdateMeta({ title: e.target.value })}
-                      className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-cinema-serif text-sm text-[#E5A93B] outline-none focus:border-[#E5A93B]"
+                      className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-cinema text-sm text-[#E5A93B] outline-none focus:border-[#E5A93B]"
                     />
                   </label>
 
