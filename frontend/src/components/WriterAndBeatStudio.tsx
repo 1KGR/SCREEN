@@ -22,7 +22,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { api } from "../lib/api";
+import { api, apiWsUrl } from "../lib/api";
 import { StoryCanvasBeats } from "./StoryCanvasBeats";
 import { CodeFirstDoctorPanel } from "./CodeFirstDoctorPanel";
 import { runCodeFirstScriptDoctor } from "../studio/codeFirstScriptDoctor";
@@ -428,8 +428,7 @@ export function WriterAndBeatStudio({
       setCowritePeers(1);
       return;
     }
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${proto}//${window.location.host}/ws/cowrite/${projectId}`);
+    const ws = new WebSocket(apiWsUrl(`/ws/cowrite/${projectId}`));
     cowriteWsRef.current = ws;
     ws.onmessage = (ev) => {
       try {

@@ -39,24 +39,32 @@ import type {
 } from "./lib/types";
 import { ProjectHub } from "./components/ProjectHub";
 import type { HubToolTab } from "./components/StoryLabAndVerifyModal";
-import { AiStudioDrawer } from "./components/AiStudioDrawer";
 import { AuthModal } from "./components/AuthModal";
-import { CommandPalette } from "./components/CommandPalette";
 import type { KinoIssue } from "./components/KinoAiTab";
 import { DrScreenplayPetDock, usePetReaction } from "./components/DrScreenplayPetDock";
-import { PhoneMonitorView } from "./components/PhoneMonitorView";
-import { StudioCommandPalette } from "./components/StudioCommandPalette";
-import { VaultBindExportModal } from "./components/VaultBindExportModal";
 import { StudioTour } from "./components/StudioTour";
 import { StudioErrorBoundary } from "./components/StudioErrorBoundary";
-import { WriterAndBeatStudio } from "./components/WriterAndBeatStudio";
-import { FolioTab } from "./components/FolioTab";
+import {
+  captureSupabaseOAuthSession,
+  getSupabaseUser,
+  signOutSupabaseSession,
+  syncProjectScriptToCloud,
+  type SupabaseCloudUser,
+} from "./lib/supabaseCloudSync";
 import {
   loadStudioPrefs,
   saveStudioPrefs,
   subscribeStudioPrefs,
   type StudioPrefs,
 } from "./studio/retentionStore";
+
+const WriterAndBeatStudio = lazy(() => import("./components/WriterAndBeatStudio").then((m) => ({ default: m.WriterAndBeatStudio })));
+const FolioTab = lazy(() => import("./components/FolioTab").then((m) => ({ default: m.FolioTab })));
+const AiStudioDrawer = lazy(() => import("./components/AiStudioDrawer").then((m) => ({ default: m.AiStudioDrawer })));
+const VaultBindExportModal = lazy(() => import("./components/VaultBindExportModal").then((m) => ({ default: m.VaultBindExportModal })));
+const PhoneMonitorView = lazy(() => import("./components/PhoneMonitorView").then((m) => ({ default: m.PhoneMonitorView })));
+const CommandPalette = lazy(() => import("./components/CommandPalette").then((m) => ({ default: m.CommandPalette })));
+const StudioCommandPalette = lazy(() => import("./components/StudioCommandPalette").then((m) => ({ default: m.StudioCommandPalette })));
 
 const ScriptationLab = lazy(() => import("./components/ScriptationLab").then((m) => ({ default: m.ScriptationLab })));
 const SlateMarksStudio = lazy(() => import("./components/SlateMarksStudio").then((m) => ({ default: m.SlateMarksStudio })));
@@ -172,6 +180,7 @@ export function App() {
   const [shareToken, setShareToken] = useState<string | null>(() => new URLSearchParams(window.location.search).get("share"));
   const [sharedPitch, setSharedPitch] = useState<Awaited<ReturnType<typeof api.getSharedPitch>> | null>(null);
   const [shareError, setShareError] = useState("");
+  const [cloudUser, setCloudUser] = useState<SupabaseCloudUser | null>(null);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
     try {
       const raw = localStorage.getItem("drscreenplay_user");
@@ -180,6 +189,14 @@ export function App() {
       return null;
     }
   });
+
+  useEffect(() => {
+    const sess = captureSupabaseOAuthSession();
+    if (!sess?.accessToken) return;
+    getSupabaseUser(sess.accessToken).then((u) => {
+      if (u) setCloudUser(u);
+    });
+  }, []);
 
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<number | null>(null);
@@ -354,8 +371,23 @@ export function App() {
           },
         });
       }
+      const sess = captureSupabaseOAuthSession();
+      if (sess?.accessToken && cloudUser) {
+        const meta = projects.find((p) => p.id === projectId);
+        void syncProjectScriptToCloud(sess.accessToken, cloudUser.id, {
+          localProjectId: projectId,
+          title: meta?.title ?? "UNTITLED SCREENPLAY",
+          logline: meta?.logline ?? "",
+          director: meta?.director ?? "",
+          cinemaStyle: meta?.cinema_style ?? "Drama",
+          language: meta?.language ?? "Tanglish",
+          fountainText: detail.version.raw_text ?? "",
+          revisionColor: detail.version.revision_color ?? "White",
+          versionNumber: detail.version.version_number ?? 1,
+        });
+      }
     },
-    [],
+    [cloudUser, projects],
   );
 
   async function openProject(id: number, initialTab: "scriptation" | "writer" = "scriptation") {
@@ -377,7 +409,11 @@ export function App() {
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
 
   if (typeof window !== "undefined" && window.location.search.includes("monitor=1")) {
-    return <PhoneMonitorView />;
+    return (
+      <Suspense fallback={null}>
+        <PhoneMonitorView />
+      </Suspense>
+    );
   }
 
   if (shareToken) {
@@ -823,11 +859,14 @@ export function App() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    title={cloudUser ? `Signed in as ${cloudUser.email} · Click to sign out` : undefined}
                     onClick={() => {
-                      if (currentUser) {
+                      if (currentUser || cloudUser) {
                         localStorage.removeItem("drscreenplay_token");
                         localStorage.removeItem("drscreenplay_user");
+                        signOutSupabaseSession();
                         setCurrentUser(null);
+                        setCloudUser(null);
                         refreshHub();
                       } else {
                         setAuthOpen(true);
@@ -836,7 +875,7 @@ export function App() {
                     className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-3 py-1 text-xs font-semibold hover:border-[var(--accent-amber)]"
                   >
                     <UserCircle2 className="h-3.5 w-3.5 text-[var(--accent-amber)]" />
-                    {currentUser ? `${currentUser.name}` : "Sign in"}
+                    {currentUser ? currentUser.name : cloudUser ? (cloudUser.fullName || cloudUser.email) : "Sign in"}
                   </button>
                   <button
                     type="button"
@@ -857,6 +896,42 @@ export function App() {
                   </button>
                 </div>
               </div>
+              {/* Compact Mobile Hub Nav Bar (< md) */}
+              <nav className="mx-auto mt-2 flex max-w-6xl items-center gap-2 overflow-x-auto pb-1 text-xs md:hidden">
+                {[
+                  ["showcase", "Reports"],
+                  ["lab", "StoryLab"],
+                  ["verify", "Verify Seal"],
+                  ["learn", "Learn"],
+                ].map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setHubKinoOpen(false);
+                      setHubTool(id as HubToolTab);
+                    }}
+                    className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium transition ${
+                      !hubKinoOpen && hubTool === id
+                        ? "border-[#E6B098] bg-[#E6B098]/15 text-[#F3C9B6]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[#E6B098]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setHubKinoOpen((v) => !v)}
+                  className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                    hubKinoOpen
+                      ? "border-[#E6B098] bg-[#E6B098]/15 text-[#F3C9B6]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[#E6B098]"
+                  }`}
+                >
+                  Kino AI
+                </button>
+              </nav>
             </header>
             {hubKinoOpen ? (
               <div className="mx-auto max-w-7xl px-5 py-6">
@@ -1341,19 +1416,21 @@ export function App() {
       </div>
 
       {activeProjectId && versionDetail && activeVersionId && (
-        <AiStudioDrawer
-          open={aiDrawerOpen}
-          projectId={activeProjectId}
-          versionId={activeVersionId}
-          activeTab={activeTab}
-          activeScene={versionDetail.scenes.find((s) => s.id === selectedSceneId) ?? versionDetail.scenes[0] ?? null}
-          geminiKey={geminiKey}
-          disabled={onSetLock || !versionDetail.version.is_current}
-          onClose={() => setAiDrawerOpen(false)}
-          onRefresh={() => loadProjectWorkspace(activeProjectId)}
-          onApplyDpPreset={(rec) => setAiDpPreset(rec)}
-          onJumpTab={(tab) => setActiveTab(tab)}
-        />
+        <Suspense fallback={null}>
+          <AiStudioDrawer
+            open={aiDrawerOpen}
+            projectId={activeProjectId}
+            versionId={activeVersionId}
+            activeTab={activeTab}
+            activeScene={versionDetail.scenes.find((s) => s.id === selectedSceneId) ?? versionDetail.scenes[0] ?? null}
+            geminiKey={geminiKey}
+            disabled={onSetLock || !versionDetail.version.is_current}
+            onClose={() => setAiDrawerOpen(false)}
+            onRefresh={() => loadProjectWorkspace(activeProjectId)}
+            onApplyDpPreset={(rec) => setAiDpPreset(rec)}
+            onJumpTab={(tab) => setActiveTab(tab)}
+          />
+        </Suspense>
       )}
 
       {/* AI & Custom LLM Engine Modal (Odysseus Local-First + Dual Hybrid) */}
@@ -1740,59 +1817,61 @@ export function App() {
         </div>
       )}
 
-      <StudioCommandPalette
-        actions={[
-          { id: "hub", label: "Go to Project Hub", group: "Navigate", run: () => { setActiveProjectId(null); refreshHub(); } },
-          { id: "writer", label: "Open DraftRoom (Editor & StructureLab)", group: "Write & Markup", run: () => setActiveTab("writer") },
-          { id: "folio", label: "Open Folio & SlateMarks Pro", group: "Write & Markup", run: () => setActiveTab("scriptation") },
-          { id: "ledger", label: "Open DraftLedger (Revisions & Diff-Transfer)", group: "Write & Markup", run: () => setActiveTab("versions") },
-          { id: "slatemarks", label: "Open SlateMarks Studio & VaultBind", group: "Export", run: () => setSlateMarksOpen(true) },
-          ...(activeProjectId && versionDetail
-            ? [{ id: "vaultbind-modal", label: "Compile 6-Part Bound Script PDF (Nolan Red / Watermark)", group: "Export" as const, run: () => setVaultBindOpen(true) }]
-            : []),
-          { id: "pulse", label: "Open StoryPulse & Story Forge", group: "Production", run: () => setActiveTab("proofscript") },
-          { id: "bible", label: "Open WorldBook & Continuity Matrix", group: "Production", run: () => setActiveTab("bible") },
-          { id: "optics", label: "Open OpticStage 3D & MarkStage", group: "Production", run: () => setActiveTab("optics3d") },
-          { id: "shots", label: "Open ShotDeck & Kit", group: "Production", run: () => setActiveTab("shotlist") },
-          { id: "reports", label: "Open Report File", group: "Export", run: () => setActiveTab("reports") },
-        ]}
-      />
-
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        actions={[
-          { id: "hub", label: "Go to Project Hub", group: "Navigation", onRun: () => { setActiveProjectId(null); refreshHub(); } },
-          { id: "folio", label: "Open Folio (Annotations & Lining)", group: "WRITE", onRun: () => setActiveTab("scriptation") },
-          { id: "writer", label: "Open DraftRoom (Smart Block Editor)", group: "WRITE", onRun: () => setActiveTab("writer") },
-          { id: "ledger", label: "Open DraftLedger (Revisions)", group: "WRITE", onRun: () => setActiveTab("versions") },
-          { id: "pulse", label: "Open StoryPulse & Story Forge", group: "ANALYZE", onRun: () => setActiveTab("proofscript") },
-          { id: "bible", label: "Open WorldBook", group: "ANALYZE", onRun: () => setActiveTab("bible") },
-          { id: "slatemarks", label: "Open SlateMarks Studio (FirstTake & VaultBind)", group: "WRITE", onRun: () => setSlateMarksOpen(true) },
-          ...(activeProjectId && versionDetail
-            ? [{ id: "vaultbind-modal", label: "Compile 6-Part Bound Script PDF (VaultBind)", group: "WRITE", onRun: () => setVaultBindOpen(true) }]
-            : []),
-          { id: "reports", label: "Open Report File", group: "ANALYZE", onRun: () => setActiveTab("reports") },
-          { id: "optics", label: "Open OpticStage 3D", group: "DIRECT", onRun: () => setActiveTab("optics3d") },
-          { id: "shots", label: "Open ShotDeck & Kit", group: "DIRECT", onRun: () => setActiveTab("shotlist") },
-          { id: "kino", label: "Open Dr.Screenplay AI Workspace", group: "AI", onRun: () => setActiveTab("kino") },
-          { id: "theme", label: `Switch to ${theme === "dark" ? "Light" : "Dark"} Theme`, group: "Preferences", onRun: () => setTheme((prev) => (prev === "dark" ? "light" : "dark")) },
-          { id: "sfx", label: sfxEnabled ? "Mute Cinema SFX" : "Enable Cinema SFX", group: "Preferences", onRun: () => { const n = !sfxEnabled; setSfxEnabled(n); setCinemaSfxEnabled(n); if (n) playClapperSnap(); } },
-          { id: "llm", label: "Open AI / LLM Engine Settings", group: "AI", onRun: () => setAiKeyModal(true) },
-        ]}
-      />
-
-      {activeProjectId && versionDetail && (
-        <VaultBindExportModal
-          open={vaultBindOpen}
-          onClose={() => setVaultBindOpen(false)}
-          title={activeProject?.title ?? "UNTITLED"}
-          writer={activeProject?.director ?? "Director"}
-          director={activeProject?.director ?? "Director"}
-          logline={activeProject?.logline ?? ""}
-          blocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)}
+      <Suspense fallback={null}>
+        <StudioCommandPalette
+          actions={[
+            { id: "hub", label: "Go to Project Hub", group: "Navigate", run: () => { setActiveProjectId(null); refreshHub(); } },
+            { id: "writer", label: "Open DraftRoom (Editor & StructureLab)", group: "Write & Markup", run: () => setActiveTab("writer") },
+            { id: "folio", label: "Open Folio & SlateMarks Pro", group: "Write & Markup", run: () => setActiveTab("scriptation") },
+            { id: "ledger", label: "Open DraftLedger (Revisions & Diff-Transfer)", group: "Write & Markup", run: () => setActiveTab("versions") },
+            { id: "slatemarks", label: "Open SlateMarks Studio & VaultBind", group: "Export", run: () => setSlateMarksOpen(true) },
+            ...(activeProjectId && versionDetail
+              ? [{ id: "vaultbind-modal", label: "Compile 6-Part Bound Script PDF (Nolan Red / Watermark)", group: "Export" as const, run: () => setVaultBindOpen(true) }]
+              : []),
+            { id: "pulse", label: "Open StoryPulse & Story Forge", group: "Production", run: () => setActiveTab("proofscript") },
+            { id: "bible", label: "Open WorldBook & Continuity Matrix", group: "Production", run: () => setActiveTab("bible") },
+            { id: "optics", label: "Open OpticStage 3D & MarkStage", group: "Production", run: () => setActiveTab("optics3d") },
+            { id: "shots", label: "Open ShotDeck & Kit", group: "Production", run: () => setActiveTab("shotlist") },
+            { id: "reports", label: "Open Report File", group: "Export", run: () => setActiveTab("reports") },
+          ]}
         />
-      )}
+
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          actions={[
+            { id: "hub", label: "Go to Project Hub", group: "Navigation", onRun: () => { setActiveProjectId(null); refreshHub(); } },
+            { id: "folio", label: "Open Folio (Annotations & Lining)", group: "WRITE", onRun: () => setActiveTab("scriptation") },
+            { id: "writer", label: "Open DraftRoom (Smart Block Editor)", group: "WRITE", onRun: () => setActiveTab("writer") },
+            { id: "ledger", label: "Open DraftLedger (Revisions)", group: "WRITE", onRun: () => setActiveTab("versions") },
+            { id: "pulse", label: "Open StoryPulse & Story Forge", group: "ANALYZE", onRun: () => setActiveTab("proofscript") },
+            { id: "bible", label: "Open WorldBook", group: "ANALYZE", onRun: () => setActiveTab("bible") },
+            { id: "slatemarks", label: "Open SlateMarks Studio (FirstTake & VaultBind)", group: "WRITE", onRun: () => setSlateMarksOpen(true) },
+            ...(activeProjectId && versionDetail
+              ? [{ id: "vaultbind-modal", label: "Compile 6-Part Bound Script PDF (VaultBind)", group: "WRITE", onRun: () => setVaultBindOpen(true) }]
+              : []),
+            { id: "reports", label: "Open Report File", group: "ANALYZE", onRun: () => setActiveTab("reports") },
+            { id: "optics", label: "Open OpticStage 3D", group: "DIRECT", onRun: () => setActiveTab("optics3d") },
+            { id: "shots", label: "Open ShotDeck & Kit", group: "DIRECT", onRun: () => setActiveTab("shotlist") },
+            { id: "kino", label: "Open Dr.Screenplay AI Workspace", group: "AI", onRun: () => setActiveTab("kino") },
+            { id: "theme", label: `Switch to ${theme === "dark" ? "Light" : "Dark"} Theme`, group: "Preferences", onRun: () => setTheme((prev) => (prev === "dark" ? "light" : "dark")) },
+            { id: "sfx", label: sfxEnabled ? "Mute Cinema SFX" : "Enable Cinema SFX", group: "Preferences", onRun: () => { const n = !sfxEnabled; setSfxEnabled(n); setCinemaSfxEnabled(n); if (n) playClapperSnap(); } },
+            { id: "llm", label: "Open AI / LLM Engine Settings", group: "AI", onRun: () => setAiKeyModal(true) },
+          ]}
+        />
+
+        {activeProjectId && versionDetail && (
+          <VaultBindExportModal
+            open={vaultBindOpen}
+            onClose={() => setVaultBindOpen(false)}
+            title={activeProject?.title ?? "UNTITLED"}
+            writer={activeProject?.director ?? "Director"}
+            director={activeProject?.director ?? "Director"}
+            logline={activeProject?.logline ?? ""}
+            blocks={toDraftBlocks(liveDraftText || versionDetail.version.raw_text)}
+          />
+        )}
+      </Suspense>
 
       {/* Floating Draggable 3D Cinema Pet Companion (Visible in Hub & Studio) */}
       <DrScreenplayPetDock

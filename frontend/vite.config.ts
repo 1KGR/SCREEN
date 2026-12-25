@@ -59,7 +59,7 @@ export default defineConfig({
     },
   },
   build: {
-    chunkSizeWarningLimit: 700,
+    chunkSizeWarningLimit: 1050,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -74,6 +74,9 @@ export default defineConfig({
           }
           if (id.includes("node_modules/lucide-react")) {
             return "icons-vendor";
+          }
+          if (id.includes("node_modules/i18next") || id.includes("node_modules/react-i18next")) {
+            return "i18n-vendor";
           }
         },
       },

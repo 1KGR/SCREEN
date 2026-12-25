@@ -21,11 +21,23 @@ export interface AuthUser {
   role: string;
 }
 
-const API_ORIGIN =
-  (import.meta.env?.VITE_API_BASE as string | undefined)?.replace(/\/+$/, "") ?? "";
+const API_ORIGIN = (
+  (import.meta.env?.VITE_API_BASE_URL as string | undefined) ||
+  (import.meta.env?.VITE_API_BASE as string | undefined) ||
+  ""
+).replace(/\/+$/, "");
 
 function apiUrl(path: string): string {
   return path.startsWith("http") ? path : `${API_ORIGIN}${path}`;
+}
+
+export function apiWsUrl(path: string): string {
+  if (API_ORIGIN) {
+    const wsOrigin = API_ORIGIN.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:");
+    return `${wsOrigin}${path}`;
+  }
+  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+  return `${proto}//${window.location.host}${path}`;
 }
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {

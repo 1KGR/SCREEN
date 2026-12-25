@@ -27,6 +27,12 @@ export interface CloudProfileRecord {
   updated_at?: string;
 }
 
+export interface SupabaseCloudUser {
+  id: string;
+  email: string;
+  fullName: string;
+}
+
 function getSupabaseEnv(): { url: string; anonKey: string } | null {
   const env = import.meta.env as Record<string, string | undefined>;
   const url = env?.VITE_SUPABASE_URL?.trim().replace(/\/$/, "");
@@ -78,6 +84,56 @@ function authHeaders(anonKey: string, accessToken: string): HeadersInit {
   };
 }
 
+export async function getSupabaseUser(accessToken: string): Promise<SupabaseCloudUser | null> {
+  const env = getSupabaseEnv();
+  if (!env || !accessToken) return null;
+  try {
+    const res = await fetch(`${env.url}/auth/v1/user`, {
+      headers: {
+        apikey: env.anonKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) signOutSupabaseSession();
+      return null;
+    }
+    const data = (await res.json()) as {
+      id?: string;
+      email?: string;
+      user_metadata?: { full_name?: string; name?: string };
+    };
+    if (!data.id) return null;
+    const email = data.email ?? "";
+    const fullName =
+      data.user_metadata?.full_name ||
+      data.user_metadata?.name ||
+      (email ? email.split("@")[0] : "");
+    return { id: data.id, email, fullName };
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchCloudProfile(
+  accessToken: string,
+  userId: string,
+): Promise<CloudProfileRecord | null> {
+  const env = getSupabaseEnv();
+  if (!env) return null;
+  try {
+    const res = await fetch(
+      `${env.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=*&limit=1`,
+      { headers: authHeaders(env.anonKey, accessToken) },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as CloudProfileRecord[];
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function upsertCloudProfile(
   accessToken: string,
   profile: CloudProfileRecord,
@@ -121,4 +177,52 @@ export async function upsertCloudScript(
     body: JSON.stringify({ ...script, updated_at: new Date().toISOString() }),
   });
   return res.ok;
+}
+
+const CLOUD_SCRIPT_ID_MAP_KEY = "dr_screenplay_cloud_script_ids";
+
+export async function syncProjectScriptToCloud(
+  accessToken: string,
+  userId: string,
+  project: {
+    localProjectId: number;
+    title: string;
+    logline: string;
+    director: string;
+    cinemaStyle: string;
+    language: string;
+    fountainText: string;
+    revisionColor: string;
+    versionNumber: number;
+  },
+): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  try {
+    const rawMap = window.localStorage.getItem(CLOUD_SCRIPT_ID_MAP_KEY);
+    const idMap = rawMap ? (JSON.parse(rawMap) as Record<string, string>) : {};
+    const key = String(project.localProjectId);
+    let cloudId = idMap[key];
+    if (!cloudId) {
+      cloudId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${userId.slice(0, 8)}-${key.padStart(4, "0")}-4000-8000-${Date.now().toString(16).slice(-12).padStart(12, "0")}`;
+      idMap[key] = cloudId;
+      window.localStorage.setItem(CLOUD_SCRIPT_ID_MAP_KEY, JSON.stringify(idMap));
+    }
+    return await upsertCloudScript(accessToken, {
+      id: cloudId,
+      user_id: userId,
+      title: project.title || "UNTITLED SCREENPLAY",
+      logline: project.logline || "",
+      director: project.director || "",
+      cinema_style: project.cinemaStyle || "Drama",
+      language: project.language || "Tanglish",
+      fountain_text: project.fountainText || "",
+      revision_color: project.revisionColor || "White",
+      version_number: project.versionNumber || 1,
+    });
+  } catch {
+    return false;
+  }
 }

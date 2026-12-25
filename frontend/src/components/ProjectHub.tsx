@@ -16,10 +16,14 @@ import {
   getDailyWriterGreeting,
   loadWriterProfile,
   saveWriterProfile,
+  type WriterLanguage,
   type WriterProfile,
+  type WriterRole,
 } from "../studio/writerProfileStore";
 import {
   captureSupabaseOAuthSession,
+  fetchCloudProfile,
+  getSupabaseUser,
   signOutSupabaseSession,
   upsertCloudProfile,
 } from "../lib/supabaseCloudSync";
@@ -109,7 +113,49 @@ export function ProjectHub({
   const dailyGreeting = getDailyWriterGreeting(writerProfile.displayName);
 
   useEffect(() => {
-    if (cloudTokenRef) setCloudStatus("connected");
+    if (!cloudTokenRef) {
+      setCloudStatus("local");
+      return;
+    }
+    let cancelled = false;
+    setCloudStatus("connected");
+    (async () => {
+      const user = await getSupabaseUser(cloudTokenRef);
+      if (cancelled || !user) {
+        if (!cancelled) setCloudStatus("local");
+        return;
+      }
+      const existing = await fetchCloudProfile(cloudTokenRef, user.id);
+      if (cancelled) return;
+      if (existing && (existing.display_name || existing.role)) {
+        const merged = saveWriterProfile({
+          displayName: existing.display_name || writerProfile.displayName || user.fullName,
+          role: (existing.role as WriterRole) || writerProfile.role,
+          preferredLanguage: (existing.preferred_language as WriterLanguage) || writerProfile.preferredLanguage,
+          dailyWordGoal: existing.daily_word_goal || writerProfile.dailyWordGoal,
+        });
+        setWriterProfile(merged);
+        setCustomDailyGoal(merged.dailyWordGoal);
+        setCloudStatus("synced");
+      } else {
+        const seededName = writerProfile.displayName || user.fullName;
+        const nextLocal = seededName && seededName !== writerProfile.displayName
+          ? saveWriterProfile({ displayName: seededName })
+          : writerProfile;
+        if (nextLocal !== writerProfile) setWriterProfile(nextLocal);
+        const ok = await upsertCloudProfile(cloudTokenRef, {
+          id: user.id,
+          display_name: nextLocal.displayName,
+          role: nextLocal.role,
+          preferred_language: nextLocal.preferredLanguage,
+          daily_word_goal: nextLocal.dailyWordGoal,
+        });
+        if (!cancelled && ok) setCloudStatus("synced");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [cloudTokenRef]);
   const [slateCols, setSlateCols] = useState<2 | 3>(3);
 

@@ -36,7 +36,7 @@ function playTudum(ctx: AudioContext | null) {
 
 export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
   logoSrc = "/logo-dark.png",
-  videoSrc = "/splash-logo.mp4?v=2",
+  videoSrc = "/splash-logo.mp4",
   onEnterStudio,
 }) => {
   const [fadingOut, setFadingOut] = useState(false);
@@ -178,6 +178,7 @@ export const DirectorFrameHero: React.FC<DirectorFrameHeroProps> = ({
     return () => {
       active = false;
       cancelAnimationFrame(rafId);
+      video.pause();
       video.removeEventListener("play", onPlay);
       video.removeEventListener("ended", onEnded);
       video.removeEventListener("error", onError);
