@@ -19,7 +19,7 @@ function SvgRadar({ axes, color = "#d99b26", size = 240 }: { axes: Array<{ axis:
   });
   const poly = pts.map((p) => `${p.x},${p.y}`).join(" ");
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto w-full max-w-[260px]">
+    <svg viewBox="-40 -14 320 268" className="mx-auto w-full max-w-[300px]">
       {[0.33, 0.66, 1].map((ring) => (
         <circle key={ring} cx={cx} cy={cy} r={maxR * ring} fill="none" stroke="#262932" strokeWidth="1" />
       ))}

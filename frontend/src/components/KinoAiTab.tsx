@@ -330,7 +330,7 @@ export function KinoAiTab({
   }
 
   return (
-    <div className="flex h-[calc(100vh-5.5rem)] min-h-[600px] overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] shadow-2xl">
+    <div className="flex h-[calc(100vh-9.5rem)] min-h-[520px] overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] shadow-2xl">
       {/* Slim Collapsible ChatGPT-Style History Rail */}
       {sidebarOpen && (
         <aside className="flex w-60 shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] p-3 text-xs">

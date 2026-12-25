@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clapperboard, Cpu, FileUp, Film, Flame, FolderOpen, LayoutGrid, List, Lock, Plus, Trash2, User, Wand2 } from "lucide-react";
+import { Clapperboard, Cpu, FileUp, Film, Flame, FolderOpen, LayoutGrid, List, Lock, Plus, Trash2, Wand2 } from "lucide-react";
 import { api } from "../lib/api";
 import { REVISION_COLOR_HEX } from "../lib/optics";
 import type { ProjectSummary } from "../lib/types";
@@ -402,14 +402,6 @@ export function ProjectHub({
           Dr.Screenplay · Production Vault
         </span>
         <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => setProfileModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#2C2C2E] bg-[#161618] px-2.5 py-0.5 text-[11px] font-medium text-[#F5F5F7] transition hover:border-[#FDB833]"
-          >
-            <User className="h-3 w-3 text-[#FDB833]" />
-            {writerProfile.displayName ? writerProfile.displayName : "Profile / Sign In"}
-          </button>
           <button
             type="button"
             onClick={() => setTourOpen(true)}
@@ -1375,14 +1367,16 @@ export function ProjectHub({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
           <form
             onSubmit={handleCreateFromStory}
-            className="w-full max-w-2xl rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+            className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl"
           >
-            <h2 className="inline-flex items-center gap-2 text-[var(--text-xl)] font-bold">
-              <Wand2 className="h-5 w-5 text-[var(--accent-amber)]" />
-              {t("hub.aiFromStoryTitle")}
-            </h2>
-            <p className="mt-1 text-[var(--text-xs)] text-[var(--text-muted)]">{t("hub.aiFromStoryDesc")}</p>
-            <div className="mt-4 space-y-3">
+            <div className="shrink-0 border-b border-[var(--border-subtle)] px-6 pt-5 pb-3">
+              <h2 className="inline-flex items-center gap-2 text-[var(--text-xl)] font-bold">
+                <Wand2 className="h-5 w-5 text-[var(--accent-amber)]" />
+                {t("hub.aiFromStoryTitle")}
+              </h2>
+              <p className="mt-1 text-[var(--text-xs)] text-[var(--text-muted)]">{t("hub.aiFromStoryDesc")}</p>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto px-6 py-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <input
                   required
@@ -1425,13 +1419,26 @@ export function ProjectHub({
                   </select>
                 </label>
               </div>
-              <label className="block rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3 text-[var(--text-xs)]">
-                <span className="font-semibold">{t("hub.aiUploadStoryFile")}</span>
+              <label className="group flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-3 text-[var(--text-xs)] transition hover:border-[var(--accent-gold)]">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--accent-gold)]">
+                    <FileUp className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[var(--text-primary)]">{t("hub.aiUploadStoryFile")}</div>
+                    <div className="truncate text-[11px] text-[var(--text-muted)]">
+                      {storyFile ? storyFile.name : "Choose .txt, .md, .pdf, .docx, or .fdx story file..."}
+                    </div>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] group-hover:border-[var(--accent-gold)] group-hover:text-[var(--accent-gold)]">
+                  {storyFile ? "Change" : "Browse"}
+                </span>
                 <input
                   type="file"
-                  accept=".txt,.md,.pdf,.docx"
+                  accept=".txt,.md,.pdf,.docx,.fdx"
                   onChange={(e) => setStoryFile(e.target.files?.[0] ?? null)}
-                  className="mt-1.5 block w-full"
+                  className="hidden"
                 />
               </label>
               {!storyFile && !createdBlueprint && (
@@ -1477,7 +1484,7 @@ export function ProjectHub({
                 </div>
               )}
             </div>
-            <div className="mt-5 flex justify-end gap-3">
+            <div className="flex shrink-0 justify-end gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-3.5">
               <button
                 type="button"
                 onClick={() => {
